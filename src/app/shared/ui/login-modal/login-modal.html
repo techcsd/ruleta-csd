@@ -1,0 +1,39 @@
+<app-modal [abierto]="abierto()" [oscuro]="oscuro()" titulo="Acceso de administrador" ancho="sm" (cerrar)="cerrar.emit()">
+  <form class="form" (submit)="enviar($event)" novalidate>
+    <div class="campo">
+      <label for="login-email">Correo</label>
+      <input
+        id="login-email"
+        type="email"
+        autocomplete="username"
+        autofocus
+        [class.invalido]="tocado() && emailInvalido"
+        [ngModel]="email()"
+        (ngModelChange)="email.set($event)"
+        name="email"
+      />
+      @if (tocado() && emailInvalido) {
+        <span class="campo__error">Escribe un correo válido.</span>
+      }
+    </div>
+    <div class="campo">
+      <label for="login-pass">Contraseña</label>
+      <input
+        id="login-pass"
+        type="password"
+        autocomplete="current-password"
+        [class.invalido]="tocado() && !password()"
+        [ngModel]="password()"
+        (ngModelChange)="password.set($event)"
+        name="password"
+      />
+      @if (tocado() && !password()) {
+        <span class="campo__error">Escribe tu contraseña.</span>
+      }
+    </div>
+    @if (error()) {
+      <p class="form__error" role="alert">{{ error() }}</p>
+    }
+    <app-boton tipo="submit" variante="acento" [bloque]="true" [cargando]="enviando()">Entrar</app-boton>
+  </form>
+</app-modal>

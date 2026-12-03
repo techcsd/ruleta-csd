@@ -1,0 +1,76 @@
+@use 'mixins' as m;
+
+.fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-4);
+  background: rgba(6, 18, 31, 0.55);
+  animation: aparece 0.15s ease;
+  &--oscuro {
+    background: rgba(0, 0, 0, 0.7);
+  }
+}
+.modal {
+  width: 100%;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-4);
+  outline: none;
+  &--sm {
+    max-width: 380px;
+  }
+  &--md {
+    max-width: 520px;
+  }
+  &--lg {
+    max-width: 760px;
+  }
+  &--oscuro {
+    @include m.glass(0.08);
+    background: var(--dk-surface-2);
+    color: var(--dk-text);
+  }
+  &__cab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--sp-4) var(--sp-5) 0;
+    h2 {
+      font-size: 1.125rem;
+    }
+  }
+  &__x {
+    font-size: 1.5rem;
+    line-height: 1;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--r-pill);
+    color: var(--text-muted);
+    &:hover {
+      background: rgba(127, 127, 127, 0.16);
+    }
+  }
+  &__cuerpo {
+    padding: var(--sp-4) var(--sp-5);
+  }
+  &__pie {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--sp-2);
+    padding: 0 var(--sp-5) var(--sp-5);
+    &:empty {
+      display: none;
+    }
+  }
+}
+@keyframes aparece {
+  from {
+    opacity: 0;
+  }
+}

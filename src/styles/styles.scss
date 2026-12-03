@@ -1,0 +1,86 @@
+@use 'tokens';
+@use 'reset';
+@use 'mixins' as m;
+@use 'admin';
+
+:root {
+  @include tokens.root-vars;
+}
+
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 400;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+:focus-visible {
+  @include m.focus-ring;
+}
+
+.sr-only {
+  @include m.visually-hidden;
+}
+
+// Formularios compartidos por las pantallas de admin
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  label,
+  .campo__label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  input[type='text'],
+  input[type='email'],
+  input[type='password'],
+  input[type='number'],
+  select,
+  textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: var(--sp-2) var(--sp-3);
+    border: 1px solid var(--grey-300);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    &:focus {
+      border-color: var(--accent);
+      @include m.focus-ring;
+    }
+    &.invalido {
+      border-color: var(--c-error);
+    }
+  }
+  textarea {
+    min-height: 120px;
+    resize: vertical;
+  }
+  .campo__error {
+    color: var(--c-error);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  .campo__ayuda {
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+  }
+}

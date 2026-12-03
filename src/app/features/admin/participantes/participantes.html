@@ -1,0 +1,144 @@
+<section class="pagina">
+  <header class="pagina__cab">
+    <div>
+      <h1>Participantes</h1>
+      <p>Los nombres de la categoría seleccionada son los que aparecen en la ruleta.</p>
+    </div>
+  </header>
+
+  @if (!categorias.categorias().length) {
+    <p class="vacio">Primero crea una categoría en la sección “Categorías”.</p>
+  } @else {
+    <div class="selector-fila">
+      <div class="campo">
+        <label for="p-cat">Categoría</label>
+        <select id="p-cat" [value]="ctx.categoriaId() ?? ''" (change)="elegirCategoria($event)">
+          @for (c of categorias.categorias(); track c.id) {
+            <option [value]="c.id" [selected]="c.id === ctx.categoriaId()">{{ c.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="pagina__acciones">
+        <app-boton variante="acento" (pulsado)="abrirImport()">Pegar lista de nombres</app-boton>
+        <app-boton variante="secundario" (pulsado)="reiniciarTodos()">Reiniciar ganadores</app-boton>
+      </div>
+    </div>
+
+    <!-- Agregar uno -->
+    <form class="tarjeta agregar" (submit)="agregar($event)" novalidate>
+      <div class="campo agregar__campo">
+        <label for="p-nuevo">Agregar participante</label>
+        <input
+          id="p-nuevo"
+          name="nuevo"
+          type="text"
+          maxlength="120"
+          placeholder="Nombre y apellido"
+          [class.invalido]="!!errorNuevo()"
+          [ngModel]="nuevoNombre()"
+          (ngModelChange)="nuevoNombre.set($event)"
+        />
+        @if (errorNuevo()) { <span class="campo__error">{{ errorNuevo() }}</span> }
+      </div>
+      <app-boton tipo="submit" variante="primario" [cargando]="agregando()">Agregar</app-boton>
+    </form>
+
+    <!-- Lista -->
+    <div class="tarjeta">
+      <p class="resumen">
+        {{ svc.participantes().length }} participantes · <strong>{{ elegibles() }}</strong> disponibles para ganar
+      </p>
+      @if (cargando()) {
+        <p class="vacio">Cargando…</p>
+      } @else if (!svc.participantes().length) {
+        <p class="vacio">Esta categoría aún no tiene participantes. Agrega uno o pega una lista.</p>
+      } @else {
+        <div class="filas">
+          @for (p of svc.participantes(); track p.id; let i = $index; let ultimo = $last) {
+            <article class="fila" [class.fila--apagada]="!p.activo">
+              <div class="fila__main">
+                <strong>{{ p.nombre }}</strong>
+                @if (p.nota) { <small>{{ p.nota }}</small> }
+              </div>
+              @if (p.ya_gano) {
+                <span class="badge badge--warn">Ya ganó</span>
+                <app-boton tamano="sm" variante="fantasma" (pulsado)="reiniciarUno(p)">Reiniciar</app-boton>
+              }
+              <label class="switch" [title]="p.activo ? 'Activo' : 'Inactivo'">
+                <input type="checkbox" [checked]="p.activo" (change)="alternarActivo(p, $event)" />
+                <span class="switch__pista"></span>
+                <span class="sr-only">Activo</span>
+              </label>
+              <div class="fila__acciones">
+                <app-boton tamano="sm" variante="fantasma" etiqueta="Subir" [deshabilitado]="i === 0" (pulsado)="mover(p, -1)">↑</app-boton>
+                <app-boton tamano="sm" variante="fantasma" etiqueta="Bajar" [deshabilitado]="ultimo" (pulsado)="mover(p, 1)">↓</app-boton>
+                <app-boton tamano="sm" variante="fantasma" (pulsado)="abrirEdicion(p)">Editar</app-boton>
+                <app-boton tamano="sm" variante="fantasma" (pulsado)="eliminar(p)">Eliminar</app-boton>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </div>
+  }
+</section>
+
+<!-- Editar -->
+<app-modal [abierto]="!!editando()" titulo="Editar participante" (cerrar)="editando.set(null)">
+  <form class="form-col" (submit)="guardarEdicion($event)" novalidate>
+    <div class="campo">
+      <label for="e-nombre">Nombre</label>
+      <input id="e-nombre" name="nombre" type="text" autofocus maxlength="120" [ngModel]="editNombre()" (ngModelChange)="editNombre.set($event)" />
+      @if (editNombre().trim().length < 2) { <span class="campo__error">Escribe un nombre (mínimo 2 caracteres).</span> }
+    </div>
+    <div class="campo">
+      <label for="e-nota">Nota (opcional)</label>
+      <input id="e-nota" name="nota" type="text" maxlength="160" [ngModel]="editNota()" (ngModelChange)="editNota.set($event)" />
+    </div>
+  </form>
+  <ng-container modal-pie>
+    <app-boton variante="secundario" (pulsado)="editando.set(null)">Cancelar</app-boton>
+    <app-boton variante="acento" [cargando]="guardando()" (pulsado)="guardarEdicion()">Guardar</app-boton>
+  </ng-container>
+</app-modal>
+
+<!-- Importar -->
+<app-modal [abierto]="importAbierto()" titulo="Pegar lista de nombres" ancho="lg" (cerrar)="importAbierto.set(false)">
+  <div class="form-col">
+    <div class="campo">
+      <label for="i-texto">Un nombre por línea (también se aceptan comas o punto y coma)</label>
+      <textarea
+        id="i-texto"
+        name="texto"
+        rows="8"
+        autofocus
+        placeholder="María Pérez&#10;Juan Rodríguez&#10;Ana Santos"
+        [ngModel]="textoImport()"
+        (ngModelChange)="textoImport.set($event)"
+      ></textarea>
+    </div>
+    @if (textoImport().trim()) {
+      <div class="previa">
+        <p>
+          Se importarán <strong>{{ vista().nuevos.length }}</strong> nombres nuevos
+          @if (vista().duplicados.length) { · se omitirán <strong>{{ vista().duplicados.length }}</strong> duplicados }
+        </p>
+        @if (vista().nuevos.length) {
+          <ul class="previa__lista">
+            @for (n of vista().nuevos.slice(0, 60); track $index) { <li>{{ n }}</li> }
+            @if (vista().nuevos.length > 60) { <li class="previa__mas">… y {{ vista().nuevos.length - 60 }} más</li> }
+          </ul>
+        }
+        @if (vista().duplicados.length) {
+          <p class="previa__dup">Duplicados omitidos: {{ vista().duplicados.slice(0, 30).join(', ') }}{{ vista().duplicados.length > 30 ? '…' : '' }}</p>
+        }
+      </div>
+    }
+  </div>
+  <ng-container modal-pie>
+    <app-boton variante="secundario" (pulsado)="importAbierto.set(false)">Cancelar</app-boton>
+    <app-boton variante="acento" [deshabilitado]="!vista().nuevos.length" [cargando]="importando()" (pulsado)="importar()">
+      Importar {{ vista().nuevos.length || '' }}
+    </app-boton>
+  </ng-container>
+</app-modal>

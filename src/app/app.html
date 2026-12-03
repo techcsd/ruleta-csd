@@ -1,0 +1,11 @@
+<router-outlet />
+
+<!-- Sin conexión: la app no finge funcionar offline -->
+@if (!pwa.enLinea()) {
+  <div class="sin-conexion" role="status">
+    Sin conexión. La ruleta necesita internet para cargar y para realizar un sorteo.
+  </div>
+}
+
+<app-toast />
+<app-confirm-modal />

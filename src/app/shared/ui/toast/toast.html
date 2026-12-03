@@ -1,0 +1,13 @@
+<div class="toast-host" aria-live="polite" aria-atomic="false">
+  @for (t of toasts.toasts(); track t.id) {
+    <div class="toast" [class.toast--ok]="t.tipo === 'ok'" [class.toast--error]="t.tipo === 'error'" role="status">
+      <span class="toast__msg">{{ t.mensaje }}</span>
+      @if (t.accion) {
+        <button type="button" class="toast__accion" (click)="t.accion.ejecutar(); toasts.cerrar(t.id)">
+          {{ t.accion.texto }}
+        </button>
+      }
+      <button type="button" class="toast__x" aria-label="Cerrar aviso" (click)="toasts.cerrar(t.id)">×</button>
+    </div>
+  }
+</div>

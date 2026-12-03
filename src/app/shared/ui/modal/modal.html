@@ -1,0 +1,24 @@
+@if (abierto()) {
+  <div class="fondo" [class.fondo--oscuro]="oscuro()" (click)="cerrar.emit()">
+    <div
+      #dialogo
+      class="modal"
+      [class]="'modal modal--' + ancho()"
+      [class.modal--oscuro]="oscuro()"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="titulo()"
+      tabindex="-1"
+      (click)="$event.stopPropagation()"
+    >
+      @if (titulo()) {
+        <header class="modal__cab">
+          <h2>{{ titulo() }}</h2>
+          <button type="button" class="modal__x" aria-label="Cerrar" (click)="cerrar.emit()">×</button>
+        </header>
+      }
+      <div class="modal__cuerpo"><ng-content /></div>
+      <footer class="modal__pie"><ng-content select="[modal-pie]" /></footer>
+    </div>
+  </div>
+}

@@ -1,0 +1,50 @@
+<section class="pagina">
+  <header class="pagina__cab">
+    <div>
+      <h1>Resultados</h1>
+      <p>
+        Historial de giros de
+        @if (ctx.sorteo(); as s) { <strong>{{ s.nombre }}</strong> } @else { —}.
+        La columna “Preselección” es solo para tu referencia.
+      </p>
+    </div>
+    <div class="pagina__acciones">
+      <app-boton variante="secundario" [cargando]="cargando()" (pulsado)="cargar()">Actualizar</app-boton>
+    </div>
+  </header>
+
+  @if (!ctx.sorteoId()) {
+    <p class="vacio">No hay un sorteo seleccionado.</p>
+  } @else if (!resultados().length && !cargando()) {
+    <p class="vacio">Aún no se ha girado la ruleta en este sorteo.</p>
+  } @else {
+    <div class="tarjeta tabla-scroll">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Ganador</th>
+            <th>Categoría</th>
+            <th>Premio</th>
+            <th>Monto</th>
+            <th>Preselección</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of resultados(); track r.id) {
+            <tr>
+              <td>{{ r.girado_en | date: 'd MMM, h:mm:ss a' }}</td>
+              <td><strong>{{ r.nombre_participante }}</strong></td>
+              <td>{{ r.categoria_nombre }}</td>
+              <td>{{ r.premio_descripcion }}</td>
+              <td>{{ r.premio_valor !== null ? 'RD$ ' + (r.premio_valor | number: '1.0-2') : '—' }}</td>
+              <td>
+                @if (r.fue_preseleccionado) { <span class="badge badge--warn">Sí</span> } @else { <span class="badge">No</span> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

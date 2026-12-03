@@ -1,0 +1,127 @@
+<div class="publico">
+  <!-- Cabecera -->
+  <header class="publico__cab">
+    <div class="publico__titulo">
+      <span class="publico__logo" aria-hidden="true"></span>
+      <div>
+        <h1>Ruleta CSD</h1>
+        @if (s.sorteo(); as so) {
+          <p>{{ so.nombre }}</p>
+        }
+      </div>
+    </div>
+    <nav class="publico__nav" aria-label="Accesos">
+      @if (auth.esAdmin()) {
+        <a routerLink="/presentacion">Presentación</a>
+        <a routerLink="/admin">Administrar</a>
+      } @else if (!s.giroPermitido()) {
+        <!-- acceso discreto: no es una llamada a la acción -->
+        <button type="button" class="publico__candado" aria-label="Entrar como administrador" title="Entrar" (click)="loginAbierto.set(true)">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z" />
+          </svg>
+        </button>
+      }
+    </nav>
+  </header>
+
+  @if (s.cargando()) {
+    <p class="publico__estado">Cargando la ruleta…</p>
+  } @else if (s.errorCarga()) {
+    <div class="publico__estado" role="alert">
+      <p>{{ s.errorCarga() }}</p>
+      <p class="publico__nota">Esta aplicación necesita conexión a internet para cargar y para realizar un sorteo.</p>
+    </div>
+  } @else if (!s.sorteo()) {
+    <div class="publico__estado">
+      <h2>No hay un sorteo activo</h2>
+      <p>Cuando se active un sorteo, la ruleta aparecerá aquí.</p>
+    </div>
+  } @else if (!s.categorias().length) {
+    <div class="publico__estado">
+      <h2>Este sorteo aún no tiene categorías</h2>
+      <p>Vuelve en unos minutos.</p>
+    </div>
+  } @else {
+    <main class="publico__cuerpo">
+      <!-- Ruleta -->
+      <section class="publico__principal" aria-label="Ruleta">
+        <div class="categorias" role="tablist" aria-label="Categoría">
+          @for (c of s.categorias(); track c.id) {
+            <button
+              type="button"
+              role="tab"
+              class="categorias__chip"
+              [class.categorias__chip--sel]="c.id === s.categoriaId()"
+              [attr.aria-selected]="c.id === s.categoriaId()"
+              [disabled]="s.ocupado()"
+              (click)="s.elegirCategoria(c.id)"
+            >
+              <span class="categorias__punto" [style.background]="c.color"></span>{{ c.nombre }}
+            </button>
+          }
+        </div>
+
+        @if (s.categoria(); as c) {
+          <div class="premio">
+            <span class="premio__etq">Premio de la categoría</span>
+            <strong class="premio__nombre">{{ c.premio_descripcion }}</strong>
+            @if (c.premio_valor !== null) {
+              <span class="premio__monto">RD$ {{ c.premio_valor | number: '1.0-2' }}</span>
+            }
+          </div>
+        }
+
+        <div class="rueda-caja">
+          @if (s.segmentos().length) {
+            <app-ruleta-wheel [participantes]="s.segmentos()" [colores]="s.colores()" />
+          } @else {
+            <div class="rueda-vacia">
+              <p>Esta categoría no tiene participantes disponibles.</p>
+            </div>
+          }
+        </div>
+
+        @if (s.errorGiro()) {
+          <p class="publico__error" role="alert">{{ s.errorGiro() }}</p>
+        }
+
+        @if (s.giroPermitido()) {
+          <app-boton
+            variante="acento"
+            tamano="lg"
+            [cargando]="s.ocupado()"
+            [deshabilitado]="!s.segmentos().length"
+            (pulsado)="girar()"
+          >¡Girar la ruleta!</app-boton>
+        }
+      </section>
+
+      <!-- Ganadores -->
+      <aside class="ganadores" aria-label="Ganadores">
+        <h2>Ganadores</h2>
+        @if (!s.ganadores().length) {
+          <p class="ganadores__vacio">Todavía no hay ganadores en este sorteo.</p>
+        } @else {
+          <ol class="ganadores__lista">
+            @for (g of s.ganadores(); track g.girado_en + g.nombre_participante) {
+              <li class="ganadores__item">
+                <strong>{{ g.nombre_participante }}</strong>
+                <span>{{ g.categoria_nombre }}</span>
+                <span class="ganadores__premio">{{ g.premio_descripcion }}</span>
+              </li>
+            }
+          </ol>
+        }
+      </aside>
+    </main>
+  }
+</div>
+
+<!-- Revelación -->
+<app-confeti />
+@if (s.ganadorRevelado(); as g) {
+  <app-tarjeta-ganador [ganador]="g" (cerrar)="s.descartarGanador()" />
+}
+
+<app-login-modal [abierto]="loginAbierto()" (cerrar)="loginAbierto.set(false)" />

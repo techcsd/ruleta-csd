@@ -1,0 +1,123 @@
+@use 'mixins' as m;
+
+// Alto contraste y objetivos táctiles grandes: se usa de pie, con el móvil, a la luz del día.
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  max-width: 640px;
+
+  &__barra {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-lg);
+    background: var(--grey-900);
+    color: #fff;
+    box-shadow: var(--sh-3);
+    &--rig {
+      background: var(--orange-700);
+    }
+    &--hecho {
+      background: var(--navy-500);
+    }
+  }
+  &__estado {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    strong {
+      font-size: 1.5rem;
+      line-height: 1.2;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  &__etq {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    opacity: 0.9;
+  }
+  &__aleatorio {
+    flex: none;
+    min-height: 52px;
+    padding: 0 var(--sp-5);
+    border-radius: var(--r-md);
+    background: #fff;
+    color: var(--grey-900);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    &:disabled {
+      opacity: 0.45;
+    }
+  }
+  &__offline {
+    padding: var(--sp-2) var(--sp-3);
+    border-radius: var(--r-md);
+    background: #fde3e3;
+    color: #7a1212;
+    font-weight: 600;
+  }
+  &__filtros {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+  &__sel,
+  &__buscar {
+    width: 100%;
+    min-height: 56px;
+    padding: 0 var(--sp-4);
+    border: 2px solid var(--grey-700);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--grey-900);
+    &:focus {
+      border-color: var(--accent);
+      @include m.focus-ring;
+    }
+  }
+  &__lista {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+  &__fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 56px;
+    padding: var(--sp-3) var(--sp-4);
+    border: 2px solid var(--grey-300);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    color: var(--grey-900);
+    font-size: 1.1875rem;
+    font-weight: 700;
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+    &:active {
+      background: var(--grey-100);
+    }
+    &--sel {
+      border-color: var(--orange-700);
+      background: var(--orange-100);
+      color: var(--orange-900);
+    }
+  }
+  &__ok {
+    font-size: 1.5rem;
+    color: var(--orange-700);
+  }
+}

@@ -1,0 +1,14 @@
+<button
+  class="btn"
+  [class]="'btn btn--' + variante() + ' btn--' + tamano()"
+  [type]="tipo()"
+  [disabled]="deshabilitado() || cargando()"
+  [attr.aria-label]="etiqueta()"
+  [attr.aria-busy]="cargando()"
+  (click)="alPulsar($event)"
+>
+  @if (cargando()) {
+    <span class="btn__spinner" aria-hidden="true"></span>
+  }
+  <ng-content />
+</button>

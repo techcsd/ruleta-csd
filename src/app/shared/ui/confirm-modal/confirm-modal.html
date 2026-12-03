@@ -1,0 +1,14 @@
+<app-modal
+  [abierto]="!!confirm.pendiente()"
+  [titulo]="confirm.pendiente()?.titulo ?? ''"
+  ancho="sm"
+  (cerrar)="confirm.responder(false)"
+>
+  <p class="mensaje">{{ confirm.pendiente()?.mensaje }}</p>
+  <ng-container modal-pie>
+    <app-boton variante="secundario" (pulsado)="confirm.responder(false)">Cancelar</app-boton>
+    <app-boton [variante]="confirm.pendiente()?.peligro === false ? 'primario' : 'peligro'" (pulsado)="confirm.responder(true)">
+      {{ confirm.pendiente()?.textoConfirmar ?? 'Eliminar' }}
+    </app-boton>
+  </ng-container>
+</app-modal>

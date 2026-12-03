@@ -1,0 +1,91 @@
+<section class="pagina">
+  <header class="pagina__cab">
+    <div>
+      <h1>Sorteos</h1>
+      <p>Cada sorteo es un evento. Solo uno puede estar activo a la vez.</p>
+    </div>
+    <div class="pagina__acciones">
+      <app-boton variante="acento" (pulsado)="nuevo()">+ Nuevo sorteo</app-boton>
+    </div>
+  </header>
+
+  <!-- Lista -->
+  @if (svc.cargando() && !svc.sorteos().length) {
+    <p class="vacio">Cargando sorteos…</p>
+  } @else if (!svc.sorteos().length) {
+    <p class="vacio">Aún no hay sorteos. Crea el primero para empezar.</p>
+  } @else {
+    <div class="tarjeta">
+      <div class="filas">
+        @for (s of svc.sorteos(); track s.id) {
+          <article class="fila fila--sorteo">
+            <div class="fila__main">
+              <strong>{{ s.nombre }}</strong>
+              <small>
+                <span
+                  class="badge"
+                  [class.badge--ok]="s.estado === 'activo'"
+                  [class.badge--info]="s.estado === 'borrador'"
+                >{{ s.estado }}</span>
+                · creado {{ s.creado_en | date: 'd MMM y, h:mm a' }}
+                @if (s.descripcion) { · {{ s.descripcion }} }
+              </small>
+              <div class="interruptores">
+                <label class="switch">
+                  <input type="checkbox" [checked]="s.permitir_repetidos" (change)="alternar(s, 'permitir_repetidos', $event)" />
+                  <span class="switch__pista"></span> Permitir repetidos
+                </label>
+                <label class="switch">
+                  <input type="checkbox" [checked]="s.permitir_giro_publico" (change)="alternar(s, 'permitir_giro_publico', $event)" />
+                  <span class="switch__pista"></span> Cualquiera puede girar
+                </label>
+              </div>
+            </div>
+            <div class="fila__acciones">
+              @if (s.estado !== 'activo') {
+                <app-boton tamano="sm" variante="primario" [cargando]="ocupado() === s.id" (pulsado)="activar(s)">Activar</app-boton>
+              } @else {
+                <app-boton tamano="sm" variante="secundario" [cargando]="ocupado() === s.id" (pulsado)="finalizar(s)">Finalizar</app-boton>
+              }
+              <app-boton tamano="sm" variante="fantasma" (pulsado)="editar(s)">Editar</app-boton>
+              @if (s.estado === 'borrador') {
+                <app-boton tamano="sm" variante="fantasma" (pulsado)="eliminar(s)">Eliminar</app-boton>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    </div>
+  }
+</section>
+
+<!-- Formulario -->
+<app-modal [abierto]="modalAbierto()" [titulo]="editando() ? 'Editar sorteo' : 'Nuevo sorteo'" (cerrar)="modalAbierto.set(false)">
+  <form id="form-sorteo" class="form-col" (submit)="guardar($event)" novalidate>
+    <div class="campo">
+      <label for="s-nombre">Nombre</label>
+      <input
+        id="s-nombre"
+        name="nombre"
+        type="text"
+        autofocus
+        maxlength="120"
+        [class.invalido]="tocado() && nombreInvalido"
+        [ngModel]="nombre()"
+        (ngModelChange)="nombre.set($event)"
+        placeholder="Fiesta de fin de año 2026"
+      />
+      @if (tocado() && nombreInvalido) {
+        <span class="campo__error">El nombre debe tener al menos 3 caracteres.</span>
+      }
+    </div>
+    <div class="campo">
+      <label for="s-desc">Descripción (opcional)</label>
+      <textarea id="s-desc" name="descripcion" rows="3" [ngModel]="descripcion()" (ngModelChange)="descripcion.set($event)"></textarea>
+    </div>
+  </form>
+  <ng-container modal-pie>
+    <app-boton variante="secundario" (pulsado)="modalAbierto.set(false)">Cancelar</app-boton>
+    <app-boton variante="acento" [cargando]="guardando()" (pulsado)="guardar($event)">Guardar</app-boton>
+  </ng-container>
+</app-modal>

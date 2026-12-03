@@ -1,0 +1,51 @@
+@use 'tokens' as t;
+@use 'sass:map';
+
+// Desktop-first: solo max-width
+@mixin bp($name) {
+  @media (max-width: map.get(t.$breakpoints, $name)) {
+    @content;
+  }
+}
+
+// Superficie "glass" sutil (sobre fondos oscuros)
+@mixin glass($alpha: 0.06) {
+  background: rgba(255, 255, 255, $alpha);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+}
+
+@mixin card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-1);
+}
+
+@mixin focus-ring {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+@mixin visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// Tema oscuro (modo presentacion): reasigna las variables semanticas
+@mixin dark-surface {
+  --bg: var(--dk-bg);
+  --surface: var(--dk-surface);
+  --text: var(--dk-text);
+  --text-muted: var(--dk-muted);
+  --border: var(--dk-border);
+  color-scheme: dark;
+  background: var(--dk-bg);
+  color: var(--dk-text);
+}

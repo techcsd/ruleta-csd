@@ -1,0 +1,70 @@
+<section class="pagina">
+  <header class="pagina__cab">
+    <div>
+      <h1>Control del giro</h1>
+      <p>
+        Elige quién gana el <strong>próximo</strong> giro de una categoría. Se consume con ese giro; para el siguiente hay que
+        elegir de nuevo. Desde el móvil usa <strong>Control en vivo</strong>.
+      </p>
+    </div>
+  </header>
+
+  @if (!categorias.categorias().length) {
+    <p class="vacio">Primero crea una categoría con participantes.</p>
+  } @else {
+    <div class="selector-fila">
+      <div class="campo">
+        <label for="pr-cat">Categoría</label>
+        <select id="pr-cat" [value]="ctx.categoriaId() ?? ''" (change)="elegirCategoria($event)">
+          @for (c of categorias.categorias(); track c.id) {
+            <option [value]="c.id" [selected]="c.id === ctx.categoriaId()">{{ c.nombre }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <!-- Estado actual -->
+    <div class="tarjeta estado">
+      <div>
+        <span class="campo__label">Estado</span>
+        @if (!pre()) {
+          <p class="estado__valor">Aleatorio <span class="badge">sin preselección</span></p>
+        } @else if (pendiente()) {
+          <p class="estado__valor">{{ elegido()?.nombre ?? 'Participante eliminado' }} <span class="badge badge--warn">pendiente</span></p>
+        } @else {
+          <p class="estado__valor">{{ elegido()?.nombre ?? 'Participante eliminado' }} <span class="badge badge--ok">consumida</span></p>
+        }
+      </div>
+      <app-boton variante="secundario" [deshabilitado]="!pre()" [cargando]="guardando()" (pulsado)="limpiar()">Volver a aleatorio</app-boton>
+    </div>
+
+    @if (advertencia()) {
+      <p class="aviso" role="alert">{{ advertencia() }}</p>
+    }
+
+    <!-- Candidatos -->
+    <div class="tarjeta">
+      @if (cargando()) {
+        <p class="vacio">Cargando…</p>
+      } @else if (!elegibles().length) {
+        <p class="vacio">No hay participantes disponibles en esta categoría.</p>
+      } @else {
+        <p class="resumen">{{ elegibles().length }} participantes elegibles</p>
+        <ul class="filas">
+          @for (p of elegibles(); track p.id) {
+            <li class="fila">
+              <div class="fila__main">
+                <strong>{{ p.nombre }}</strong>
+              </div>
+              @if (pendiente() && pre()?.participante_id === p.id) {
+                <span class="badge badge--warn">Próximo ganador</span>
+              } @else {
+                <app-boton tamano="sm" variante="primario" [deshabilitado]="guardando()" (pulsado)="fijar(p)">Elegir</app-boton>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+</section>

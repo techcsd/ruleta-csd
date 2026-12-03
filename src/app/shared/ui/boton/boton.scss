@@ -1,0 +1,91 @@
+:host {
+  display: inline-flex;
+  &.bloque {
+    display: flex;
+    width: 100%;
+    .btn {
+      width: 100%;
+    }
+  }
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  padding: 0 var(--sp-5);
+  border-radius: var(--r-md);
+  border: 1px solid transparent;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  &--sm {
+    min-height: 34px;
+    padding: 0 var(--sp-3);
+    font-size: 0.8125rem;
+  }
+  &--lg {
+    min-height: 56px;
+    padding: 0 var(--sp-8);
+    font-size: 1.125rem;
+  }
+  &--primario {
+    background: var(--navy-500);
+    color: #fff;
+    &:hover:not(:disabled) {
+      background: var(--navy-700);
+    }
+  }
+  &--acento {
+    background: var(--orange-500);
+    color: #fff;
+    &:hover:not(:disabled) {
+      background: var(--orange-700);
+    }
+  }
+  &--secundario {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--grey-300);
+    &:hover:not(:disabled) {
+      background: var(--grey-100);
+    }
+  }
+  &--peligro {
+    background: var(--c-error);
+    color: #fff;
+    &:hover:not(:disabled) {
+      filter: brightness(0.92);
+    }
+  }
+  &--fantasma {
+    background: transparent;
+    color: var(--text);
+    &:hover:not(:disabled) {
+      background: rgba(127, 127, 127, 0.14);
+    }
+  }
+  &__spinner {
+    width: 1em;
+    height: 1em;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: gira 0.7s linear infinite;
+  }
+}
+@keyframes gira {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,0 +1,15 @@
+<div class="fondo" (click)="cerrar.emit()" role="dialog" aria-modal="true" aria-label="Ganador">
+  <div class="tarjeta-g">
+    <span class="tarjeta-g__etq">¡Felicidades!</span>
+    <h2 class="tarjeta-g__nombre">{{ ganador().nombre }}</h2>
+    <p class="tarjeta-g__cat">{{ ganador().categoria_nombre }}</p>
+    <div class="tarjeta-g__premio">
+      <span class="tarjeta-g__premio-etq">Premio</span>
+      <strong>{{ ganador().premio_descripcion }}</strong>
+      @if (ganador().premio_valor !== null) {
+        <span class="tarjeta-g__monto">RD$ {{ ganador().premio_valor | number: '1.0-2' }}</span>
+      }
+    </div>
+    <span class="tarjeta-g__cerrar">Toca o presiona Esc para cerrar</span>
+  </div>
+</div>

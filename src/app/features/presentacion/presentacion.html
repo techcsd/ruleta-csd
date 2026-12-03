@@ -1,0 +1,127 @@
+<div class="pres" [class.pres--sin-cursor]="cursorOculto()">
+  @if (s.cargando()) {
+    <p class="pres__estado">Cargando la ruleta…</p>
+  } @else if (s.errorCarga()) {
+    <div class="pres__estado" role="alert">
+      <p>{{ s.errorCarga() }}</p>
+      <p class="pres__nota">Esta aplicación necesita conexión a internet para cargar y para realizar un sorteo.</p>
+    </div>
+  } @else if (!s.sorteo()) {
+    <div class="pres__estado">
+      <h1>No hay un sorteo activo</h1>
+      <p>Activa un sorteo desde el panel de administración.</p>
+    </div>
+  } @else if (!s.categorias().length) {
+    <div class="pres__estado">
+      <h1>Este sorteo aún no tiene categorías</h1>
+    </div>
+  } @else {
+    <!-- Categoría y premio -->
+    <header class="pres__cab">
+      @if (s.categorias().length > 1) {
+        <button type="button" class="pres__flecha pres__oculto" aria-label="Categoría anterior" (click)="s.moverCategoria(-1)">‹</button>
+      }
+      <div class="pres__titulo">
+        <span class="pres__sorteo">{{ s.sorteo()?.nombre }}</span>
+        <h1>{{ s.categoria()?.nombre }}</h1>
+        <p class="pres__premio">
+          {{ s.categoria()?.premio_descripcion }}
+          @if (s.categoria()?.premio_valor !== null && s.categoria()?.premio_valor !== undefined) {
+            <span>· RD$ {{ s.categoria()!.premio_valor | number: '1.0-2' }}</span>
+          }
+        </p>
+      </div>
+      @if (s.categorias().length > 1) {
+        <button type="button" class="pres__flecha pres__oculto" aria-label="Categoría siguiente" (click)="s.moverCategoria(1)">›</button>
+      }
+    </header>
+
+    <!-- Rueda -->
+    <main class="pres__centro">
+      @if (s.segmentos().length) {
+        <div class="pres__rueda">
+          <app-ruleta-wheel
+            [participantes]="s.segmentos()"
+            [colores]="s.colores()"
+            (segmentoCruzado)="sonido.tick()"
+          />
+        </div>
+      } @else {
+        <p class="pres__estado">Esta categoría no tiene participantes disponibles.</p>
+      }
+      @if (s.errorGiro()) {
+        <p class="pres__error" role="alert">{{ s.errorGiro() }}</p>
+      }
+    </main>
+
+    <!-- Ganadores (franja delgada) -->
+    <footer class="pres__franja" aria-label="Ganadores">
+      @if (ultimosGanadores().length) {
+        <span class="pres__franja-etq">Ganadores</span>
+        <ol>
+          @for (g of ultimosGanadores(); track g.girado_en + g.nombre_participante) {
+            <li><strong>{{ g.nombre_participante }}</strong> <span>{{ g.categoria_nombre }}</span></li>
+          }
+        </ol>
+      }
+    </footer>
+  }
+
+  <!-- Controles discretos (se ocultan con el cursor) -->
+  <div class="pres__controles pres__oculto">
+    @if (s.giroPermitido() && !s.cargando()) {
+      <button type="button" class="pres__btn pres__btn--girar" [disabled]="s.ocupado() || !s.segmentos().length" (click)="girar()">Girar <kbd>Espacio</kbd></button>
+    }
+    <button type="button" class="pres__btn" [attr.aria-pressed]="!sonido.silenciado()" (click)="sonido.alternarSilencio()" title="Sonido (M)">
+      {{ sonido.silenciado() ? 'Sonido: no' : 'Sonido: sí' }}
+    </button>
+    <button type="button" class="pres__btn" (click)="alternarPantallaCompleta()" title="Pantalla completa (F)">
+      {{ pantallaCompleta() ? 'Salir de pantalla completa' : 'Pantalla completa' }}
+    </button>
+    @if (!auth.esAdmin()) {
+      <button type="button" class="pres__btn" (click)="abrirLogin()" title="Entrar (L)">Entrar</button>
+    } @else {
+      <a class="pres__btn" routerLink="/admin">Admin</a>
+    }
+    <button type="button" class="pres__btn" (click)="ayudaAbierta.set(true)" title="Atajos (?)">?</button>
+  </div>
+
+  <!-- Selector rápido del próximo giro (R): solo en mi pantalla, abajo a la izquierda -->
+  @if (selectorAbierto()) {
+    <div class="rig" role="dialog" aria-label="Elegir próximo giro">
+      @if (filtro()) {
+        <p class="rig__filtro">Buscar: {{ filtro() }}</p>
+      }
+      <ol class="rig__lista">
+        @for (p of candidatos(); track p.id; let i = $index) {
+          <li><kbd>{{ i + 1 }}</kbd> {{ p.nombre }}</li>
+        } @empty {
+          <li class="rig__vacio">Sin coincidencias</li>
+        }
+      </ol>
+      <p class="rig__pie"><kbd>0</kbd> / Esc aleatorio · <kbd>R</kbd> cerrar</p>
+    </div>
+  }
+</div>
+
+<!-- Revelación -->
+<app-confeti />
+@if (s.ganadorRevelado(); as g) {
+  <app-tarjeta-ganador [ganador]="g" (cerrar)="s.descartarGanador()" />
+}
+
+<app-login-modal [abierto]="loginAbierto()" [oscuro]="true" (cerrar)="loginAbierto.set(false)" />
+
+<!-- Ayuda de teclado -->
+<app-modal [abierto]="ayudaAbierta()" [oscuro]="true" titulo="Atajos de teclado" (cerrar)="ayudaAbierta.set(false)">
+  <dl class="ayuda">
+    <dt><kbd>Espacio</kbd></dt><dd>Girar la ruleta</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Cambiar de categoría</dd>
+    <dt><kbd>F</kbd></dt><dd>Pantalla completa</dd>
+    <dt><kbd>M</kbd></dt><dd>Sonido sí / no</dd>
+    <dt><kbd>L</kbd></dt><dd>Entrar como administrador</dd>
+    <dt><kbd>R</kbd></dt><dd>Elegir el próximo giro (solo administrador)</dd>
+    <dt><kbd>Esc</kbd></dt><dd>Cerrar tarjeta o ventana</dd>
+    <dt><kbd>?</kbd></dt><dd>Esta ayuda</dd>
+  </dl>
+</app-modal>

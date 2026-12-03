@@ -1,0 +1,68 @@
+<section class="control">
+  @if (!activo() && !cargando()) {
+    <p class="vacio">No hay un sorteo activo. Actívalo en “Sorteos” para controlar el giro.</p>
+  } @else {
+    <!-- Barra de estado -->
+    <div class="control__barra" [class.control__barra--rig]="!!seleccion()" [class.control__barra--hecho]="!!consumido()" role="status" aria-live="polite">
+      <div class="control__estado">
+        @if (seleccion()) {
+          <span class="control__etq">Próximo giro</span>
+          <strong>{{ nombreSeleccionado() ?? '…' }}</strong>
+        } @else if (consumido(); as c) {
+          <span class="control__etq">Giro consumido</span>
+          <strong>Ganó {{ c.nombre }}</strong>
+        } @else {
+          <span class="control__etq">Próximo giro</span>
+          <strong>Aleatorio</strong>
+        }
+      </div>
+      <button type="button" class="control__aleatorio" [disabled]="!seleccion()" (click)="aleatorio()">Aleatorio</button>
+    </div>
+
+    @if (sinConexion()) {
+      <p class="control__offline" role="alert">Sin conexión estable. Reintentando…</p>
+    }
+
+    <!-- Categoría y búsqueda -->
+    <div class="control__filtros">
+      <label class="sr-only" for="ctl-cat">Categoría</label>
+      <select id="ctl-cat" class="control__sel" [value]="ctx.categoriaId() ?? ''" (change)="elegirCategoria($event)">
+        @for (c of categorias.categorias(); track c.id) {
+          <option [value]="c.id" [selected]="c.id === ctx.categoriaId()">{{ c.nombre }}</option>
+        }
+      </select>
+      <label class="sr-only" for="ctl-buscar">Buscar participante</label>
+      <input
+        id="ctl-buscar"
+        class="control__buscar"
+        type="search"
+        autocomplete="off"
+        placeholder="Buscar nombre…"
+        [value]="busqueda()"
+        (input)="busqueda.set($any($event.target).value)"
+      />
+    </div>
+
+    <!-- Lista -->
+    @if (cargando()) {
+      <p class="vacio">Cargando…</p>
+    } @else if (!categorias.categorias().length) {
+      <p class="vacio">Este sorteo no tiene categorías.</p>
+    } @else if (!elegibles().length) {
+      <p class="vacio">No quedan participantes disponibles en esta categoría.</p>
+    } @else {
+      <ul class="control__lista">
+        @for (p of filtrados(); track p.id) {
+          <li>
+            <button type="button" class="control__fila" [class.control__fila--sel]="seleccion() === p.id" [attr.aria-pressed]="seleccion() === p.id" (click)="tocar(p)">
+              <span>{{ p.nombre }}</span>
+              @if (seleccion() === p.id) { <span class="control__ok" aria-hidden="true">✓</span> }
+            </button>
+          </li>
+        } @empty {
+          <li class="vacio">Nadie coincide con “{{ busqueda() }}”.</li>
+        }
+      </ul>
+    }
+  }
+</section>

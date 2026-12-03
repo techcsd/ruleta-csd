@@ -1,0 +1,31 @@
+<div class="sc" role="radiogroup" aria-label="Color de la categoría">
+  @for (c of paleta; track c.hex) {
+    <button
+      type="button"
+      class="sc__muestra"
+      role="radio"
+      [attr.aria-checked]="valor().toUpperCase() === c.hex"
+      [attr.aria-label]="c.nombre"
+      [title]="c.nombre"
+      [class.sc__muestra--sel]="valor().toUpperCase() === c.hex"
+      [style.background]="c.hex"
+      (click)="cambio.emit(c.hex)"
+    ></button>
+  }
+</div>
+<div class="sc__libre">
+  <span class="sc__vista" [style.background]="hexValido() ? valor() : 'transparent'"></span>
+  <input
+    type="text"
+    class="sc__hex"
+    maxlength="7"
+    placeholder="#RRGGBB"
+    aria-label="Color en formato hexadecimal"
+    [class.invalido]="!hexValido()"
+    [value]="valor()"
+    (input)="escribir($event)"
+  />
+</div>
+@if (!hexValido()) {
+  <span class="campo__error">Usa el formato #RRGGBB.</span>
+}

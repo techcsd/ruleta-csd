@@ -1,0 +1,100 @@
+import { Injectable, inject, signal } from '@angular/core';
+import { Participante, ResultadoParseo } from '../models/participante.model';
+import { SupabaseService } from '../supabase/supabase.service';
+import { normalizarNombre, parseNombres } from '../../shared/utils/parse-nombres';
+
+@Injectable({ providedIn: 'root' })
+export class ParticipantesService {
+  private readonly sb = inject(SupabaseService);
+
+  private readonly _participantes = signal<Participante[]>([]);
+  readonly participantes = this._participantes.asReadonly();
+
+  async cargar(categoriaId: string): Promise<Participante[]> {
+    const data = await this.listar(categoriaId);
+    this._participantes.set(data);
+    return data;
+  }
+
+  // Sin tocar el signal compartido.
+  async listar(categoriaId: string): Promise<Participante[]> {
+    return this.sb.run<Participante[]>(
+      this.sb.client.from('participantes').select('*').eq('categoria_id', categoriaId).order('orden').order('creado_en'),
+    );
+  }
+
+  async crear(categoriaId: string, nombre: string, nota?: string | null): Promise<Participante> {
+    const fila = await this.sb.run<Participante>(
+      this.sb.client
+        .from('participantes')
+        .insert({ categoria_id: categoriaId, nombre: normalizarNombre(nombre), nota: nota?.trim() || null, orden: this._participantes().length })
+        .select()
+        .single(),
+    );
+    this._participantes.update((l) => [...l, fila]);
+    return fila;
+  }
+
+  async actualizar(id: string, cambios: Partial<Pick<Participante, 'nombre' | 'nota' | 'activo'>>): Promise<void> {
+    const limpio = { ...cambios, ...(cambios.nombre !== undefined ? { nombre: normalizarNombre(cambios.nombre) } : {}) };
+    const fila = await this.sb.run<Participante>(this.sb.client.from('participantes').update(limpio).eq('id', id).select().single());
+    this._participantes.update((l) => l.map((p) => (p.id === id ? fila : p)));
+  }
+
+  async alternarActivo(id: string, activo: boolean): Promise<void> {
+    const previo = this._participantes();
+    this._participantes.update((l) => l.map((p) => (p.id === id ? { ...p, activo } : p)));
+    try {
+      await this.sb.run(this.sb.client.from('participantes').update({ activo }).eq('id', id));
+    } catch (e) {
+      this._participantes.set(previo);
+      throw e;
+    }
+  }
+
+  async eliminar(id: string): Promise<void> {
+    await this.sb.run(this.sb.client.from('participantes').delete().eq('id', id));
+    this._participantes.update((l) => l.filter((p) => p.id !== id));
+  }
+
+  async reordenar(ids: string[]): Promise<void> {
+    const previo = this._participantes();
+    const mapa = new Map(previo.map((p) => [p.id, p]));
+    this._participantes.set(ids.map((id, i) => ({ ...mapa.get(id)!, orden: i })));
+    try {
+      await Promise.all(ids.map((id, i) => this.sb.run(this.sb.client.from('participantes').update({ orden: i }).eq('id', id))));
+    } catch (e) {
+      this._participantes.set(previo);
+      throw e;
+    }
+  }
+
+  // Quita la marca "ya ganó": de uno, o de toda la categoría.
+  async reiniciarYaGano(opciones: { id?: string; categoriaId?: string }): Promise<void> {
+    let q = this.sb.client.from('participantes').update({ ya_gano: false });
+    if (opciones.id) q = q.eq('id', opciones.id);
+    else if (opciones.categoriaId) q = q.eq('categoria_id', opciones.categoriaId);
+    else throw new Error('Falta indicar qué reiniciar.');
+    await this.sb.run(q);
+    this._participantes.update((l) =>
+      l.map((p) => (opciones.id ? (p.id === opciones.id ? { ...p, ya_gano: false } : p) : { ...p, ya_gano: false })),
+    );
+  }
+
+  // Vista previa de importación masiva contra la lista actual.
+  previsualizar(texto: string, existentes: readonly Participante[] = this._participantes()): ResultadoParseo {
+    return parseNombres(texto, existentes.map((p) => p.nombre));
+  }
+
+  // Inserta todo en una sola llamada. Devuelve cuántos nombres nuevos entraron.
+  async importar(categoriaId: string, texto: string): Promise<{ insertados: number; omitidos: number }> {
+    const actuales = await this.listar(categoriaId); // evita deduplicar contra una lista vieja
+    const { nuevos, duplicados } = parseNombres(texto, actuales.map((p) => p.nombre));
+    if (!nuevos.length) return { insertados: 0, omitidos: duplicados.length };
+    const base = actuales.length;
+    const filas = nuevos.map((nombre, i) => ({ categoria_id: categoriaId, nombre, orden: base + i }));
+    const insertados = await this.sb.run<Participante[]>(this.sb.client.from('participantes').insert(filas).select());
+    this._participantes.update((l) => [...l, ...insertados]);
+    return { insertados: insertados.length, omitidos: duplicados.length };
+  }
+}

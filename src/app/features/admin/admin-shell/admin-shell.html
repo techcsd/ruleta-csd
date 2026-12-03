@@ -1,0 +1,40 @@
+<div class="shell">
+  <!-- Cabecera -->
+  <header class="shell__cab">
+    <div class="shell__marca">
+      <a routerLink="/" class="shell__logo" aria-label="Ir a la ruleta">Ruleta CSD</a>
+      <span class="shell__activo">
+        @if (sorteos.activo(); as a) {
+          <span class="punto"></span> Activo: <strong>{{ a.nombre }}</strong>
+        } @else {
+          Sin sorteo activo
+        }
+      </span>
+    </div>
+    <div class="shell__usuario">
+      @if (sorteos.sorteos().length) {
+        <label class="sr-only" for="sel-sorteo">Sorteo que administras</label>
+        <select id="sel-sorteo" class="shell__sel" [value]="ctx.sorteoId() ?? ''" (change)="cambiarSorteo($event)">
+          @for (s of sorteos.sorteos(); track s.id) {
+            <option [value]="s.id" [selected]="s.id === ctx.sorteoId()">{{ s.nombre }} ({{ s.estado }})</option>
+          }
+        </select>
+      }
+      <span class="shell__email">{{ auth.user()?.email }}</span>
+      <a routerLink="/presentacion" class="shell__link">Presentación</a>
+      <button type="button" class="shell__salir" (click)="salir()">Salir</button>
+    </div>
+  </header>
+
+  <!-- Navegación -->
+  <nav class="shell__nav" aria-label="Administración">
+    @for (e of enlaces; track e.ruta) {
+      <a [routerLink]="e.ruta" routerLinkActive="activo">{{ e.texto }}</a>
+    }
+  </nav>
+
+  <!-- Contenido -->
+  <main class="shell__main">
+    <router-outlet />
+  </main>
+</div>
