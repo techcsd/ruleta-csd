@@ -1,58 +1,108 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CategoriasService } from '../../../core/data/categorias.service';
+import { PremiosService } from '../../../core/data/premios.service';
 import { Categoria } from '../../../core/models/categoria.model';
+import { Premio } from '../../../core/models/premio.model';
 import { Boton } from '../../../shared/ui/boton/boton';
 import { ConfirmService } from '../../../shared/ui/confirm-modal/confirm.service';
 import { Modal } from '../../../shared/ui/modal/modal';
 import { SelectorColor } from '../../../shared/ui/selector-color/selector-color';
+import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { HEX_RE, PALETA_RULETA } from '../../../shared/utils/paleta';
 import { AdminContexto } from '../admin-contexto';
 
+// Premio dentro del formulario de la categoría (se guarda todo junto al pulsar "Guardar").
+interface PremioBorrador {
+  clave: number;
+  id?: string; // existe en BD
+  descripcion: string;
+  valor: string;
+  cantidad: number;
+  activo: boolean;
+}
+
 @Component({
   selector: 'app-admin-categorias',
-  imports: [FormsModule, DecimalPipe, Modal, Boton, SelectorColor],
+  imports: [FormsModule, DecimalPipe, Modal, Boton, SelectorColor, Skeleton],
   templateUrl: './categorias.html',
   styleUrl: './categorias.scss',
 })
 export class AdminCategorias {
   protected readonly ctx = inject(AdminContexto);
   protected readonly svc = inject(CategoriasService);
+  protected readonly premiosSvc = inject(PremiosService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
 
   protected readonly modalAbierto = signal(false);
   protected readonly editando = signal<Categoria | null>(null);
   protected readonly nombre = signal('');
-  protected readonly premio = signal('');
-  protected readonly valor = signal('');
   protected readonly color = signal(PALETA_RULETA[0].hex);
+  protected readonly borradores = signal<PremioBorrador[]>([]);
   protected readonly tocado = signal(false);
   protected readonly guardando = signal(false);
+  protected readonly cargandoPremios = signal(false);
+  private claveSiguiente = 1;
+
+  // premios guardados, por categoría (para el resumen de cada fila)
+  protected readonly premiosPorCategoria = computed(() => {
+    const mapa = new Map<string, Premio[]>();
+    for (const p of this.premiosSvc.premios()) mapa.set(p.categoria_id, [...(mapa.get(p.categoria_id) ?? []), p]);
+    return mapa;
+  });
+
+  constructor() {
+    // al cambiar las categorías (otro sorteo, alta, baja) se vuelven a pedir sus premios
+    effect(() => {
+      const ids = this.svc.categorias().map((c) => c.id);
+      void this.cargarPremios(ids);
+    });
+  }
+
+  private async cargarPremios(ids: string[]): Promise<void> {
+    this.cargandoPremios.set(true);
+    try {
+      await this.premiosSvc.cargarDeSorteo(ids);
+    } catch (e) {
+      this.toast.error((e as Error).message);
+    } finally {
+      this.cargandoPremios.set(false);
+    }
+  }
 
   protected get nombreInvalido(): boolean {
     return this.nombre().trim().length < 2;
   }
-  protected get premioInvalido(): boolean {
-    return this.premio().trim().length < 2;
-  }
-  protected get valorInvalido(): boolean {
-    const v = this.valor().trim();
-    return v !== '' && (isNaN(Number(v)) || Number(v) < 0);
-  }
   protected get colorInvalido(): boolean {
     return !HEX_RE.test(this.color());
+  }
+  protected valorInvalido(p: PremioBorrador): boolean {
+    const v = p.valor.trim();
+    return v !== '' && (isNaN(Number(v)) || Number(v) < 0);
+  }
+  protected descripcionInvalida(p: PremioBorrador): boolean {
+    return p.descripcion.trim().length < 2;
+  }
+  protected cantidadInvalida(p: PremioBorrador): boolean {
+    return !Number.isInteger(p.cantidad) || p.cantidad < 1;
+  }
+  protected get premiosInvalidos(): boolean {
+    return this.borradores().some((p) => this.descripcionInvalida(p) || this.valorInvalido(p) || this.cantidadInvalida(p));
+  }
+
+  private nuevoBorrador(): PremioBorrador {
+    return { clave: this.claveSiguiente++, descripcion: '', valor: '', cantidad: 1, activo: true };
   }
 
   protected nueva(): void {
     this.editando.set(null);
     this.nombre.set('');
-    this.premio.set('');
-    this.valor.set('');
     // sugiere el siguiente color de la paleta
     this.color.set(PALETA_RULETA[this.svc.categorias().length % PALETA_RULETA.length].hex);
+    this.borradores.set([this.nuevoBorrador()]);
     this.tocado.set(false);
     this.modalAbierto.set(true);
   }
@@ -60,35 +110,88 @@ export class AdminCategorias {
   protected editar(c: Categoria): void {
     this.editando.set(c);
     this.nombre.set(c.nombre);
-    this.premio.set(c.premio_descripcion);
-    this.valor.set(c.premio_valor?.toString() ?? '');
     this.color.set(c.color);
+    this.borradores.set(
+      (this.premiosPorCategoria().get(c.id) ?? []).map((p) => ({
+        clave: this.claveSiguiente++,
+        id: p.id,
+        descripcion: p.descripcion,
+        valor: p.valor?.toString() ?? '',
+        cantidad: p.cantidad,
+        activo: p.activo,
+      })),
+    );
     this.tocado.set(false);
     this.modalAbierto.set(true);
   }
+
+  // ---- lista de premios del formulario ---------------------------------------------
+
+  protected agregarPremio(): void {
+    this.borradores.update((l) => [...l, this.nuevoBorrador()]);
+  }
+
+  protected cambiarPremio(clave: number, cambios: Partial<PremioBorrador>): void {
+    this.borradores.update((l) => l.map((p) => (p.clave === clave ? { ...p, ...cambios } : p)));
+  }
+
+  protected cambiarCantidad(p: PremioBorrador, delta: number): void {
+    this.cambiarPremio(p.clave, { cantidad: Math.max(1, (Number.isInteger(p.cantidad) ? p.cantidad : 1) + delta) });
+  }
+
+  protected fijarCantidad(p: PremioBorrador, valor: unknown): void {
+    const n = Math.floor(Number(valor));
+    this.cambiarPremio(p.clave, { cantidad: Number.isFinite(n) ? n : 0 });
+  }
+
+  // un premio ya guardado solo se desactiva; uno recién añadido se puede quitar
+  protected quitarBorrador(clave: number): void {
+    this.borradores.update((l) => l.filter((p) => p.clave !== clave));
+  }
+
+  protected moverPremio(i: number, delta: -1 | 1): void {
+    this.borradores.update((l) => {
+      const j = i + delta;
+      if (j < 0 || j >= l.length) return l;
+      const copia = [...l];
+      [copia[i], copia[j]] = [copia[j], copia[i]];
+      return copia;
+    });
+  }
+
+  // ---- guardar -----------------------------------------------------------------------
 
   protected async guardar(ev?: Event): Promise<void> {
     ev?.preventDefault();
     this.tocado.set(true);
     const sid = this.ctx.sorteoId();
-    if (!sid || this.nombreInvalido || this.premioInvalido || this.valorInvalido || this.colorInvalido) return;
+    if (!sid || this.nombreInvalido || this.colorInvalido || this.premiosInvalidos) return;
     this.guardando.set(true);
     try {
-      const datos = {
-        nombre: this.nombre().trim(),
-        premio_descripcion: this.premio().trim(),
-        premio_valor: this.valor().trim() === '' ? null : Number(this.valor()),
-        color: this.color(),
-      };
+      const datos = { nombre: this.nombre().trim(), color: this.color() };
       const e = this.editando();
+      let categoriaId: string;
       if (e) {
         await this.svc.actualizar(e.id, datos);
-        this.toast.ok('Categoría actualizada.');
+        categoriaId = e.id;
       } else {
         const c = await this.svc.crear({ ...datos, sorteo_id: sid });
         if (!this.ctx.categoriaId()) this.ctx.elegirCategoria(c.id);
-        this.toast.ok('Categoría creada.');
+        categoriaId = c.id;
       }
+      let orden = 0;
+      for (const p of this.borradores()) {
+        const cuerpo = {
+          descripcion: p.descripcion.trim(),
+          valor: p.valor.trim() === '' ? null : Number(p.valor),
+          cantidad: p.cantidad,
+          activo: p.activo,
+          orden: orden++,
+        };
+        if (p.id) await this.premiosSvc.actualizar(p.id, cuerpo);
+        else await this.premiosSvc.crear({ ...cuerpo, categoria_id: categoriaId });
+      }
+      this.toast.ok(e ? 'Categoría actualizada.' : 'Categoría creada.');
       this.modalAbierto.set(false);
     } catch (err) {
       this.toast.error((err as Error).message);
@@ -121,7 +224,7 @@ export class AdminCategorias {
   protected async eliminar(c: Categoria): Promise<void> {
     const ok = await this.confirm.confirmar({
       titulo: 'Eliminar categoría',
-      mensaje: `Se eliminará “${c.nombre}” con todos sus participantes y su preselección. Esta acción no se puede deshacer.`,
+      mensaje: `Se eliminará “${c.nombre}” con todos sus participantes, premios y preselección. Esta acción no se puede deshacer.`,
     });
     if (!ok) return;
     try {

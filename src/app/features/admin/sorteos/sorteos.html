@@ -11,7 +11,7 @@
 
   <!-- Lista -->
   @if (svc.cargando() && !svc.sorteos().length) {
-    <p class="vacio">Cargando sorteos…</p>
+    <div class="tarjeta"><app-skeleton forma="fila" [cantidad]="3" /></div>
   } @else if (!svc.sorteos().length) {
     <p class="vacio">Aún no hay sorteos. Crea el primero para empezar.</p>
   } @else {
@@ -36,8 +36,12 @@
                   <span class="switch__pista"></span> Permitir repetidos
                 </label>
                 <label class="switch">
-                  <input type="checkbox" [checked]="s.permitir_giro_publico" (change)="alternar(s, 'permitir_giro_publico', $event)" />
-                  <span class="switch__pista"></span> Cualquiera puede girar
+                  <input type="checkbox" [checked]="s.giro_habilitado" (change)="alternar(s, 'giro_habilitado', $event)" />
+                  <span class="switch__pista"></span> Ruleta habilitada para girar
+                </label>
+                <label class="switch">
+                  <input type="checkbox" [checked]="s.auto_bloquear_tras_giro" (change)="alternar(s, 'auto_bloquear_tras_giro', $event)" />
+                  <span class="switch__pista"></span> Bloquear después de cada giro
                 </label>
               </div>
             </div>
@@ -51,6 +55,8 @@
               @if (s.estado === 'borrador') {
                 <app-boton tamano="sm" variante="fantasma" (pulsado)="eliminar(s)">Eliminar</app-boton>
               }
+              <!-- Solo aquí (nunca desde Control en vivo): anula los resultados y deja el sorteo listo para repetir -->
+              <app-boton tamano="sm" variante="peligro-suave" [cargando]="ocupado() === s.id" (pulsado)="reiniciar(s)">Reiniciar resultados</app-boton>
             </div>
           </article>
         }

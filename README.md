@@ -2,12 +2,13 @@
 
 PWA interna de **Constructora SD**: una ruleta de premios para eventos de la empresa.
 
-- Una sola ruleta con **selector de categoría**; cada categoría lleva su **premio** (descripción + monto opcional).
-- Los nombres se cargan **a mano** (escritos o pegados). Sin integración con directorios de empleados.
-- Los giros se agrupan en **sorteos** (eventos) con historial de ganadores.
-- **Cualquiera con el enlace puede ver.** Girar está restringido al admin (desde la propia página pública, con sesión
-  iniciada) salvo que el sorteo tenga activado “Cualquiera puede girar”.
-- El ganador se decide en **PostgreSQL** (`ruleta.girar()`), que también lleva el registro, `ya_gano` y el bloqueo
+- Una sola ruleta con **selector de categoría**; cada categoría tiene una **lista de premios** y cada premio una **cantidad**
+  (un giro entrega un premio; con cantidad 2 hay dos ganadores y cada uno recibe el premio completo).
+- Los nombres se cargan escritos, pegados o **importados** (Excel, CSV, Word, PDF o foto), siempre con una pantalla de revisión.
+- Los giros se agrupan en **sorteos** (eventos) con historial de ganadores (reiniciable: se anulan, no se borran).
+- **Cualquiera con el enlace puede ver.** Girar **no pide cuenta**: lo controla un interruptor (“Ruleta habilitada para girar”)
+  que solo un admin puede cambiar; la pantalla no muestra botón mientras está bloqueada.
+- El ganador se decide en **PostgreSQL** (`ruleta.girar_premio()`), que también lleva el registro, `ya_gano` y el bloqueo
   contra giros dobles. Ver [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
 
 ## Stack

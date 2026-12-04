@@ -1,40 +1,62 @@
 # HANDOFF — Ruleta CSD
 
-**Estado (2026-12-03): desplegado en producción.** https://ruleta.constructorasd.com
+**Estado (2026-12-04): ronda 2 implementada y verificada en local; NO desplegada ni aplicada a la BD de producción.**
+Producción sigue en la ronda 1: https://ruleta.constructorasd.com
 
-## Qué está hecho
-- App Angular 22 (standalone, signals, PWA): vista pública `/`, presentación `/presentacion`, panel `/admin/*`
-  (control en vivo, sorteos, categorías, participantes, preselección, resultados).
+## Qué hay en producción (ronda 1)
+- App Angular 22 (standalone, signals, PWA): vista pública `/`, presentación `/presentacion`, panel `/admin/*`.
 - Supabase `csd-core` (ref `jeeqhgccqefbqilntcpu`): migraciones `sql/…_01`, `…_02`, `…_03` aplicadas; admin
   `tecnologia@constructorasd.com` en `ruleta.admins`; schema `ruleta` expuesto (PostgREST: `public, graphql_public, sgc, web, ruleta`).
-- GitHub: `techcsd/ruleta-csd` (rama `main`). Acceso de escritura de `XavielT` vía invitación de colaborador (aceptada).
-- Vercel (team CSD, proyecto `ruleta-csd`): variables `SUPABASE_URL` y `SUPABASE_ANON_KEY` (Production/Preview),
-  dominio `ruleta.constructorasd.com` (CNAME `ruleta` → `a39467c5e45a9298.vercel-dns-017.com` en Squarespace DNS).
-  La URL `*.vercel.app` está tras SSO de Vercel (la del dominio propio no).
-- `.env` local (gitignored) con URL + anon key de `csd-core`. La service role key no se usa ni está en el repo.
+- GitHub: `techcsd/ruleta-csd` (rama `main`). Vercel (team CSD, proyecto `ruleta-csd`): `SUPABASE_URL` y `SUPABASE_ANON_KEY`,
+  dominio `ruleta.constructorasd.com`. `.env` local (gitignored). La service role key no se usa ni está en el repo.
 
-## Verificado
-- Build de producción OK, 18 pruebas unitarias OK (`npm test`).
-- Producción real: giro público con el flag activado (el puntero cae en el ganador devuelto por la BD, sin filtrar el
-  resultado durante la animación); giro forzado con preselección (admin simulado por SQL) → gana la persona elegida,
-  preselección consumida, `fue_preseleccionado = true`; layout móvil OK. Datos de prueba borrados (BD limpia salvo `admins`).
+## Ronda 2 (en el árbol de trabajo, sin commit)
+Premios múltiples con cantidad · habilitador de giros · corrección del tiempo real (sondeo + Realtime) · importación
+(Excel/CSV/Word/PDF/foto) con revisión · reinicio de resultados (anula, no borra) · paleta multi-matiz y etiquetas legibles ·
+esqueletos y movimiento · claridad de "participa" + acción masiva. Detalle en `docs/ARQUITECTURA.md` y `docs/OPERACION.md`.
+
+### Pasos manuales para pasarla a producción (en este orden)
+1. **SQL** (SQL editor de Supabase, uno por uno): `sql/20261203_04_premios.sql`, `_05_habilitador.sql`,
+   `_06_realtime_publicacion.sql`, `_07_reiniciar_sorteo.sql`. Son repetibles. Comprobado en un Postgres de prueba (PGlite) con los
+   scripts 01–07, incluyendo permisos de `anon`.
+2. Confirmar que `ruleta.sorteos`, `categorias` y `premios` están en la publicación Realtime (la 06 lo hace; verifica en
+   *Database → Replication*).
+3. **Edge Function** (solo para leer fotos): `supabase secrets set ANTHROPIC_API_KEY=…` y
+   `supabase functions deploy leer-listado --project-ref jeeqhgccqefbqilntcpu` (ver `docs/SUPABASE.md` §7).
+4. Desplegar el frontend (commit + push a `main` → Vercel). Hacerlo **después** del SQL.
+5. Probar a mano con el checklist de abajo.
+
+## Verificado en local (ronda 2)
+- `npm run build` (producción) OK; `npm test`: 71 pruebas OK (parsers xlsx/docx/pdf, revisión/dedup, cantidades restantes,
+  decisión del sondeo, paleta, geometría de etiquetas, giro).
+- SQL 04–07 ejecutadas dos veces en PGlite (idempotencia), giro con preselección, auto-bloqueo, agotado, wrapper deprecado,
+  reinicio (anula, ya_gano, preselección, habilitador), permisos de `anon`.
+- Navegador real (Edge headless) contra un mock de PostgREST: activar sorteo → rueda en ~5 s; habilitar → botón en ~5 s;
+  bloquear → desaparece; red cortada 30 s → se recupera sola; giro con "(1 de 2)", chips, cambio de categoría con transición,
+  presentación, Control en vivo (móvil), Sorteos → Reiniciar, Resultados (anulados), Participantes (masivo/filtros) e Importar
+  (xlsx → columna → revisión → confirmar).
 
 ## NO verificado (hacer en persona)
-1. Login real en `/admin/login` y **Control en vivo desde el móvil con datos móviles** (no tuve acceso al teléfono ni la contraseña).
-2. Giro completo en la TV/proyector: sonido, `F`, `R`, `L`, pantalla completa, ocultar cursor.
-3. Realtime/Broadcast entre pantallas con dos dispositivos reales; el service worker / aviso de nueva versión.
-4. Para el evento: crear el sorteo real, categorías, premios y participantes (ver `docs/OPERACION.md`).
+1. Las pruebas de tiempo real contra **Supabase real** (Realtime `postgres_changes`, publicación, RLS en vivo): en local solo se
+   probó el sondeo (el mock no tiene WebSocket).
+2. Lectura de **fotos / PDF escaneados** (necesita la clave y la función desplegada; el parser de la respuesta no tiene prueba).
+3. Login real en `/admin/login`, Control en vivo desde el móvil con datos móviles, proyector real (sonido, `F`, `R`, `L`).
+4. Importar un `.docx`/`.pdf` reales de la empresa (probado con archivos mínimos generados en memoria).
 
 ## Notas técnicas
-- Cliente Supabase con `db.schema = 'ruleta'`. `RuletaSesion` (provista por pantalla) concentra el flujo del giro; el
-  ganador solo vive en una variable local hasta el fin de la animación.
-- `resultados_publicos()` oculta giros de <8 s a propósito (ver `docs/ARQUITECTURA.md`).
-- `girar()` consume la preselección pendiente aunque la persona ya no sea elegible (el giro entonces es aleatorio).
-- Los resultados no se pueden borrar desde la UI (solo reiniciar `ya_gano`). El borrado de un sorteo solo se permite en `borrador` (trigger).
+- Cliente Supabase con `db.schema = 'ruleta'`, y un `fetch` con límite de 60 s (nada se queda colgado con la red caída).
+- `RuletaSesion` (provista por pantalla) concentra el flujo del giro y el sondeo/Realtime. **Privacidad:** las pantallas secundarias solo
+  recargan participantes cuando cambia `resultados_publicos()` (retrasado 8 s) o llega el aviso Broadcast: un sondeo ciego delataría
+  al ganador (desaparece de la rueda a mitad de la animación).
+- `girar_premio(premio)` (no `girar(premio)`: Postgres no admite dos `girar(uuid)`); `girar(categoria)` queda deprecado como envoltorio.
+- `resultados` nunca se borra: se anula. Todo conteo filtra `not anulado`.
+- `.xls` antiguo no se importa (ver decisiones); `exceljs` arrastra un aviso `moderate` de `uuid` en `npm audit` (no explotable aquí: no se
+  llama a uuid con buffer).
 - `scripts/set-env.mjs` genera `src/environments/environment.generated.ts` desde `process.env`/`.env` antes de start/build/test.
-- Para limpiar un sorteo de prueba en BD: pasarlo a `borrador` y borrarlo (cascada a categorías, participantes, resultados).
+- Para limpiar un sorteo de prueba: *Sorteos → Reiniciar resultados* (o pasarlo a `borrador` y borrarlo).
 
 ## Pendiente / ideas
-- UI para borrar o anular resultados individuales.
-- Prueba end-to-end contra la BD real con Playwright (hoy solo hay pruebas unitarias + smoke manual).
+- Prueba end-to-end contra la BD real con Playwright (hoy: unitarias + el arnés local de esta ronda, que no está en el repo).
+- Prueba unitaria del parser de la Edge Function (`extraerNombres`) en un runner de Deno.
+- Soporte `.xls` si hiciera falta (SheetJS desde su CDN oficial; el paquete de npm está desactualizado).
 - Aviso de “nueva versión” solo se ve en producción (el service worker está desactivado en dev).

@@ -13,7 +13,7 @@
     border-radius: 50%;
     border: 3px solid var(--surface);
     box-shadow: 0 0 0 1px var(--grey-300);
-    transition: transform 0.12s ease;
+    transition: transform var(--dur-fast) var(--ease);
     &:hover {
       transform: scale(1.1);
     }

@@ -17,34 +17,76 @@
   font-size: 0.875rem;
   margin-bottom: var(--sp-2);
 }
-.previa {
+.barra {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-2);
+  .resumen {
+    margin: 0;
+  }
+}
+.segmentado {
+  display: inline-flex;
+  border: 1px solid var(--grey-300);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+  &__op {
+    min-height: 36px;
+    padding: 0 var(--sp-4);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    background: var(--surface);
+    transition: all var(--dur-fast) var(--ease);
+    &--sel {
+      background: var(--navy-500);
+      color: #fff;
+    }
+  }
+}
+.masiva {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--sp-2);
-  padding: var(--sp-3) var(--sp-4);
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
   border-radius: var(--r-md);
-  background: var(--grey-100);
-  &__lista {
+  background: var(--grey-50);
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  transition: background-color var(--dur-fast) var(--ease);
+  &--activa {
+    background: var(--orange-100);
+    color: var(--text);
+    font-weight: 600;
+  }
+  &__acciones {
     display: flex;
     flex-wrap: wrap;
     gap: var(--sp-1);
-    max-height: 160px;
-    overflow: auto;
-    li {
-      padding: 2px var(--sp-2);
-      border-radius: var(--r-pill);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 0.8125rem;
-    }
   }
-  &__mas {
-    background: transparent !important;
-    border: 0 !important;
-    color: var(--text-muted);
-  }
-  &__dup {
-    font-size: 0.8125rem;
-    color: #8a5300;
-  }
+}
+.fila__check {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--orange-500);
+}
+.fila--sel {
+  background: rgba(245, 124, 0, 0.06);
+}
+// inactivos: atenuados y tachados (el nombre ya va tachado por .fila--apagada)
+.fila--apagada {
+  opacity: 0.6;
+}
+.switch--etiqueta {
+  min-width: 128px;
+  font-weight: 600;
+}
+.switch--no .switch__texto {
+  color: var(--text-muted);
 }

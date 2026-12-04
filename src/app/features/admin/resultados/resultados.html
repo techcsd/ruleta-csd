@@ -9,13 +9,19 @@
       </p>
     </div>
     <div class="pagina__acciones">
+      <label class="switch">
+        <input type="checkbox" [checked]="verAnulados()" (change)="verAnulados.set($any($event.target).checked)" />
+        <span class="switch__pista"></span> Mostrar anulados
+      </label>
       <app-boton variante="secundario" [cargando]="cargando()" (pulsado)="cargar()">Actualizar</app-boton>
     </div>
   </header>
 
   @if (!ctx.sorteoId()) {
     <p class="vacio">No hay un sorteo seleccionado.</p>
-  } @else if (!resultados().length && !cargando()) {
+  } @else if (!cargado()) {
+    <div class="tarjeta"><app-skeleton forma="fila" [cantidad]="5" /></div>
+  } @else if (!resultados().length) {
     <p class="vacio">Aún no se ha girado la ruleta en este sorteo.</p>
   } @else {
     <div class="tarjeta tabla-scroll">
@@ -28,19 +34,25 @@
             <th>Premio</th>
             <th>Monto</th>
             <th>Preselección</th>
+            @if (verAnulados()) { <th>Estado</th> }
           </tr>
         </thead>
         <tbody>
           @for (r of resultados(); track r.id) {
-            <tr>
+            <tr [class.fila-anulada]="r.anulado">
               <td>{{ r.girado_en | date: 'd MMM, h:mm:ss a' }}</td>
               <td><strong>{{ r.nombre_participante }}</strong></td>
               <td>{{ r.categoria_nombre }}</td>
-              <td>{{ r.premio_descripcion }}</td>
+              <td>{{ r.premio_descripcion }} {{ unidad(r.premio_cantidad_indice, r.premio_cantidad_indice ? maxCantidad(r) : null) }}</td>
               <td>{{ r.premio_valor !== null ? 'RD$ ' + (r.premio_valor | number: '1.0-2') : '—' }}</td>
               <td>
                 @if (r.fue_preseleccionado) { <span class="badge badge--warn">Sí</span> } @else { <span class="badge">No</span> }
               </td>
+              @if (verAnulados()) {
+                <td>
+                  @if (r.anulado) { <span class="badge badge--error" [title]="r.anulado_en ? (r.anulado_en | date: 'd MMM, h:mm a') : ''">Anulado</span> } @else { <span class="badge badge--ok">Vigente</span> }
+                </td>
+              }
             </tr>
           }
         </tbody>

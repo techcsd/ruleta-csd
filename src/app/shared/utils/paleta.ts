@@ -19,12 +19,3 @@ export function colorTexto(hex: string): string {
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   return lum > 0.6 ? '#0A1F35' : '#FFFFFF';
 }
-
-// Tono alterno para segmentos contiguos del mismo color (más claro / más oscuro).
-export function variarTono(hex: string, factor: number): string {
-  const m = HEX_RE.test(hex) ? hex : '#888888';
-  const c = [1, 3, 5].map((i) => parseInt(m.slice(i, i + 2), 16));
-  const mezcla = factor >= 0 ? 255 : 0;
-  const f = Math.abs(factor);
-  return '#' + c.map((v) => Math.round(v + (mezcla - v) * f).toString(16).padStart(2, '0')).join('');
-}

@@ -21,7 +21,7 @@
   font-size: 0.9375rem;
   line-height: 1;
   white-space: nowrap;
-  transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  transition: background-color var(--dur-fast) var(--ease), transform var(--dur-press) var(--ease), box-shadow var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
   &:active:not(:disabled) {
     transform: translateY(1px);
   }
@@ -68,6 +68,14 @@
       filter: brightness(0.92);
     }
   }
+  &--peligro-suave {
+    background: transparent;
+    color: var(--c-error);
+    border-color: var(--c-error);
+    &:hover:not(:disabled) {
+      background: rgba(198, 40, 40, 0.1);
+    }
+  }
   &--fantasma {
     background: transparent;
     color: var(--text);
@@ -81,7 +89,7 @@
     border-radius: 50%;
     border: 2px solid currentColor;
     border-right-color: transparent;
-    animation: gira 0.7s linear infinite;
+    animation: gira var(--dur-spin) linear infinite;
   }
 }
 @keyframes gira {

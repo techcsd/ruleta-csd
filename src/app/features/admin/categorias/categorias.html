@@ -3,7 +3,7 @@
     <div>
       <h1>Categorías</h1>
       <p>
-        Cada categoría lleva su premio: quien salga en la ruleta recibe el premio de la categoría seleccionada.
+        Cada categoría tiene una lista de premios, y cada premio una cantidad. Cada giro entrega <strong>un</strong> premio.
         @if (ctx.sorteo(); as s) { Sorteo: <strong>{{ s.nombre }}</strong> }
       </p>
     </div>
@@ -14,6 +14,8 @@
 
   @if (!ctx.sorteoId()) {
     <p class="vacio">Primero crea un sorteo en la sección “Sorteos”.</p>
+  } @else if (!ctx.listo()) {
+    <div class="tarjeta"><app-skeleton forma="fila" [cantidad]="4" /></div>
   } @else if (!svc.categorias().length) {
     <p class="vacio">Este sorteo aún no tiene categorías.</p>
   } @else {
@@ -25,8 +27,19 @@
             <div class="fila__main">
               <strong>{{ c.nombre }}</strong>
               <small>
-                {{ c.premio_descripcion }}
-                @if (c.premio_valor !== null) { · RD$ {{ c.premio_valor | number: '1.0-2' }} }
+                @if (cargandoPremios() && !premiosPorCategoria().has(c.id)) {
+                  Cargando premios…
+                } @else {
+                  @for (p of premiosPorCategoria().get(c.id) ?? []; track p.id; let ult = $last) {
+                    <span [class.premio-inactivo]="!p.activo">
+                      {{ p.descripcion }}
+                      @if (p.valor !== null) { (RD$ {{ p.valor | number: '1.0-2' }}) }
+                      <b class="cant">×{{ p.cantidad }}</b>@if (!ult) {<span> · </span>}
+                    </span>
+                  } @empty {
+                    <span class="sin-premios">Sin premios: no se podrá girar. Edita la categoría para añadirlos.</span>
+                  }
+                }
               </small>
             </div>
             <label class="switch" [title]="c.activa ? 'Activa' : 'Desactivada'">
@@ -48,7 +61,7 @@
 </section>
 
 <!-- Formulario -->
-<app-modal [abierto]="modalAbierto()" [titulo]="editando() ? 'Editar categoría' : 'Nueva categoría'" (cerrar)="modalAbierto.set(false)">
+<app-modal [abierto]="modalAbierto()" [bloqueado]="guardando()" [titulo]="editando() ? 'Editar categoría' : 'Nueva categoría'" ancho="lg" (cerrar)="modalAbierto.set(false)">
   <form class="form-col" (submit)="guardar($event)" novalidate>
     <div class="campo">
       <label for="c-nombre">Nombre de la categoría</label>
@@ -66,40 +79,90 @@
       @if (tocado() && nombreInvalido) { <span class="campo__error">Escribe un nombre (mínimo 2 caracteres).</span> }
     </div>
     <div class="campo">
-      <label for="c-premio">Premio (descripción)</label>
-      <input
-        id="c-premio"
-        name="premio"
-        type="text"
-        maxlength="140"
-        placeholder="Televisor 55 pulgadas"
-        [class.invalido]="tocado() && premioInvalido"
-        [ngModel]="premio()"
-        (ngModelChange)="premio.set($event)"
-      />
-      @if (tocado() && premioInvalido) { <span class="campo__error">Describe el premio.</span> }
-    </div>
-    <div class="campo">
-      <label for="c-valor">Monto en RD$ (opcional)</label>
-      <input
-        id="c-valor"
-        name="valor"
-        type="text"
-        inputmode="decimal"
-        placeholder="5000"
-        [class.invalido]="tocado() && valorInvalido"
-        [ngModel]="valor()"
-        (ngModelChange)="valor.set($event)"
-      />
-      @if (tocado() && valorInvalido) { <span class="campo__error">Escribe un número válido.</span> }
-    </div>
-    <div class="campo">
-      <span class="campo__label">Color en la ruleta</span>
+      <span class="campo__label">Color de la categoría (puntero, aro y etiquetas de la ruleta)</span>
       <app-selector-color [valor]="color()" (cambio)="color.set($event)" />
     </div>
+
+    <!-- Premios -->
+    <fieldset class="premios-form">
+      <legend>Premios de la categoría</legend>
+      @for (p of borradores(); track p.clave; let i = $index; let ultimo = $last) {
+        <div class="premio-form" [class.premio-form--apagado]="!p.activo">
+          <div class="premio-form__campos">
+            <div class="campo premio-form__desc">
+              <label [for]="'pd-' + p.clave">Premio</label>
+              <input
+                [id]="'pd-' + p.clave"
+                type="text"
+                maxlength="140"
+                placeholder="Televisor 55 pulgadas"
+                [class.invalido]="tocado() && descripcionInvalida(p)"
+                [ngModel]="p.descripcion"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="cambiarPremio(p.clave, { descripcion: $event })"
+              />
+              @if (tocado() && descripcionInvalida(p)) { <span class="campo__error">Describe el premio.</span> }
+            </div>
+            <div class="campo premio-form__valor">
+              <label [for]="'pv-' + p.clave">Monto RD$ (opcional)</label>
+              <input
+                [id]="'pv-' + p.clave"
+                type="text"
+                inputmode="decimal"
+                placeholder="5000"
+                [class.invalido]="tocado() && valorInvalido(p)"
+                [ngModel]="p.valor"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="cambiarPremio(p.clave, { valor: $event })"
+              />
+              @if (tocado() && valorInvalido(p)) { <span class="campo__error">Número válido.</span> }
+            </div>
+            <div class="campo premio-form__cant">
+              <label [for]="'pc-' + p.clave">¿Cuántas veces se entrega este premio?</label>
+              <div class="stepper">
+                <button type="button" class="stepper__btn" aria-label="Menos unidades" [disabled]="p.cantidad <= 1" (click)="cambiarCantidad(p, -1)">−</button>
+                <input
+                  [id]="'pc-' + p.clave"
+                  type="number"
+                  min="1"
+                  step="1"
+                  inputmode="numeric"
+                  [class.invalido]="tocado() && cantidadInvalida(p)"
+                  [ngModel]="p.cantidad"
+                  [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="fijarCantidad(p, $event)"
+                />
+                <button type="button" class="stepper__btn" aria-label="Más unidades" (click)="cambiarCantidad(p, 1)">+</button>
+              </div>
+              <span class="campo__ayuda cant-texto" [class.cant-texto--varias]="p.cantidad > 1">
+                @if (p.cantidad > 1) {
+                  {{ p.cantidad }} unidades: se sortea {{ p.cantidad }} veces y cada ganador recibe el premio completo (no se divide).
+                } @else {
+                  1 unidad: un solo ganador.
+                }
+              </span>
+            </div>
+          </div>
+          <div class="premio-form__acciones">
+            <label class="switch" [title]="p.activo ? 'Activo' : 'Desactivado'">
+              <input type="checkbox" [checked]="p.activo" (change)="cambiarPremio(p.clave, { activo: $any($event.target).checked })" />
+              <span class="switch__pista"></span> {{ p.activo ? 'Activo' : 'Desactivado' }}
+            </label>
+            <app-boton tamano="sm" variante="fantasma" etiqueta="Subir" [deshabilitado]="i === 0" (pulsado)="moverPremio(i, -1)">↑</app-boton>
+            <app-boton tamano="sm" variante="fantasma" etiqueta="Bajar" [deshabilitado]="ultimo" (pulsado)="moverPremio(i, 1)">↓</app-boton>
+            @if (!p.id) {
+              <app-boton tamano="sm" variante="fantasma" (pulsado)="quitarBorrador(p.clave)">Quitar</app-boton>
+            }
+          </div>
+        </div>
+      } @empty {
+        <p class="campo__ayuda">Sin premios no se puede girar esta categoría.</p>
+      }
+      <app-boton variante="secundario" tamano="sm" (pulsado)="agregarPremio()">+ Añadir premio</app-boton>
+    </fieldset>
   </form>
   <ng-container modal-pie>
-    <app-boton variante="secundario" (pulsado)="modalAbierto.set(false)">Cancelar</app-boton>
+    <app-boton variante="secundario" [deshabilitado]="guardando()" (pulsado)="modalAbierto.set(false)">Cancelar</app-boton>
     <app-boton variante="acento" [cargando]="guardando()" (pulsado)="guardar()">Guardar</app-boton>
   </ng-container>
 </app-modal>

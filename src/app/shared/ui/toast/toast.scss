@@ -25,7 +25,7 @@
   color: #fff;
   box-shadow: var(--sh-3);
   border-left: 4px solid var(--navy-300);
-  animation: entra 0.2s ease;
+  animation: entra var(--dur-fast) var(--ease);
   &--ok {
     border-left-color: #4cc27f;
   }

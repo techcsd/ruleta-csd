@@ -61,7 +61,7 @@ h3 {
     border: 1px solid var(--grey-300);
     border-radius: var(--r-md);
     background: var(--surface);
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
     &:focus {
       border-color: var(--accent);
       @include m.focus-ring;
@@ -82,5 +82,18 @@ h3 {
   .campo__ayuda {
     color: var(--text-muted);
     font-size: 0.8125rem;
+  }
+}
+
+// Respeto a prefers-reduced-motion en TODA la app: sin animaciones ni transiciones largas
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

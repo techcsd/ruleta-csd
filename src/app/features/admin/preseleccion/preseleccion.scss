@@ -19,3 +19,32 @@
   font-size: 0.875rem;
   margin-bottom: var(--sp-2);
 }
+
+.premios-sel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+  &__op {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 160px;
+    padding: var(--sp-2) var(--sp-4);
+    border: 2px solid var(--grey-300);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    text-align: left;
+    transition: all var(--dur-fast) var(--ease);
+    small {
+      color: var(--text-muted);
+    }
+    &--sel {
+      border-color: var(--orange-500);
+      background: var(--orange-100);
+    }
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+}

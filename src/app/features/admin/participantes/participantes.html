@@ -19,7 +19,7 @@
         </select>
       </div>
       <div class="pagina__acciones">
-        <app-boton variante="acento" (pulsado)="abrirImport()">Pegar lista de nombres</app-boton>
+        <app-boton variante="acento" (pulsado)="abrirImport()">Importar lista</app-boton>
         <app-boton variante="secundario" (pulsado)="reiniciarTodos()">Reiniciar ganadores</app-boton>
       </div>
     </div>
@@ -45,17 +45,44 @@
 
     <!-- Lista -->
     <div class="tarjeta">
-      <p class="resumen">
-        {{ svc.participantes().length }} participantes · <strong>{{ elegibles() }}</strong> disponibles para ganar
-      </p>
+      <div class="barra">
+        <p class="resumen">
+          <strong>{{ participan() }} de {{ svc.participantes().length }}</strong> participan · {{ elegibles() }} disponibles para ganar
+        </p>
+        <div class="segmentado" role="group" aria-label="Filtrar por participación">
+          <button type="button" class="segmentado__op" [class.segmentado__op--sel]="filtro() === 'todos'" (click)="filtro.set('todos')">Todos</button>
+          <button type="button" class="segmentado__op" [class.segmentado__op--sel]="filtro() === 'activos'" (click)="filtro.set('activos')">Solo activos</button>
+          <button type="button" class="segmentado__op" [class.segmentado__op--sel]="filtro() === 'inactivos'" (click)="filtro.set('inactivos')">Solo inactivos</button>
+        </div>
+      </div>
+
+      <!-- Acción masiva: marcar a quienes no llegaron -->
+      @if (svc.participantes().length && !cargando()) {
+        <div class="masiva" [class.masiva--activa]="nSeleccion() > 0">
+          <span>{{ nSeleccion() ? nSeleccion() + ' seleccionados' : 'Marca casillas para cambiar a varios a la vez' }}</span>
+          <div class="masiva__acciones">
+            <app-boton tamano="sm" variante="fantasma" (pulsado)="seleccionarVisibles()">Seleccionar los visibles</app-boton>
+            @if (nSeleccion()) {
+              <app-boton tamano="sm" variante="secundario" [cargando]="masivo()" (pulsado)="cambiarSeleccionados(false)">No participan</app-boton>
+              <app-boton tamano="sm" variante="secundario" [cargando]="masivo()" (pulsado)="cambiarSeleccionados(true)">Participan</app-boton>
+              <app-boton tamano="sm" variante="fantasma" (pulsado)="limpiarSeleccion()">Quitar selección</app-boton>
+            }
+          </div>
+        </div>
+      }
+
       @if (cargando()) {
-        <p class="vacio">Cargando…</p>
+        <app-skeleton forma="fila" [cantidad]="6" />
       } @else if (!svc.participantes().length) {
         <p class="vacio">Esta categoría aún no tiene participantes. Agrega uno o pega una lista.</p>
       } @else {
+        @if (!visibles().length) {
+          <p class="vacio">Ningún participante coincide con este filtro.</p>
+        }
         <div class="filas">
-          @for (p of svc.participantes(); track p.id; let i = $index; let ultimo = $last) {
-            <article class="fila" [class.fila--apagada]="!p.activo">
+          @for (p of visibles(); track p.id; let i = $index; let ultimo = $last) {
+            <article class="fila" [class.fila--apagada]="!p.activo" [class.fila--sel]="seleccion().has(p.id)">
+              <input type="checkbox" class="fila__check" [checked]="seleccion().has(p.id)" [attr.aria-label]="'Seleccionar ' + p.nombre" (change)="alternarSeleccion(p.id)" />
               <div class="fila__main">
                 <strong>{{ p.nombre }}</strong>
                 @if (p.nota) { <small>{{ p.nota }}</small> }
@@ -64,14 +91,14 @@
                 <span class="badge badge--warn">Ya ganó</span>
                 <app-boton tamano="sm" variante="fantasma" (pulsado)="reiniciarUno(p)">Reiniciar</app-boton>
               }
-              <label class="switch" [title]="p.activo ? 'Activo' : 'Inactivo'">
+              <label class="switch switch--etiqueta" [class.switch--no]="!p.activo">
                 <input type="checkbox" [checked]="p.activo" (change)="alternarActivo(p, $event)" />
                 <span class="switch__pista"></span>
-                <span class="sr-only">Activo</span>
+                <span class="switch__texto">{{ p.activo ? 'Participa' : 'No participa' }}</span>
               </label>
               <div class="fila__acciones">
-                <app-boton tamano="sm" variante="fantasma" etiqueta="Subir" [deshabilitado]="i === 0" (pulsado)="mover(p, -1)">↑</app-boton>
-                <app-boton tamano="sm" variante="fantasma" etiqueta="Bajar" [deshabilitado]="ultimo" (pulsado)="mover(p, 1)">↓</app-boton>
+                <app-boton tamano="sm" variante="fantasma" etiqueta="Subir" [deshabilitado]="i === 0 || filtro() !== 'todos'" (pulsado)="mover(p, -1)">↑</app-boton>
+                <app-boton tamano="sm" variante="fantasma" etiqueta="Bajar" [deshabilitado]="ultimo || filtro() !== 'todos'" (pulsado)="mover(p, 1)">↓</app-boton>
                 <app-boton tamano="sm" variante="fantasma" (pulsado)="abrirEdicion(p)">Editar</app-boton>
                 <app-boton tamano="sm" variante="fantasma" (pulsado)="eliminar(p)">Eliminar</app-boton>
               </div>
@@ -102,43 +129,11 @@
   </ng-container>
 </app-modal>
 
-<!-- Importar -->
-<app-modal [abierto]="importAbierto()" titulo="Pegar lista de nombres" ancho="lg" (cerrar)="importAbierto.set(false)">
-  <div class="form-col">
-    <div class="campo">
-      <label for="i-texto">Un nombre por línea (también se aceptan comas o punto y coma)</label>
-      <textarea
-        id="i-texto"
-        name="texto"
-        rows="8"
-        autofocus
-        placeholder="María Pérez&#10;Juan Rodríguez&#10;Ana Santos"
-        [ngModel]="textoImport()"
-        (ngModelChange)="textoImport.set($event)"
-      ></textarea>
-    </div>
-    @if (textoImport().trim()) {
-      <div class="previa">
-        <p>
-          Se importarán <strong>{{ vista().nuevos.length }}</strong> nombres nuevos
-          @if (vista().duplicados.length) { · se omitirán <strong>{{ vista().duplicados.length }}</strong> duplicados }
-        </p>
-        @if (vista().nuevos.length) {
-          <ul class="previa__lista">
-            @for (n of vista().nuevos.slice(0, 60); track $index) { <li>{{ n }}</li> }
-            @if (vista().nuevos.length > 60) { <li class="previa__mas">… y {{ vista().nuevos.length - 60 }} más</li> }
-          </ul>
-        }
-        @if (vista().duplicados.length) {
-          <p class="previa__dup">Duplicados omitidos: {{ vista().duplicados.slice(0, 30).join(', ') }}{{ vista().duplicados.length > 30 ? '…' : '' }}</p>
-        }
-      </div>
-    }
-  </div>
-  <ng-container modal-pie>
-    <app-boton variante="secundario" (pulsado)="importAbierto.set(false)">Cancelar</app-boton>
-    <app-boton variante="acento" [deshabilitado]="!vista().nuevos.length" [cargando]="importando()" (pulsado)="importar()">
-      Importar {{ vista().nuevos.length || '' }}
-    </app-boton>
-  </ng-container>
-</app-modal>
+<!-- Importar (pegar / archivo / foto → revisión → confirmar) -->
+<app-importar-lista
+  [abierto]="importAbierto()"
+  [categoriaId]="ctx.categoriaId()"
+  [categoriaNombre]="nombreCategoria()"
+  [existentes]="existentes()"
+  (cerrar)="importAbierto.set(false)"
+/>

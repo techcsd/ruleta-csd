@@ -1,6 +1,6 @@
 import { Component, input, output } from '@angular/core';
 
-export type VarianteBoton = 'primario' | 'acento' | 'secundario' | 'peligro' | 'fantasma';
+export type VarianteBoton = 'primario' | 'acento' | 'secundario' | 'peligro' | 'peligro-suave' | 'fantasma';
 
 @Component({
   selector: 'app-boton',

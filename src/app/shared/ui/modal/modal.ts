@@ -11,6 +11,8 @@ export class Modal {
   readonly titulo = input('');
   readonly ancho = input<'sm' | 'md' | 'lg'>('md');
   readonly oscuro = input(false);
+  // mientras algo está en curso (importando, leyendo una foto…) el modal no se puede cerrar
+  readonly bloqueado = input(false);
   readonly cerrar = output<void>();
 
   private readonly dialogo = viewChild<ElementRef<HTMLElement>>('dialogo');
@@ -27,6 +29,10 @@ export class Modal {
   }
 
   protected alEscape(): void {
-    if (this.abierto()) this.cerrar.emit();
+    this.pedirCierre();
+  }
+
+  protected pedirCierre(): void {
+    if (this.abierto() && !this.bloqueado()) this.cerrar.emit();
   }
 }

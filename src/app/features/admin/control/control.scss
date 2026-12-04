@@ -7,10 +7,16 @@
   gap: var(--sp-3);
   max-width: 640px;
 
-  &__barra {
+  // habilitador + estado, pegados arriba
+  &__fijo {
     position: sticky;
     top: 0;
-    z-index: 5;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+  &__barra {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -58,6 +64,41 @@
     &:disabled {
       opacity: 0.45;
     }
+  }
+  &__premios {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+  &__premio {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 56px;
+    padding: var(--sp-2) var(--sp-4);
+    border: 2px solid var(--grey-300);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    text-align: left;
+    transition: all var(--dur-fast) var(--ease);
+    strong {
+      font-size: 1.0625rem;
+    }
+    small {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+    }
+    &--sel {
+      border-color: var(--orange-500);
+      background: var(--orange-100);
+    }
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+  &__offline--suave {
+    background: var(--navy-100);
+    color: var(--navy-700);
   }
   &__offline {
     padding: var(--sp-2) var(--sp-3);
@@ -119,5 +160,63 @@
   &__ok {
     font-size: 1.5rem;
     color: var(--orange-700);
+  }
+}
+
+// Interruptor grande de la ruleta: es lo que se toca delante de la gente
+.habilitador {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: 76px;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-lg);
+  background: #7a1212;
+  color: #fff;
+  text-align: left;
+  box-shadow: var(--sh-3);
+  transition: background-color var(--dur-base) var(--ease);
+  &--on {
+    background: #14633a;
+  }
+  &:disabled {
+    opacity: 0.75;
+  }
+  &__texto {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    strong {
+      font-size: 1.5rem;
+      line-height: 1.1;
+      letter-spacing: 0.04em;
+    }
+    small {
+      font-size: 0.8125rem;
+      opacity: 0.9;
+    }
+  }
+  &__pista {
+    position: relative;
+    flex: none;
+    width: 76px;
+    height: 42px;
+    border-radius: var(--r-pill);
+    background: rgba(255, 255, 255, 0.28);
+  }
+  &__bola {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: var(--sh-2);
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  &--on &__bola {
+    transform: translateX(34px);
   }
 }

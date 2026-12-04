@@ -1,21 +1,24 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ResultadosService } from '../../../core/data/resultados.service';
 import { SorteosService } from '../../../core/data/sorteos.service';
-import { Sorteo } from '../../../core/models/sorteo.model';
+import { CampoInterruptor, Sorteo } from '../../../core/models/sorteo.model';
 import { Boton } from '../../../shared/ui/boton/boton';
 import { ConfirmService } from '../../../shared/ui/confirm-modal/confirm.service';
 import { Modal } from '../../../shared/ui/modal/modal';
+import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { AdminContexto } from '../admin-contexto';
 
 @Component({
   selector: 'app-admin-sorteos',
-  imports: [FormsModule, DatePipe, Modal, Boton],
+  imports: [FormsModule, DatePipe, Modal, Boton, Skeleton],
   templateUrl: './sorteos.html',
 })
 export class AdminSorteos {
   protected readonly svc = inject(SorteosService);
+  private readonly resultadosSvc = inject(ResultadosService);
   private readonly ctx = inject(AdminContexto);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
@@ -72,7 +75,7 @@ export class AdminSorteos {
     }
   }
 
-  protected async alternar(s: Sorteo, campo: 'permitir_repetidos' | 'permitir_giro_publico', ev: Event): Promise<void> {
+  protected async alternar(s: Sorteo, campo: CampoInterruptor, ev: Event): Promise<void> {
     const valor = (ev.target as HTMLInputElement).checked;
     try {
       await this.svc.alternar(s.id, campo, valor);
@@ -104,6 +107,38 @@ export class AdminSorteos {
     await this.accion(s.id, async () => {
       await this.svc.finalizar(s.id);
       this.toast.ok('Sorteo finalizado.');
+    });
+  }
+
+  // Anula los resultados (no los borra) y deja el sorteo como estaba antes del evento.
+  protected async reiniciar(s: Sorteo): Promise<void> {
+    this.ocupado.set(s.id);
+    let n: number;
+    try {
+      n = await this.resultadosSvc.contarVigentes(s.id);
+    } catch (err) {
+      this.ocupado.set(null);
+      this.toast.error((err as Error).message);
+      return;
+    }
+    this.ocupado.set(null);
+    if (n === 0) {
+      this.toast.info('Este sorteo no tiene resultados que reiniciar.');
+      return;
+    }
+    const finalizado = s.estado === 'finalizado';
+    const base = `Se anularán ${n} resultado${n === 1 ? '' : 's'}. Los participantes volverán a estar disponibles y las preselecciones volverán a quedar pendientes. Las categorías, premios y participantes no se tocan.`;
+    const ok = await this.confirm.confirmar({
+      titulo: 'Reiniciar resultados',
+      mensaje: finalizado ? `“${s.nombre}” ya terminó: es un evento real, no una prueba. ${base}` : base,
+      textoConfirmar: 'Reiniciar resultados',
+      escribir: finalizado ? s.nombre : undefined,
+    });
+    if (!ok) return;
+    await this.accion(s.id, async () => {
+      const anulados = await this.svc.reiniciar(s.id);
+      await this.ctx.cargarCategorias();
+      this.toast.ok(`Se anularon ${anulados} resultado${anulados === 1 ? '' : 's'}. La ruleta quedó bloqueada.`);
     });
   }
 

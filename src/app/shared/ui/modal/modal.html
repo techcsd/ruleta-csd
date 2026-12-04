@@ -1,5 +1,5 @@
 @if (abierto()) {
-  <div class="fondo" [class.fondo--oscuro]="oscuro()" (click)="cerrar.emit()">
+  <div class="fondo" [class.fondo--oscuro]="oscuro()" (click)="pedirCierre()">
     <div
       #dialogo
       class="modal"
@@ -14,7 +14,7 @@
       @if (titulo()) {
         <header class="modal__cab">
           <h2>{{ titulo() }}</h2>
-          <button type="button" class="modal__x" aria-label="Cerrar" (click)="cerrar.emit()">×</button>
+          <button type="button" class="modal__x" aria-label="Cerrar" [disabled]="bloqueado()" (click)="pedirCierre()">×</button>
         </header>
       }
       <div class="modal__cuerpo"><ng-content /></div>

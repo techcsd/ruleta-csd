@@ -1,56 +1,62 @@
-<div class="ruleta" [class.ruleta--girando]="girando()">
-  <!-- Puntero fijo -->
+<div class="ruleta" [class.ruleta--girando]="girando()" [style.--acento]="acento()" [style.--deriva]="amplitudDeriva() + 'deg'">
+  <!-- Puntero fijo (color de la categoría) -->
   <div class="ruleta__puntero" aria-hidden="true">
     <svg #puntero viewBox="0 0 40 56" class="ruleta__puntero-svg">
-      <path d="M20 54 L4 14 A18 18 0 1 1 36 14 Z" fill="var(--orange-500)" stroke="#fff" stroke-width="3" stroke-linejoin="round" />
+      <path d="M20 54 L4 14 A18 18 0 1 1 36 14 Z" class="ruleta__puntero-forma" stroke="#fff" stroke-width="3" stroke-linejoin="round" />
       <circle cx="20" cy="17" r="5" fill="#fff" />
     </svg>
   </div>
 
-  <!-- Rueda -->
-  <div class="ruleta__rueda" #rueda>
-    <svg viewBox="-106 -106 212 212" role="img" [attr.aria-label]="'Ruleta con ' + total() + ' participantes'">
-      <defs>
-        <radialGradient id="brillo" cx="50%" cy="50%" r="50%">
-          <stop offset="55%" stop-color="#000" stop-opacity="0" />
-          <stop offset="100%" stop-color="#000" stop-opacity="0.28" />
-        </radialGradient>
-      </defs>
+  <!-- Deriva lenta en reposo (se detiene al girar) -->
+  <div class="ruleta__deriva" #deriva>
+    <!-- Rueda -->
+    <div class="ruleta__rueda" #rueda>
+      <svg viewBox="-106 -106 212 212" role="img" [attr.aria-label]="'Ruleta con ' + total() + ' participantes'">
+        <defs>
+          <radialGradient id="brillo" cx="50%" cy="50%" r="50%">
+            <stop offset="55%" stop-color="#000" stop-opacity="0" />
+            <stop offset="100%" stop-color="#000" stop-opacity="0.28" />
+          </radialGradient>
+        </defs>
 
-      <circle r="104" class="ruleta__borde" />
+        <circle r="104" class="ruleta__borde" />
+        <circle r="102.6" class="ruleta__aro" />
 
-      @if (!total()) {
-        <circle r="100" class="ruleta__vacia" />
-      }
-
-      @for (s of segmentos(); track s.id) {
-        <path [attr.d]="s.d" [attr.fill]="s.color" class="ruleta__seg" />
-        @if (s.etiqueta) {
-          <text
-            class="ruleta__texto"
-            [attr.transform]="s.giroEtiqueta"
-            x="94"
-            y="0"
-            text-anchor="end"
-            dominant-baseline="central"
-            [attr.font-size]="fuente()"
-            [attr.fill]="s.textoColor"
-          >{{ s.etiqueta }}</text>
+        @if (!total()) {
+          <circle r="100" class="ruleta__vacia" />
         }
-      }
 
-      @if (total()) {
-        <circle r="100" fill="url(#brillo)" pointer-events="none" />
-      }
-
-      @if (total() > 1) {
         @for (s of segmentos(); track s.id) {
-          <circle [attr.cx]="s.clavo.x" [attr.cy]="s.clavo.y" r="2.1" class="ruleta__clavo" />
+          <g class="ruleta__grupo" [style.--i]="s.indice">
+            <path [attr.d]="s.d" [attr.fill]="s.color" class="ruleta__seg" />
+            @if (s.etiqueta) {
+              <text
+                class="ruleta__texto"
+                [attr.transform]="s.giroEtiqueta"
+                [attr.x]="s.etiquetaX"
+                y="0"
+                [attr.text-anchor]="s.ancla"
+                dominant-baseline="central"
+                [attr.font-size]="fuente()"
+                [attr.fill]="s.textoColor"
+              >{{ s.etiqueta }}</text>
+            }
+          </g>
         }
-      }
 
-      <circle r="15" class="ruleta__eje-anillo" />
-      <circle r="10" class="ruleta__eje" />
-    </svg>
+        @if (total()) {
+          <circle r="100" fill="url(#brillo)" pointer-events="none" />
+        }
+
+        @if (total() > 1) {
+          @for (s of segmentos(); track s.id) {
+            <circle [attr.cx]="s.clavo.x" [attr.cy]="s.clavo.y" r="2.1" class="ruleta__clavo" />
+          }
+        }
+
+        <circle r="15" class="ruleta__eje-anillo" />
+        <circle r="10" class="ruleta__eje" />
+      </svg>
+    </div>
   </div>
 </div>

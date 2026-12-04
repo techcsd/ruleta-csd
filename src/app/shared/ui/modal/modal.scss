@@ -8,7 +8,7 @@
   place-items: center;
   padding: var(--sp-4);
   background: rgba(6, 18, 31, 0.55);
-  animation: aparece 0.15s ease;
+  animation: aparece var(--dur-fast) var(--ease);
   &--oscuro {
     background: rgba(0, 0, 0, 0.7);
   }

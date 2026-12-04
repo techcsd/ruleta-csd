@@ -5,9 +5,15 @@
   (cerrar)="confirm.responder(false)"
 >
   <p class="mensaje">{{ confirm.pendiente()?.mensaje }}</p>
+  @if (confirm.pendiente()?.escribir; as esperado) {
+    <div class="campo escribir">
+      <label for="cf-texto">Para confirmar, escribe: <strong>{{ esperado }}</strong></label>
+      <input id="cf-texto" type="text" autocomplete="off" autofocus [ngModel]="texto()" (ngModelChange)="texto.set($event)" />
+    </div>
+  }
   <ng-container modal-pie>
     <app-boton variante="secundario" (pulsado)="confirm.responder(false)">Cancelar</app-boton>
-    <app-boton [variante]="confirm.pendiente()?.peligro === false ? 'primario' : 'peligro'" (pulsado)="confirm.responder(true)">
+    <app-boton [variante]="confirm.pendiente()?.peligro === false ? 'primario' : 'peligro'" [deshabilitado]="!coincide()" (pulsado)="confirm.responder(true)">
       {{ confirm.pendiente()?.textoConfirmar ?? 'Eliminar' }}
     </app-boton>
   </ng-container>

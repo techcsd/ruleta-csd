@@ -59,7 +59,7 @@
     border-radius: var(--r-pill);
     color: var(--grey-400);
     opacity: 0.35;
-    transition: opacity 0.2s ease;
+    transition: opacity var(--dur-fast) var(--ease);
     &:hover,
     &:focus-visible {
       opacity: 0.9;
@@ -100,6 +100,24 @@
     align-items: center;
     gap: var(--sp-4);
   }
+  &__offline {
+    margin: 0 var(--sp-6);
+    padding: var(--sp-2) var(--sp-4);
+    border-radius: var(--r-md);
+    background: #fff0d6;
+    color: #6b4100;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-align: center;
+  }
+  &__aviso {
+    padding: var(--sp-3) var(--sp-5);
+    border-radius: var(--r-md);
+    background: var(--navy-100);
+    color: var(--navy-700);
+    font-weight: 600;
+    text-align: center;
+  }
   &__error {
     color: var(--c-error);
     font-weight: 600;
@@ -123,15 +141,16 @@
     background: var(--surface);
     font-weight: 600;
     font-size: 0.9375rem;
-    transition: all 0.15s ease;
+    transition: all var(--dur-fast) var(--ease);
     &:disabled {
       opacity: 0.6;
       cursor: not-allowed;
     }
+    // la categoría activa usa su color como ACENTO (la rueda tiene su propia paleta)
     &--sel {
-      background: var(--navy-500);
-      border-color: var(--navy-500);
-      color: #fff;
+      background: var(--chip, var(--navy-500));
+      border-color: var(--chip, var(--navy-500));
+      color: var(--chip-texto, #fff);
     }
   }
   &__punto {
@@ -142,11 +161,78 @@
   }
 }
 
+// Zona que se desvanece al cambiar de categoría: ~250 ms de salida, ~300 ms de entrada, con un poco de escala
+.zona {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-4);
+  width: 100%;
+  &--saliendo {
+    opacity: 0;
+    transform: scale(0.97);
+    transition: opacity var(--dur-fade-out) var(--ease), transform var(--dur-fade-out) var(--ease);
+  }
+  &--entrando {
+    animation: zona-entra var(--dur-base) var(--ease-out) both;
+  }
+}
+@keyframes zona-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+// Chips de premio (cada uno con lo que queda)
+.premios {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+  &__chip {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 120px;
+    padding: var(--sp-2) var(--sp-4);
+    border-radius: var(--r-lg);
+    border: 1px solid var(--grey-300);
+    background: var(--surface);
+    text-align: center;
+    transition: all var(--dur-fast) var(--ease);
+    strong {
+      font-size: 0.9375rem;
+    }
+    small {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    &--sel {
+      border-color: var(--acento);
+      box-shadow: 0 0 0 2px var(--acento);
+    }
+    &--agotado {
+      opacity: 0.5;
+      cursor: not-allowed;
+      strong {
+        text-decoration: line-through;
+      }
+    }
+  }
+  &__monto {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--orange-700);
+  }
+}
+
 .premio {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
+  animation: premio-entra var(--dur-base) var(--ease-out) both;
   &__etq {
     font-size: 0.75rem;
     text-transform: uppercase;
@@ -156,11 +242,18 @@
   }
   &__nombre {
     font-size: clamp(1.25rem, 3vw, 1.75rem);
-    color: var(--navy-500);
+    // acento de la categoría, oscurecido un poco para que se lea sobre fondo claro
+    color: color-mix(in srgb, var(--acento, var(--navy-500)) 72%, #000);
   }
   &__monto {
     font-weight: 700;
-    color: var(--orange-700);
+    color: color-mix(in srgb, var(--acento, var(--orange-700)) 72%, #000);
+  }
+}
+@keyframes premio-entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
 }
 
@@ -199,12 +292,22 @@
     display: flex;
     flex-direction: column;
   }
+  &__grupo + &__grupo {
+    margin-top: var(--sp-4);
+  }
+  &__premio-titulo {
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--orange-700);
+    padding-bottom: var(--sp-1);
+    border-bottom: 2px solid var(--orange-300);
+  }
   &__item {
     display: flex;
     flex-direction: column;
     padding: var(--sp-3) 0;
     border-bottom: 1px solid var(--border);
-    animation: aparece 0.4s ease;
     &:last-child {
       border-bottom: 0;
     }
@@ -216,9 +319,9 @@
       color: var(--text-muted);
     }
   }
-  &__premio {
-    color: var(--orange-700) !important;
-    font-weight: 600;
+  // entradas nuevas: bajan desde arriba y se resaltan ~2 s (las de la carga inicial no se animan)
+  &__item--nuevo {
+    animation: aparece var(--dur-base) var(--ease-out), resalta var(--dur-highlight) var(--ease) both;
   }
   @include m.bp(lg) {
     max-height: none;
@@ -228,5 +331,15 @@
   from {
     opacity: 0;
     transform: translateY(-6px);
+  }
+}
+@keyframes resalta {
+  from {
+    background: var(--orange-100);
+    box-shadow: -8px 0 0 var(--orange-100), 8px 0 0 var(--orange-100);
+  }
+  to {
+    background: transparent;
+    box-shadow: -8px 0 0 transparent, 8px 0 0 transparent;
   }
 }

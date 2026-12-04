@@ -11,8 +11,18 @@ Ejecútalas **una vez y en este orden** en el SQL editor de Supabase:
 | 1 | `sql/20261203_01_ruleta_schema.sql` | Schema, tablas, RLS, grants, `resultados_publicos()` y `girar()` |
 | 2 | `sql/20261203_02_ruleta_seed_admin.sql` | Alta del único admin (`tecnologia@constructorasd.com`) |
 | 3 | `sql/20261203_03_ruleta_activar_sorteo.sql` | `activar_sorteo()` y `finalizar_sorteo()` (atómicas) |
+| 4 | `sql/20261203_04_premios.sql` | **Ronda 2.** Tabla `premios` (+ backfill desde las columnas antiguas), `resultados.premio_id/premio_cantidad_indice/anulado*`, `preseleccion.premio_id` (índice único parcial), `premios_disponibles()`, `fijar_preseleccion()`, `resultados_publicos()` con premio y sin anulados |
+| 5 | `sql/20261203_05_habilitador.sql` | **Ronda 2.** `sorteos.giro_habilitado` / `auto_bloquear_tras_giro`, `girar_premio(p_premio_id)` y `girar(p_categoria_id)` como envoltorio deprecado |
+| 6 | `sql/20261203_06_realtime_publicacion.sql` | **Ronda 2.** Añade `ruleta.sorteos`, `categorias` y `premios` a `supabase_realtime` (idempotente) |
+| 7 | `sql/20261203_07_reiniciar_sorteo.sql` | **Ronda 2.** `reiniciar_sorteo()` (anula, no borra; solo admin) |
 
-Todas son **aditivas**: solo crean objetos nuevos dentro de `ruleta`. Ninguna borra ni altera nada existente.
+Todas son **aditivas y repetibles** (`if not exists`, `create or replace`, backfill protegido): ninguna borra columnas ni datos.
+Las columnas antiguas (`categorias.premio_*`, `sorteos.permitir_giro_publico`) quedan *deprecadas* con `comment on column`;
+`premio_descripcion` pasa a admitir `null` (relajar una restricción es compatible hacia atrás).
+
+> **Orden de despliegue de la ronda 2:** ejecuta 04 → 07 en el SQL editor **y después** despliega el frontend. Entre la 04 y el
+> despliegue la preselección del frontend antiguo no funciona (la restricción `unique(categoria_id)` se sustituye por el índice
+> por premio). Por qué `girar_premio` y no `girar(p_premio_id)`: Postgres no admite dos funciones `girar(uuid)`.
 
 > Antes del paso 2: si el correo no existe en **Authentication → Users**, créalo ahí (Add user, con contraseña). El seed
 > falla con un mensaje claro si no lo encuentra. La pertenencia a `ruleta.admins` es lo **único** que da acceso de
@@ -41,12 +51,27 @@ no debe aparecer en este repo**.
 
 | Quién | Qué puede |
 |-------|-----------|
-| `anon` | Leer sorteos / categorías / participantes **del sorteo activo**; llamar `resultados_publicos()`; llamar `girar()` (solo pasa si el sorteo tiene `permitir_giro_publico = true`) |
+| `anon` | Leer sorteos / categorías / **premios** / participantes **del sorteo activo**; llamar `resultados_publicos()` y `premios_disponibles()`; llamar `girar_premio()` (solo pasa si el sorteo tiene `giro_habilitado = true`; **no exige cuenta**) |
 | `authenticated` + admin | Todo, vía RLS (`ruleta.es_admin()`) |
 | `authenticated` sin ser admin | Igual que anon (no está en `ruleta.admins`) |
 
-`girar()` es `security definer`: decide el ganador, bloquea el sorteo (`FOR UPDATE`) contra giros dobles, marca
-`ya_gano`, consume la preselección y guarda el resultado. Nunca devuelve `fue_preseleccionado`.
+`girar_premio()` es `security definer`: valida premio activo, categoría y sorteo activos, **habilitador**, unidades restantes, decide el
+ganador, bloquea el sorteo (`FOR UPDATE`) contra giros dobles, marca `ya_gano`, consume la preselección del premio, guarda el
+resultado (con premio y unidad) y, si `auto_bloquear_tras_giro`, vuelve a bloquear la ruleta. Nunca devuelve `fue_preseleccionado`.
+
+### Verificación: solo un admin puede cambiar el habilitador
+
+`giro_habilitado` es una columna de `ruleta.sorteos`. Para escribirla hace falta `update` sobre la tabla: `anon` solo tiene `select`,
+y para `authenticated` la única política de escritura es `sorteos_admin_all` (`es_admin()`). Comprobado en una base de datos de
+prueba (PGlite con los scripts 01–07 y roles `anon`/`authenticated`): `anon` recibe *permission denied* al hacer `update`/`insert` en
+`sorteos` y `premios`, y *permission denied* al ejecutar `reiniciar_sorteo` y `fijar_preseleccion`; un `authenticated` no admin
+actualiza 0 filas. Compruébalo también en el proyecto real:
+
+```sql
+select grantee, privilege_type from information_schema.role_table_grants
+where table_schema = 'ruleta' and table_name in ('sorteos','premios') and grantee = 'anon';   -- solo SELECT
+select policyname, roles, cmd from pg_policies where schemaname = 'ruleta' and tablename = 'sorteos';
+```
 
 ## 5. Cómo verificar RLS (checklist)
 
@@ -57,7 +82,10 @@ Con la sesión **cerrada** (o con la anon key desde `curl`/Postman):
 - [ ] `select * from ruleta.admins` → **error de permisos o 0 filas**.
 - [ ] `select * from ruleta.sorteos` → solo el sorteo `activo` (o 0 filas si no hay ninguno).
 - [ ] `select ruleta.activar_sorteo('<id>')` → `permission denied`.
-- [ ] `select * from ruleta.girar('<categoria>')` con `permitir_giro_publico = false` → `NO_AUTORIZADO`.
+- [ ] `select * from ruleta.girar_premio('<premio>')` con `giro_habilitado = false` → `GIRO_BLOQUEADO`.
+- [ ] `update ruleta.sorteos set giro_habilitado = true` → `permission denied`.
+- [ ] `select ruleta.reiniciar_sorteo('<id>')` y `select ruleta.fijar_preseleccion('<premio>','<persona>')` → `permission denied`.
+- [ ] `select * from ruleta.premios_disponibles('<categoria>')` → premios con `restantes` (sin necesidad de sesión).
 - [ ] `select * from ruleta.resultados_publicos('<sorteo>')` → devuelve filas **sin** columna `fue_preseleccionado`.
 
 Con la sesión del admin: todo lo anterior debe funcionar y `resultados` debe mostrar `fue_preseleccionado`.
@@ -72,3 +100,42 @@ Con HTTP (anon key): `GET {SUPABASE_URL}/rest/v1/preseleccion` con cabecera `Acc
   aleatorio y la preselección igualmente se gasta).
 - Hay un único sorteo `activo` a la vez (índice único parcial). `activar_sorteo()` finaliza el anterior en la misma
   transacción.
+
+- **Premios y reinicio:** `premios_disponibles()` y `resultados_publicos()` ignoran los resultados `anulado`. `reiniciar_sorteo()` no
+  borra nada. Por premio solo se restaura la preselección consumida **más antigua** (una pendiente por premio) y solo si no hay otra
+  pendiente.
+- **Realtime:** el cliente usa `postgres_changes` sobre `sorteos`/`categorias`/`premios` (migración 06) **y** un sondeo de 5 s; si
+  Realtime no está disponible la app sigue funcionando con el sondeo.
+
+## 7. Edge Function `leer-listado` (leer fotos de listados)
+
+Archivo: `supabase/functions/leer-listado/index.ts`. Recibe `{ imagen: <base64>, mime }`, la envía a un modelo de visión y devuelve
+**solo un arreglo JSON de nombres**. Cada llamada cuesta dinero, por eso:
+
+- exige un JWT válido **y** que el usuario esté en `ruleta.admins` (si no: 401/403);
+- rechaza imágenes de más de ~8 MB (el frontend ya reduce a 2000 px de lado mayor y rechaza archivos > 8 MB);
+- no registra ni guarda la imagen ni los nombres.
+
+### Configurar el secreto (la clave NUNCA va en el repo, en Vercel ni en el frontend)
+
+```bash
+supabase secrets set ANTHROPIC_API_KEY=<tu-clave> --project-ref jeeqhgccqefbqilntcpu
+# opcional: otro modelo de visión (por defecto claude-haiku-5-5)
+supabase secrets set VISION_MODEL=claude-haiku-5-5 --project-ref jeeqhgccqefbqilntcpu
+```
+
+(También en el panel: **Edge Functions → Secrets**.) `SUPABASE_URL` y `SUPABASE_ANON_KEY` ya los inyecta Supabase en las funciones.
+
+### Desplegar
+
+```bash
+supabase functions deploy leer-listado --project-ref jeeqhgccqefbqilntcpu
+```
+
+Deja activada la verificación de JWT (por defecto). Para probar: inicia sesión en el panel y usa *Participantes → Importar lista → Subir foto*.
+
+### Coste aproximado
+
+Una foto reducida a 2000 px son del orden de 2–3 mil tokens de entrada más unos cientos de salida (una lista de ~50 nombres): con un
+modelo pequeño de visión es del orden de **céntimos de dólar o menos por foto**. Un PDF escaneado envía una imagen por página (máx. 5).
+Consulta el precio vigente del modelo configurado antes del evento; el coste está acotado por el límite de tamaño y por exigir admin.

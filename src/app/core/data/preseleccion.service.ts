@@ -1,32 +1,34 @@
 import { Injectable, inject } from '@angular/core';
 import { Preseleccion } from '../models/resultado.model';
-import { AuthService } from '../auth/auth.service';
 import { SupabaseService } from '../supabase/supabase.service';
 
-// Control del giro: quién gana el PRÓXIMO giro de una categoría (solo admin por RLS).
+// Control del giro: quién gana el PRÓXIMO giro de un premio (solo admin por RLS).
+// Cada premio tiene como mucho una preselección pendiente; las consumidas quedan de historial.
 @Injectable({ providedIn: 'root' })
 export class PreseleccionService {
   private readonly sb = inject(SupabaseService);
-  private readonly auth = inject(AuthService);
 
-  async obtener(categoriaId: string): Promise<Preseleccion | null> {
-    return this.sb.run<Preseleccion | null>(
-      this.sb.client.from('preseleccion').select('id,categoria_id,participante_id,consumido,creado_en').eq('categoria_id', categoriaId).maybeSingle(),
+  // La pendiente si existe; si no, la última consumida (para mostrar "giro consumido").
+  async obtener(premioId: string): Promise<Preseleccion | null> {
+    const lista = await this.sb.run<Preseleccion[]>(
+      this.sb.client
+        .from('preseleccion')
+        .select('id,categoria_id,premio_id,participante_id,consumido,creado_en')
+        .eq('premio_id', premioId)
+        .order('consumido', { ascending: true })
+        .order('creado_en', { ascending: false })
+        .limit(1),
     );
+    return lista[0] ?? null;
   }
 
-  // Una fila por categoría (unique): se reescribe y se vuelve a marcar como pendiente.
-  async fijar(categoriaId: string, participanteId: string): Promise<void> {
-    await this.sb.run(
-      this.sb.client.from('preseleccion').upsert(
-        { categoria_id: categoriaId, participante_id: participanteId, consumido: false, creado_por: this.auth.user()?.id ?? null },
-        { onConflict: 'categoria_id' },
-      ),
-    );
+  // RPC atómica: reemplaza la pendiente anterior del premio.
+  async fijar(premioId: string, participanteId: string): Promise<void> {
+    await this.sb.run(this.sb.client.rpc('fijar_preseleccion', { p_premio_id: premioId, p_participante_id: participanteId }));
   }
 
-  // Vuelve a aleatorio.
-  async limpiar(categoriaId: string): Promise<void> {
-    await this.sb.run(this.sb.client.from('preseleccion').delete().eq('categoria_id', categoriaId));
+  // Vuelve a aleatorio: borra la pendiente (las consumidas se conservan).
+  async limpiar(premioId: string): Promise<void> {
+    await this.sb.run(this.sb.client.from('preseleccion').delete().eq('premio_id', premioId).eq('consumido', false));
   }
 }

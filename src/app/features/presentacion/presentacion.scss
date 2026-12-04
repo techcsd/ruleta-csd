@@ -25,7 +25,7 @@
     pointer-events: none;
   }
   &__oculto {
-    transition: opacity 0.4s ease;
+    transition: opacity var(--dur-base) var(--ease);
   }
 
   &__estado {
@@ -74,8 +74,61 @@
   }
   &__premio {
     font-size: clamp(1rem, 2.8vh, 1.75rem);
-    color: var(--orange-300);
+    // acento de la categoría aclarado para el fondo oscuro
+    color: color-mix(in srgb, var(--acento, #f57c00) 70%, #fff);
     font-weight: 600;
+    animation: pres-premio-entra var(--dur-base) var(--ease-out) both;
+    small {
+      font-size: 0.6em;
+      color: var(--dk-muted);
+    }
+  }
+  &__premios {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--sp-2);
+    margin-top: var(--sp-2);
+  }
+  &__premio-chip {
+    @include m.glass(0.06);
+    padding: 4px var(--sp-3);
+    border-radius: var(--r-pill);
+    font-size: 0.8125rem;
+    color: var(--dk-text);
+    transition: all var(--dur-fast) var(--ease);
+    small {
+      color: var(--dk-muted);
+    }
+    &--sel {
+      border-color: var(--acento, var(--orange-500));
+      box-shadow: 0 0 0 1px var(--acento, var(--orange-500));
+    }
+    &:disabled {
+      opacity: 0.45;
+    }
+  }
+  // cambio de categoría: texto y rueda se desvanecen (≈250 ms) y vuelven (≈300 ms)
+  &__titulo--saliendo,
+  &__rueda--saliendo {
+    opacity: 0;
+    transform: scale(0.97);
+    transition: opacity var(--dur-fade-out) var(--ease), transform var(--dur-fade-out) var(--ease);
+  }
+  &__titulo--entrando,
+  &__rueda--entrando {
+    animation: pres-zona-entra var(--dur-base) var(--ease-out) both;
+  }
+  &__estado--carga &__rueda {
+    width: min(100%, 60vh, 80vw);
+  }
+  &__spinner {
+    width: 1em;
+    height: 1em;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: pres-gira var(--dur-spin) linear infinite;
   }
   &__flecha {
     width: 48px;
@@ -257,5 +310,23 @@ kbd {
   dd {
     margin: 0;
     color: var(--dk-text);
+  }
+}
+
+@keyframes pres-zona-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes pres-premio-entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes pres-gira {
+  to {
+    transform: rotate(360deg);
   }
 }

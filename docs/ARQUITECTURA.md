@@ -6,55 +6,77 @@
 admins ──(user_id → auth.users)
 
 sorteos ─┬─< categorias ─┬─< participantes
-         │               ├── preseleccion (1 por categoría, secreta)
-         └─< resultados ──┘ (snapshots de nombre / categoría / premio)
+         │               ├─< premios ──< preseleccion (1 pendiente por premio, secreta)
+         └─< resultados ──┘ (snapshots de nombre / categoría / premio; premio_id + unidad; `anulado`)
 ```
 
 | Tabla | Para qué |
 |-------|----------|
 | `admins` | Único criterio de acceso de administrador. Un usuario del SGC no es admin de la Ruleta por serlo del SGC (ni al revés). |
-| `sorteos` | Un evento. Estados `borrador → activo → finalizado`. Un único `activo` a la vez (índice único parcial). Flags: `permitir_repetidos`, `permitir_giro_publico`. |
-| `categorias` | Lleva el **premio** (descripción + monto) y el color de la rueda. |
-| `participantes` | Nombres de la rueda. `activo`, `ya_gano`. Sin duplicados (case-insensitive) por categoría. |
-| `preseleccion` | Quién gana el **próximo** giro de la categoría. Una fila por categoría; se **consume** con ese giro. |
-| `resultados` | Bitácora de giros con snapshots; guarda `fue_preseleccionado` (solo visible para el admin). |
+| `sorteos` | Un evento. Estados `borrador → activo → finalizado`. Un único `activo` a la vez (índice único parcial). Flags: `permitir_repetidos`, **`giro_habilitado`**, **`auto_bloquear_tras_giro`** (`permitir_giro_publico` está *deprecada*). |
+| `categorias` | Nombre y **color de acento** (puntero, aro y etiquetas; la rueda usa su propia paleta). `premio_descripcion`/`premio_valor` están *deprecadas*. |
+| `premios` | **Varios por categoría**, cada uno con `cantidad` (≥ 1), `valor` opcional, `orden`, `activo`. |
+| `participantes` | Nombres de la rueda. `activo` ("Participa"), `ya_gano`. Sin duplicados (case-insensitive) por categoría. |
+| `preseleccion` | Quién gana el **próximo** giro de un **premio**. Índice único parcial: una pendiente por premio; las consumidas quedan de historial. |
+| `resultados` | Bitácora de giros con snapshots, `premio_id`, `premio_cantidad_indice` (qué unidad: 1 de 2, 2 de 2) y `fue_preseleccionado` (solo admin). **Nunca se borran**: un reinicio los marca `anulado`. |
+
+### Premios con cantidad
+
+Girar entrega **un premio**, no "el premio de la categoría". Un premio con `cantidad = 2` se sortea dos veces y produce dos
+ganadores que reciben **cada uno el premio completo** (no se reparte). `ruleta.premios_disponibles(categoria)` cuenta los
+resultados **no anulados** de cada premio y devuelve `entregados` / `restantes`; la vista pública la usa para "quedan N de M"
+y para saber qué premios se pueden sortear. Cuando todos están agotados la vista muestra el aviso en lugar del botón.
 
 ## Frontera de seguridad (RLS)
 
 | Rol | Acceso |
 |-----|--------|
-| `anon` | `select` sobre sorteos/categorías/participantes **del sorteo activo**; `resultados_publicos()`; `girar()` solo si el sorteo tiene `permitir_giro_publico`. **Nada** sobre `preseleccion`, `resultados` ni `admins`. |
-| admin (`authenticated` + `es_admin()`) | Todo, vía políticas RLS. |
+| `anon` | `select` sobre sorteos/categorías/**premios**/participantes **del sorteo activo**; `resultados_publicos()`, `premios_disponibles()`; `girar_premio()` **solo si** el sorteo tiene `giro_habilitado`. **Nada** sobre `preseleccion`, `resultados` ni `admins`, y ningún `insert/update/delete`. |
+| admin (`authenticated` + `es_admin()`) | Todo, vía políticas RLS; únicas funciones `fijar_preseleccion`, `activar/finalizar_sorteo`, `reiniciar_sorteo`. |
 | `authenticated` no admin | Igual que `anon`. |
 
 La anon key es pública por diseño: lo que protege los datos es RLS y los grants, no esconder la clave. Las funciones
 `security definer` fijan `search_path` (con `pg_temp` al final). La **service role key no se usa**.
 
+## El habilitador de giros
+
+Sustituye al antiguo "cualquiera puede girar". **Girar no pide cuenta**: nadie fuera de la empresa tiene el enlace; la
+barrera es un interruptor que solo un admin puede cambiar:
+
+- `sorteos.giro_habilitado` (por defecto `false`). `girar_premio()` lanza `GIRO_BLOQUEADO` si está apagado.
+- `auto_bloquear_tras_giro` (por defecto `true`): tras cada giro correcto la función vuelve a poner `giro_habilitado = false`.
+  La ruleta se re-bloquea sola y hay que armarla otra vez.
+- Solo un admin puede escribirlo: `anon` no tiene grants de escritura y `sorteos_admin_all` es `to authenticated` con `es_admin()`
+  (comprobado en la suite de permisos; ver `docs/SUPABASE.md`).
+- La vista pública **no pinta ningún botón** cuando está bloqueada: ni gris, ni error.
+
 ## ¿Por qué el ganador se decide en la base de datos?
 
-No por secreto: es un evento interno, proyectado en vivo, y no se audita. Se decide en `ruleta.girar()` porque **ahí
-tienen que vivir de todos modos** tres cosas que no se pueden hacer bien en el navegador:
+No por secreto: es un evento interno, proyectado en vivo, y no se audita. Se decide en `ruleta.girar_premio()` porque
+**ahí tienen que vivir de todos modos** tres cosas que no se pueden hacer bien en el navegador:
 
-1. **Bloqueo contra giros dobles.** `girar()` toma `SELECT … FOR UPDATE` sobre el sorteo: dos pantallas pulsando a la vez
-   se serializan y no pueden premiar dos veces a la misma persona ni agotar la lista dos veces.
-2. **Contabilidad consistente.** En una sola transacción: elige ganador, consume la preselección, marca `ya_gano` e
-   inserta el resultado con sus snapshots. O pasa todo o no pasa nada.
-3. **Un único lugar con la regla de elegibilidad** (`activo`, `ya_gano`, `permitir_repetidos`) y de autorización
-   (`es_admin()` o `permitir_giro_publico`), igual para la vista pública, la presentación y cualquier cliente futuro.
+1. **Bloqueo contra giros dobles.** Toma `SELECT … FOR UPDATE` sobre el sorteo: dos pantallas pulsando a la vez se
+   serializan y no pueden premiar dos veces a la misma persona ni entregar más unidades de las que tiene un premio.
+2. **Contabilidad consistente.** En una sola transacción: elige ganador, consume la preselección, marca `ya_gano`,
+   inserta el resultado (con premio y unidad) y, si toca, re-bloquea la ruleta. O pasa todo o no pasa nada.
+3. **Un único lugar con la regla de elegibilidad** (`activo`, `ya_gano`, `permitir_repetidos`), de cantidades
+   (`PREMIO_AGOTADO`) y de habilitación, igual para la vista pública, la presentación y cualquier cliente futuro.
 
-El cliente solo recibe el resultado (cinco columnas; **nunca** `fue_preseleccionado`) y lo anima.
+El cliente solo recibe el resultado (**nunca** `fue_preseleccionado`) y lo anima. Nota: Postgres no admite dos funciones
+`girar(uuid)`, por eso la nueva se llama `girar_premio(p_premio_id)`; `girar(p_categoria_id)` queda como envoltorio *deprecado*.
 
 ## Flujo de un giro
 
 ```
-clic / Espacio ─► GiroService.girar(categoria) ─► ruleta.girar()  (decide en PostgreSQL)
+clic / Espacio ─► GiroService.girar(premio) ─► ruleta.girar_premio()  (decide en PostgreSQL)
                                                      │
         ganador (variable local, NO en DOM/signals)  ◄┘
                       │
-   RuletaWheel.girarHasta(id): ángulo final con vueltas 5–8, desfase ±35 % del semi-ancho,
+   RuletaWheel.girarHasta(id): contra-rotación de ~8°, ángulo final con vueltas 5–8, desfase ±35 % del semi-ancho,
    duración 5,5–7,5 s y UNA sola curva de easing — idéntico para un giro aleatorio o decidido
                       │ (al terminar la animación)
-        sesion.ganadorRevelado ─► tarjeta + confeti + fanfarria ─► aviso Broadcast a otras pantallas
+   sesion.ganadorRevelado ─► tarjeta (entrada con resorte) ─► confeti + fanfarria al montarse la tarjeta
+                      └─► contadores de premio y habilitador locales ─► aviso Broadcast a otras pantallas
 ```
 
 **Regla de pantalla:** nada del giro (ganador, preselección, “rigged”) se pinta en el DOM de `/` ni `/presentacion`
@@ -62,23 +84,81 @@ antes de que termine la animación. Detalles que lo garantizan:
 
 - El ganador vive en una variable local de `RuletaSesion.girar()` hasta que acaba la animación.
 - La lista de la rueda se **congela** durante el giro y solo se refresca al cerrar la tarjeta.
-- `resultados_publicos()` oculta giros de menos de 8 s, así una segunda pantalla que sondee no adelanta el resultado.
-- El aviso Broadcast a otras pantallas se envía **después** de la animación (anon no puede leer `resultados`, así que no se
-  usa `postgres_changes`).
+- `resultados_publicos()` oculta giros de menos de 8 s. Las pantallas secundarias **solo recargan los participantes cuando
+  cambia ese listado** (o llega el aviso Broadcast + 3 s), nunca con un sondeo ciego: un participante que desaparece de
+  la rueda a mitad de la animación delataría al ganador.
 - El selector rápido (`R`) y el control en vivo (`/admin/control`) solo existen cuando se invocan y requieren sesión.
+
+## Tiempo real: sondeo + Realtime (dos mecanismos independientes)
+
+Antes la vista pública se cargaba una vez y no se enteraba de nada (ver HANDOFF). Ahora `RuletaSesion` usa **ambos**:
+
+1. **Sondeo cada 5 s** (`setInterval`, limpiado al destruir) que **corre aunque no haya sorteo activo**: consulta el sorteo
+   activo y decide con `decidirRefresco()` (función pura probada): *recarga completa* si apareció/cambió/desapareció el sorteo
+   o había un error de carga; *actualización ligera* (habilitador, categorías, premios, ganadores) si es el mismo. Se pausa
+   durante un giro, con la tarjeta del ganador abierta, en un cambio de categoría y con la pestaña oculta
+   (`visibilitychange` → refresco inmediato al volver; también en `online`). Cada ciclo tiene un límite de 12 s, así una
+   consulta colgada con la red caída no frena la recuperación.
+2. **`postgres_changes`** sobre `ruleta.sorteos` (INSERT/UPDATE), `categorias` y `premios` (migración `06`). Realtime aplica
+   RLS: un sorteo en borrador se hace visible justo cuando pasa a `activo`. Los eventos se agrupan (400 ms) y disparan el
+   mismo refresco.
+
+El canal Broadcast `giro-terminado` se mantiene (avisa tras la animación).
+
+## Reiniciar resultados
+
+`reiniciar_sorteo(sorteo)` (solo admin, desde la tarjeta del sorteo) **anula** (no borra) los resultados vigentes, devuelve
+`ya_gano = false`, deja pendientes las preselecciones y apaga `giro_habilitado`. No toca categorías, premios, participantes
+(ni su `activo`) ni el estado del sorteo. Todo conteo (`premios_disponibles`, `resultados_publicos`, listados) filtra `not anulado`;
+en *Resultados* se pueden consultar con "Mostrar anulados". Detalle: por premio solo vuelve a pendiente la preselección
+consumida **más antigua** (el índice único parcial admite una pendiente por premio) y solo si no hay ya otra pendiente.
 
 ## Control del giro (preselección)
 
-- **Antes del evento:** `/admin/preseleccion`.
-- **En vivo, desde el móvil:** `/admin/control` (dos toques, sin diálogo de confirmación; sondeo de 3 s + Realtime).
-- **En la máquina de la TV:** tecla `R` en `/presentacion` (panel pequeño abajo a la izquierda; `1-9` elige, `0`/Esc
-  vuelve a aleatorio, `R` cierra sin cambiar nada).
+Orden: **categoría → premio → participante**.
 
-La preselección aplica al **siguiente** giro de esa categoría y se consume con él. Si la persona ya no es elegible
+- **Antes del evento:** `/admin/preseleccion`.
+- **En vivo, desde el móvil:** `/admin/control` (interruptor del habilitador fijo arriba; dos toques, sin diálogo de
+  confirmación; sondeo de 3 s + Realtime).
+- **En la máquina de la TV:** tecla `R` en `/presentacion` (panel pequeño abajo a la izquierda; `1-9` elige, `0`/Esc
+  vuelve a aleatorio, `R` cierra sin cambiar nada). Aplica al premio seleccionado en pantalla.
+
+La preselección aplica al **siguiente** giro de ese premio y se consume con él. Si la persona ya no es elegible
 (ya ganó / inactiva) el giro es aleatorio y la preselección igualmente se gasta.
+
+## Importar participantes
+
+Un solo punto de entrada ("Importar lista"): pegar texto, subir archivo o subir foto. **Nada se inserta directo**: todo
+cae en una lista de revisión editable (duplicados contra los existentes excluidos por defecto, repetidos de la lista
+colapsados, basura marcada pero visible) y solo el botón de confirmar escribe en la BD.
+
+- `.xlsx` (exceljs) y `.csv` (lector propio): si hay varias columnas, selector con vista previa y detección de encabezado.
+  `.xls` antiguo no se admite (ver decisiones en el reporte): se pide guardarlo como `.xlsx`.
+- `.docx` (mammoth, texto crudo: párrafos, viñetas y celdas de tabla) y `.pdf` con texto (pdfjs-dist).
+- Fotos y PDF escaneados → Edge Function `leer-listado` (modelo de visión; secreto de servidor; solo admins). Si no devuelve
+  nada utilizable se dice y se ofrece pegar a mano: no se inventan nombres.
+- Las librerías pesadas se cargan bajo demanda (chunks `exceljs`/`pdf`): no engordan la carga inicial.
+
+## Rueda: colores y etiquetas
+
+`paleta-segmentos.ts` genera una paleta multi-matiz (12 matices, vecinos a ≥ 50° de matiz y razón de contraste de
+luminancia ≥ 1,25 también entre el último y el primero, sin rojo/naranja junto a verde, contraste ≥ 4,5:1 con el texto
+blanco ajustando la luminosidad de cada color). El color de la categoría es un **acento**. En la mitad izquierda de la
+rueda (ángulo medio entre 180° y 360°) la etiqueta se gira 180° y se invierte el ancla (`etiquetaGeometria`, probada).
+
+## Movimiento y estados de carga
+
+- Duraciones y curvas en `_tokens.scss` (`--dur-*`, `--ease*`); `prefers-reduced-motion` las neutraliza globalmente y la
+  rueda usa su variante de fundido.
+- Cambio de categoría: fundido de salida (≈250 ms) → cambio de contenido con todo oculto → entrada (≈300 ms, segmentos
+  escalonados). Cambio de premio: entrada ligera (se recrea el nodo del premio en juego).
+- Deriva de reposo (±2° máx., nunca más de ¼ del ancho de un segmento, 14 s, alterna), se detiene sin salto al empezar
+  un giro. Contra-rotación de ~8° antes de lanzar.
+- Esqueletos (`app-skeleton`) en listas y en la primera carga pública (rueda con pulso); "No hay un sorteo activo" solo
+  aparece cuando el servidor ya respondió vacío.
 
 ## Frontend
 
 Angular standalone + signals, sin NgModules. Capas: `core/` (cliente Supabase, auth, modelos, servicios de datos,
-audio, PWA) · `features/` (vistas) · `shared/` (UI reutilizable y matemática pura de la rueda, probada con Vitest).
+audio, PWA) · `features/` (vistas) · `shared/` (UI reutilizable y utilidades puras, probadas con Vitest).
 `RuletaSesion` (provista por pantalla, no global) concentra el flujo común de la vista pública y la presentación.

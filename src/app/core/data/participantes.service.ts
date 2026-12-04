@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { Participante, ResultadoParseo } from '../models/participante.model';
+import { Participante } from '../models/participante.model';
 import { SupabaseService } from '../supabase/supabase.service';
-import { normalizarNombre, parseNombres } from '../../shared/utils/parse-nombres';
+import { normalizarNombre } from '../../shared/utils/parse-nombres';
 
 @Injectable({ providedIn: 'root' })
 export class ParticipantesService {
@@ -81,20 +81,37 @@ export class ParticipantesService {
     );
   }
 
-  // Vista previa de importación masiva contra la lista actual.
-  previsualizar(texto: string, existentes: readonly Participante[] = this._participantes()): ResultadoParseo {
-    return parseNombres(texto, existentes.map((p) => p.nombre));
+  // Activa / desactiva varios a la vez (acción masiva de la noche del evento).
+  async alternarActivoVarios(ids: string[], activo: boolean): Promise<void> {
+    if (!ids.length) return;
+    const previo = this._participantes();
+    const set = new Set(ids);
+    this._participantes.update((l) => l.map((p) => (set.has(p.id) ? { ...p, activo } : p)));
+    try {
+      await this.sb.run(this.sb.client.from('participantes').update({ activo }).in('id', ids));
+    } catch (e) {
+      this._participantes.set(previo);
+      throw e;
+    }
   }
 
-  // Inserta todo en una sola llamada. Devuelve cuántos nombres nuevos entraron.
-  async importar(categoriaId: string, texto: string): Promise<{ insertados: number; omitidos: number }> {
-    const actuales = await this.listar(categoriaId); // evita deduplicar contra una lista vieja
-    const { nuevos, duplicados } = parseNombres(texto, actuales.map((p) => p.nombre));
-    if (!nuevos.length) return { insertados: 0, omitidos: duplicados.length };
+  // Inserta en una sola llamada los nombres YA revisados por el usuario (pantalla de revisión).
+  // Vuelve a descartar los que ya existen por si la lista cambió mientras se revisaba.
+  async importarNombres(categoriaId: string, nombres: string[]): Promise<{ insertados: number; omitidos: number }> {
+    const actuales = await this.listar(categoriaId);
+    const vistos = new Set(actuales.map((p) => normalizarNombre(p.nombre).toLowerCase()));
+    const nuevos: string[] = [];
+    for (const crudo of nombres) {
+      const n = normalizarNombre(crudo);
+      if (n.length < 2 || vistos.has(n.toLowerCase())) continue;
+      vistos.add(n.toLowerCase());
+      nuevos.push(n);
+    }
+    if (!nuevos.length) return { insertados: 0, omitidos: nombres.length };
     const base = actuales.length;
     const filas = nuevos.map((nombre, i) => ({ categoria_id: categoriaId, nombre, orden: base + i }));
     const insertados = await this.sb.run<Participante[]>(this.sb.client.from('participantes').insert(filas).select());
     this._participantes.update((l) => [...l, ...insertados]);
-    return { insertados: insertados.length, omitidos: duplicados.length };
+    return { insertados: insertados.length, omitidos: nombres.length - insertados.length };
   }
 }

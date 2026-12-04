@@ -1,6 +1,8 @@
-<div class="pres" [class.pres--sin-cursor]="cursorOculto()">
+<div class="pres" [class.pres--sin-cursor]="cursorOculto()" [style.--acento]="s.acento()">
   @if (s.cargando()) {
-    <p class="pres__estado">Cargando la ruleta…</p>
+    <div class="pres__estado pres__estado--carga" aria-busy="true">
+      <div class="pres__rueda"><app-skeleton forma="rueda" /></div>
+    </div>
   } @else if (s.errorCarga()) {
     <div class="pres__estado" role="alert">
       <p>{{ s.errorCarga() }}</p>
@@ -21,15 +23,37 @@
       @if (s.categorias().length > 1) {
         <button type="button" class="pres__flecha pres__oculto" aria-label="Categoría anterior" (click)="s.moverCategoria(-1)">‹</button>
       }
-      <div class="pres__titulo">
+      <div class="pres__titulo" [class.pres__titulo--saliendo]="s.transicion() === 'saliendo'" [class.pres__titulo--entrando]="s.transicion() === 'entrando'">
         <span class="pres__sorteo">{{ s.sorteo()?.nombre }}</span>
         <h1>{{ s.categoria()?.nombre }}</h1>
-        <p class="pres__premio">
-          {{ s.categoria()?.premio_descripcion }}
-          @if (s.categoria()?.premio_valor !== null && s.categoria()?.premio_valor !== undefined) {
-            <span>· RD$ {{ s.categoria()!.premio_valor | number: '1.0-2' }}</span>
+        @if (s.premio(); as pr) {
+          @for (x of [pr]; track x.premio_id) {
+            <p class="pres__premio">
+              {{ x.descripcion }}
+              @if (x.valor !== null) {
+                <span>· RD$ {{ x.valor | number: '1.0-2' }}</span>
+              }
+              @if (x.cantidad > 1) {
+                <small>· quedan {{ x.restantes }} de {{ x.cantidad }}</small>
+              }
+            </p>
           }
-        </p>
+        }
+        @if (s.premios().length > 1) {
+          <div class="pres__premios" role="radiogroup" aria-label="Premio">
+            @for (p of s.premios(); track p.premio_id) {
+              <button
+                type="button"
+                role="radio"
+                class="pres__premio-chip"
+                [class.pres__premio-chip--sel]="p.premio_id === s.premioId()"
+                [attr.aria-checked]="p.premio_id === s.premioId()"
+                [disabled]="s.ocupado() || p.restantes <= 0"
+                (click)="s.elegirPremio(p.premio_id)"
+              >{{ nombreCorto({ descripcion: p.descripcion, valor: p.valor }) }} <small>{{ p.restantes > 0 ? p.restantes + '/' + p.cantidad : 'agotado' }}</small></button>
+            }
+          </div>
+        }
       </div>
       @if (s.categorias().length > 1) {
         <button type="button" class="pres__flecha pres__oculto" aria-label="Categoría siguiente" (click)="s.moverCategoria(1)">›</button>
@@ -39,10 +63,11 @@
     <!-- Rueda -->
     <main class="pres__centro">
       @if (s.segmentos().length) {
-        <div class="pres__rueda">
+        <div class="pres__rueda" [class.pres__rueda--saliendo]="s.transicion() === 'saliendo'" [class.pres__rueda--entrando]="s.transicion() === 'entrando'">
           <app-ruleta-wheel
             [participantes]="s.segmentos()"
             [colores]="s.colores()"
+            [acento]="s.acento()"
             (segmentoCruzado)="sonido.tick()"
           />
         </div>
@@ -59,8 +84,8 @@
       @if (ultimosGanadores().length) {
         <span class="pres__franja-etq">Ganadores</span>
         <ol>
-          @for (g of ultimosGanadores(); track g.girado_en + g.nombre_participante) {
-            <li><strong>{{ g.nombre_participante }}</strong> <span>{{ g.categoria_nombre }}</span></li>
+          @for (g of ultimosGanadores(); track s.clave(g)) {
+            <li><strong>{{ g.nombre_participante }}</strong> <span>{{ g.premio_descripcion }} {{ unidad(g.premio_cantidad_indice, g.premio_cantidad) }}</span></li>
           }
         </ol>
       }
@@ -69,8 +94,11 @@
 
   <!-- Controles discretos (se ocultan con el cursor) -->
   <div class="pres__controles pres__oculto">
-    @if (s.giroPermitido() && !s.cargando()) {
-      <button type="button" class="pres__btn pres__btn--girar" [disabled]="s.ocupado() || !s.segmentos().length" (click)="girar()">Girar <kbd>Espacio</kbd></button>
+    @if ((s.puedeGirar() || s.ocupado()) && !s.cargando()) {
+      <button type="button" class="pres__btn pres__btn--girar" [class.pres__btn--ocupado]="s.ocupado()" [disabled]="s.ocupado() || !s.segmentos().length" (click)="girar()">
+        @if (s.ocupado()) { <span class="pres__spinner" aria-hidden="true"></span> }
+        Girar <kbd>Espacio</kbd>
+      </button>
     }
     <button type="button" class="pres__btn" [attr.aria-pressed]="!sonido.silenciado()" (click)="sonido.alternarSilencio()" title="Sonido (M)">
       {{ sonido.silenciado() ? 'Sonido: no' : 'Sonido: sí' }}
@@ -107,7 +135,7 @@
 <!-- Revelación -->
 <app-confeti />
 @if (s.ganadorRevelado(); as g) {
-  <app-tarjeta-ganador [ganador]="g" (cerrar)="s.descartarGanador()" />
+  <app-tarjeta-ganador [ganador]="g" (entrada)="alEntrarTarjeta()" (cerrar)="s.descartarGanador()" />
 }
 
 <app-login-modal [abierto]="loginAbierto()" [oscuro]="true" (cerrar)="loginAbierto.set(false)" />

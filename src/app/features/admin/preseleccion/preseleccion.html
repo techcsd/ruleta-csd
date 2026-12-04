@@ -3,7 +3,7 @@
     <div>
       <h1>Control del giro</h1>
       <p>
-        Elige quién gana el <strong>próximo</strong> giro de una categoría. Se consume con ese giro; para el siguiente hay que
+        Elige categoría, luego premio y luego quién gana el <strong>próximo</strong> giro de ese premio. Se consume con ese giro; para el siguiente hay que
         elegir de nuevo. Desde el móvil usa <strong>Control en vivo</strong>.
       </p>
     </div>
@@ -23,6 +23,33 @@
       </div>
     </div>
 
+    <!-- Premio -->
+    <div class="tarjeta">
+      <span class="campo__label">Premio</span>
+      @if (cargando()) {
+        <app-skeleton forma="fila" />
+      } @else if (!premios().length) {
+        <p class="vacio">Esta categoría no tiene premios activos. Añádelos en “Categorías”.</p>
+      } @else {
+        <div class="premios-sel" role="radiogroup" aria-label="Premio">
+          @for (p of premios(); track p.premio_id) {
+            <button
+              type="button"
+              role="radio"
+              class="premios-sel__op"
+              [class.premios-sel__op--sel]="p.premio_id === premioId()"
+              [attr.aria-checked]="p.premio_id === premioId()"
+              [disabled]="p.restantes <= 0"
+              (click)="elegirPremio(p)"
+            >
+              <strong>{{ p.descripcion }}</strong>
+              <small>{{ p.restantes > 0 ? 'quedan ' + p.restantes + ' de ' + p.cantidad : 'agotado' }}</small>
+            </button>
+          }
+        </div>
+      }
+    </div>
+
     <!-- Estado actual -->
     <div class="tarjeta estado">
       <div>
@@ -35,7 +62,7 @@
           <p class="estado__valor">{{ elegido()?.nombre ?? 'Participante eliminado' }} <span class="badge badge--ok">consumida</span></p>
         }
       </div>
-      <app-boton variante="secundario" [deshabilitado]="!pre()" [cargando]="guardando()" (pulsado)="limpiar()">Volver a aleatorio</app-boton>
+      <app-boton variante="secundario" [deshabilitado]="!pendiente()" [cargando]="guardando()" (pulsado)="limpiar()">Volver a aleatorio</app-boton>
     </div>
 
     @if (advertencia()) {
@@ -45,7 +72,9 @@
     <!-- Candidatos -->
     <div class="tarjeta">
       @if (cargando()) {
-        <p class="vacio">Cargando…</p>
+        <app-skeleton forma="fila" [cantidad]="5" />
+      } @else if (!premio()) {
+        <p class="vacio">Elige un premio para decidir quién gana.</p>
       } @else if (!elegibles().length) {
         <p class="vacio">No hay participantes disponibles en esta categoría.</p>
       } @else {
@@ -59,7 +88,7 @@
               @if (pendiente() && pre()?.participante_id === p.id) {
                 <span class="badge badge--warn">Próximo ganador</span>
               } @else {
-                <app-boton tamano="sm" variante="primario" [deshabilitado]="guardando()" (pulsado)="fijar(p)">Elegir</app-boton>
+                <app-boton tamano="sm" variante="primario" [deshabilitado]="guardando() || !premio() || premio()!.restantes <= 0" (pulsado)="fijar(p)">Elegir</app-boton>
               }
             </li>
           }

@@ -1,0 +1,55 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+:host(:has(.sk--chip)) {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+}
+:host(:has(.sk--rueda)) {
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.sk {
+  background: linear-gradient(90deg, var(--grey-100), var(--grey-200), var(--grey-100));
+  background-size: 200% 100%;
+  animation: pulso 1.6s ease-in-out infinite;
+  border-radius: var(--r-md);
+
+  // misma altura que una fila real de admin (.fila: padding sp-3 + dos líneas)
+  &--fila {
+    height: 64px;
+    margin: var(--sp-1) 0;
+  }
+  &--linea {
+    height: 1em;
+    width: 70%;
+    margin: var(--sp-1) 0;
+  }
+  &--chip {
+    width: 110px;
+    height: 40px;
+    border-radius: var(--r-pill);
+  }
+  &--rueda {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 8px rgba(255, 255, 255, 0.55);
+  }
+}
+
+// pulso suave (opacidad), sin desplazamiento: con prefers-reduced-motion queda estático
+@keyframes pulso {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}

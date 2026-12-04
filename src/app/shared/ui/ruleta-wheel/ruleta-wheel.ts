@@ -6,6 +6,7 @@ import {
   EASING_GIRO,
   calcularAnguloFinal,
   cubicBezier,
+  etiquetaGeometria,
   indiceBajoPuntero,
   mod360,
   modoEtiquetas,
@@ -19,10 +20,15 @@ interface SegmentoVista {
   textoColor: string;
   etiqueta: string;
   giroEtiqueta: string;
+  etiquetaX: number;
+  ancla: 'start' | 'end';
+  indice: number;
   clavo: { x: number; y: number };
 }
 
 const R = 100;
+const CONTRA_ROTACION = 8;
+const CONTRA_MS = 320;
 const COLORES_DEFECTO = ['#F57C00', '#1E88E5', '#2E9E5B', '#E53935', '#8E44AD', '#00A3B4', '#F2B705', '#E8478B'];
 const punto = (grados: number, radio: number) => {
   const a = (grados * Math.PI) / 180;
@@ -37,6 +43,8 @@ const punto = (grados: number, radio: number) => {
 export class RuletaWheel {
   readonly participantes = input.required<SegmentoRuleta[]>();
   readonly colores = input<string[]>([]);
+  // color de la categoría: puntero y aro exterior (la rueda usa su propia paleta multi-tono)
+  readonly acento = input('#F57C00');
   // true mientras dura la animación (el padre lo usa para deshabilitar el botón)
   readonly girando = model(false);
   readonly giroTerminado = output<SegmentoRuleta>();
@@ -44,6 +52,7 @@ export class RuletaWheel {
 
   private readonly rueda = viewChild<ElementRef<HTMLElement>>('rueda');
   private readonly puntero = viewChild<ElementRef<SVGElement>>('puntero');
+  private readonly deriva = viewChild<ElementRef<HTMLElement>>('deriva');
   private readonly destroyRef = inject(DestroyRef);
 
   // Lista que se dibuja; se congela durante el giro.
@@ -54,6 +63,8 @@ export class RuletaWheel {
 
   protected readonly total = computed(() => this.lista().length);
   protected readonly modo = computed(() => modoEtiquetas(this.total()));
+  // la deriva en reposo nunca supera 1/4 del ancho de un segmento: el puntero sigue dentro del ganador
+  protected readonly amplitudDeriva = computed(() => (this.total() ? Math.min(2, 90 / this.total()) : 0));
 
   protected readonly fuente = computed(() => {
     const n = this.total();
@@ -88,7 +99,9 @@ export class RuletaWheel {
         color,
         textoColor: colorTexto(color),
         etiqueta: modo === 'ninguno' ? '' : nombre,
-        giroEtiqueta: `rotate(${ini + a / 2 - 90})`,
+        // mitad izquierda (180°–360° desde las 12 en punto): se gira 180° para que el texto se lea derecho
+        ...etiquetaGeometria(ini + a / 2),
+        indice: Math.min(i, 20),
         clavo: p1,
       };
     });
@@ -127,6 +140,7 @@ export class RuletaWheel {
     if (indice < 0 || this.girando()) return false;
 
     this.girando.set(true);
+    this.detenerDeriva();
     const params = sortearParametros();
     const final = calcularAnguloFinal({
       actual: this.rotacion,
@@ -144,6 +158,7 @@ export class RuletaWheel {
     this.pintar(this.rotacion);
     const ganador = lista[indice];
     this.girando.set(false);
+    this.reanudarDeriva();
     this.giroTerminado.emit(ganador);
     return true;
   }
@@ -152,13 +167,21 @@ export class RuletaWheel {
   // conocer el ángulo en cada fotograma (tick del puntero y sonido).
   private animar(final: number, duracionMs: number, total: number): Promise<void> {
     const ease = cubicBezier(...EASING_GIRO);
-    const inicio = this.rotacion;
-    const t0 = performance.now();
+    const reposo = this.rotacion;
+    // arranque: pequeña contra-rotación (~8°) antes de lanzarse
+    const inicio = reposo - CONTRA_ROTACION;
+    const t0 = performance.now() + CONTRA_MS;
     let ultimo = indiceBajoPuntero(inicio, total);
     let ultimoTick = 0;
     return new Promise<void>((resolver) => {
       this.resolverGiro = resolver;
       const paso = (ahora: number) => {
+        if (ahora < t0) {
+          const k = 1 - Math.pow(1 - (ahora - (t0 - CONTRA_MS)) / CONTRA_MS, 3); // ease-out cúbica
+          this.pintar(reposo - CONTRA_ROTACION * Math.min(1, Math.max(0, k)));
+          this.raf = requestAnimationFrame(paso);
+          return;
+        }
         const t = Math.min(1, (ahora - t0) / duracionMs);
         const grados = inicio + (final - inicio) * ease(t);
         this.pintar(grados);
@@ -193,6 +216,25 @@ export class RuletaWheel {
         resolver();
       };
     });
+  }
+
+  // Detiene la deriva en reposo SIN salto: su ángulo actual se suma a la rotación de la rueda.
+  private detenerDeriva(): void {
+    const el = this.deriva()?.nativeElement;
+    if (!el) return;
+    const m = getComputedStyle(el).transform;
+    const v = m && m !== 'none' ? m.match(/matrix(([^)]+))/) : null;
+    if (v) {
+      const [a, b] = v[1].split(',').map(Number);
+      this.rotacion += (Math.atan2(b, a) * 180) / Math.PI;
+    }
+    el.style.animation = 'none';
+    this.pintar(this.rotacion);
+  }
+
+  private reanudarDeriva(): void {
+    const el = this.deriva()?.nativeElement;
+    if (el) el.style.animation = '';
   }
 
   private empujarPuntero(ms: number): void {

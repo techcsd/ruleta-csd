@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Sorteo, SorteoNuevo } from '../models/sorteo.model';
+import { CampoInterruptor, Sorteo, SorteoNuevo } from '../models/sorteo.model';
 import { AuthService } from '../auth/auth.service';
 import { SupabaseService } from '../supabase/supabase.service';
 
@@ -52,8 +52,8 @@ export class SorteosService {
     this.reemplazar(fila);
   }
 
-  // Cambia permitir_repetidos / permitir_giro_publico con UI optimista.
-  async alternar(id: string, campo: 'permitir_repetidos' | 'permitir_giro_publico', valor: boolean): Promise<void> {
+  // Cambia un interruptor del sorteo con UI optimista.
+  async alternar(id: string, campo: CampoInterruptor, valor: boolean): Promise<void> {
     const previo = this._sorteos().find((s) => s.id === id);
     this._sorteos.update((l) => l.map((s) => (s.id === id ? { ...s, [campo]: valor } : s)));
     try {
@@ -62,6 +62,21 @@ export class SorteosService {
       if (previo) this.reemplazar(previo);
       throw e;
     }
+  }
+
+  // Trae solo el sorteo activo y lo mezcla en la lista (sondeo ligero del control en vivo).
+  async refrescarActivo(): Promise<void> {
+    const fila = await this.obtenerActivo();
+    if (fila) {
+      this._sorteos.update((l) => (l.some((s) => s.id === fila.id) ? l.map((s) => (s.id === fila.id ? fila : s)) : [fila, ...l]));
+    }
+  }
+
+  // Anula los resultados del sorteo y lo deja listo para volver a girar. Devuelve cuántos anuló.
+  async reiniciar(id: string): Promise<number> {
+    const n = await this.sb.run<number>(this.sb.client.rpc('reiniciar_sorteo', { p_sorteo_id: id }));
+    await this.cargar();
+    return Number(n ?? 0);
   }
 
   // Atómico en BD: finaliza cualquier otro activo y activa este.

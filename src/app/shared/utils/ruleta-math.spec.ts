@@ -6,8 +6,10 @@ import {
   EASING_GIRO,
   VUELTAS_MAX,
   VUELTAS_MIN,
+  X_ETIQUETA,
   calcularAnguloFinal,
   cubicBezier,
+  etiquetaGeometria,
   indiceBajoPuntero,
   mod360,
   modoEtiquetas,
@@ -87,5 +89,22 @@ describe('modoEtiquetas', () => {
     expect(modoEtiquetas(13)).toBe('reducido');
     expect(modoEtiquetas(24)).toBe('reducido');
     expect(modoEtiquetas(25)).toBe('ninguno');
+  });
+});
+
+describe('etiquetaGeometria (nombres legibles)', () => {
+  it('mitad derecha: sentido normal, ancla al final', () => {
+    expect(etiquetaGeometria(90)).toEqual({ giroEtiqueta: 'rotate(0)', etiquetaX: X_ETIQUETA, ancla: 'end' });
+    expect(etiquetaGeometria(180)).toMatchObject({ etiquetaX: X_ETIQUETA, ancla: 'end' });
+  });
+  it('mitad izquierda: se gira 180° y se invierte el ancla (no queda boca abajo)', () => {
+    expect(etiquetaGeometria(270)).toEqual({ giroEtiqueta: 'rotate(360)', etiquetaX: -X_ETIQUETA, ancla: 'start' });
+    expect(etiquetaGeometria(200)).toMatchObject({ etiquetaX: -X_ETIQUETA, ancla: 'start' });
+  });
+  it('en cualquier ángulo el sentido de lectura apunta hacia la derecha (texto legible)', () => {
+    for (let a = 1; a < 360; a += 3) {
+      const rot = Number(/rotate\((-?[\d.]+)\)/.exec(etiquetaGeometria(a).giroEtiqueta)![1]);
+      expect(Math.cos((rot * Math.PI) / 180), `ángulo medio ${a}`).toBeGreaterThanOrEqual(-1e-9);
+    }
   });
 });

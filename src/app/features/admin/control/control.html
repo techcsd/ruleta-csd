@@ -2,6 +2,27 @@
   @if (!activo() && !cargando()) {
     <p class="vacio">No hay un sorteo activo. Actívalo en “Sorteos” para controlar el giro.</p>
   } @else {
+    <!-- Fijo arriba, siempre visible sin hacer scroll: habilitador + estado del próximo giro -->
+    <div class="control__fijo">
+    @if (activo(); as so) {
+      <button
+        type="button"
+        class="habilitador"
+        [class.habilitador--on]="so.giro_habilitado"
+        role="switch"
+        [attr.aria-checked]="so.giro_habilitado"
+        [disabled]="cambiandoHabilitador()"
+        (click)="alternarHabilitador()"
+      >
+        <span class="habilitador__texto">
+          <small>Ruleta</small>
+          <strong>{{ so.giro_habilitado ? 'HABILITADA' : 'BLOQUEADA' }}</strong>
+          <small>{{ so.giro_habilitado ? 'La pantalla muestra el botón de girar' : 'La pantalla no muestra botón' }}@if (so.auto_bloquear_tras_giro) { · se bloquea sola tras cada giro }</small>
+        </span>
+        <span class="habilitador__pista" aria-hidden="true"><span class="habilitador__bola"></span></span>
+      </button>
+    }
+
     <!-- Barra de estado -->
     <div class="control__barra" [class.control__barra--rig]="!!seleccion()" [class.control__barra--hecho]="!!consumido()" role="status" aria-live="polite">
       <div class="control__estado">
@@ -18,6 +39,7 @@
       </div>
       <button type="button" class="control__aleatorio" [disabled]="!seleccion()" (click)="aleatorio()">Aleatorio</button>
     </div>
+    </div>
 
     @if (sinConexion()) {
       <p class="control__offline" role="alert">Sin conexión estable. Reintentando…</p>
@@ -31,6 +53,31 @@
           <option [value]="c.id" [selected]="c.id === ctx.categoriaId()">{{ c.nombre }}</option>
         }
       </select>
+
+      <!-- Premio (después de la categoría): cuántas unidades quedan -->
+      @if (premios().length) {
+        <div class="control__premios" role="radiogroup" aria-label="Premio">
+          @for (p of premios(); track p.premio_id) {
+            <button
+              type="button"
+              role="radio"
+              class="control__premio"
+              [class.control__premio--sel]="p.premio_id === premioId()"
+              [attr.aria-checked]="p.premio_id === premioId()"
+              [disabled]="p.restantes <= 0"
+              (click)="elegirPremio(p)"
+            >
+              <strong>{{ p.descripcion }}</strong>
+              <small>
+                @if (p.valor !== null) { {{ nombrePremio({ descripcion: p.descripcion, valor: p.valor }) }} · }
+                {{ p.restantes > 0 ? 'quedan ' + p.restantes + ' de ' + p.cantidad : 'agotado' }}
+              </small>
+            </button>
+          }
+        </div>
+      } @else if (categorias.categorias().length && !cargando()) {
+        <p class="control__offline control__offline--suave">Esta categoría no tiene premios activos.</p>
+      }
       <label class="sr-only" for="ctl-buscar">Buscar participante</label>
       <input
         id="ctl-buscar"
@@ -45,9 +92,11 @@
 
     <!-- Lista -->
     @if (cargando()) {
-      <p class="vacio">Cargando…</p>
+      <app-skeleton forma="fila" [cantidad]="6" />
     } @else if (!categorias.categorias().length) {
       <p class="vacio">Este sorteo no tiene categorías.</p>
+    } @else if (premioAgotado()) {
+      <p class="vacio">Este premio ya se entregó por completo. Elige otro premio.</p>
     } @else if (!elegibles().length) {
       <p class="vacio">No quedan participantes disponibles en esta categoría.</p>
     } @else {

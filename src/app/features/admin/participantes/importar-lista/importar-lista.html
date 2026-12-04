@@ -1,0 +1,150 @@
+<app-modal [abierto]="abierto()" [bloqueado]="ocupado()" titulo="Importar lista" ancho="lg" (cerrar)="cerrar.emit()">
+  <div class="imp">
+    <!-- Progreso: el modal no se puede cerrar mientras dura -->
+    @if (leyendo()) {
+      <div class="imp__leyendo" role="status" aria-live="polite">
+        <span class="imp__spinner" aria-hidden="true"></span>
+        <strong>{{ leyendo() }}</strong>
+        <small>No cierres esta ventana.</small>
+      </div>
+    }
+
+    @if (paso() === 'origen') {
+      <!-- Origen -->
+      <div class="imp__tabs" role="tablist" aria-label="Origen de la lista">
+        <button type="button" role="tab" class="imp__tab" [class.imp__tab--sel]="origen() === 'texto'" [attr.aria-selected]="origen() === 'texto'" [disabled]="ocupado()" (click)="elegirOrigen('texto')">Pegar texto</button>
+        <button type="button" role="tab" class="imp__tab" [class.imp__tab--sel]="origen() === 'archivo'" [attr.aria-selected]="origen() === 'archivo'" [disabled]="ocupado()" (click)="elegirOrigen('archivo')">Subir archivo</button>
+        <button type="button" role="tab" class="imp__tab" [class.imp__tab--sel]="origen() === 'foto'" [attr.aria-selected]="origen() === 'foto'" [disabled]="ocupado()" (click)="elegirOrigen('foto')">Subir foto</button>
+      </div>
+
+      @if (origen() === 'texto') {
+        <div class="campo">
+          <label for="i-texto">Un nombre por línea (también se aceptan comas o punto y coma)</label>
+          <textarea
+            id="i-texto"
+            rows="8"
+            autofocus
+            placeholder="María Pérez&#10;Juan Rodríguez&#10;Ana Santos"
+            [ngModel]="texto()"
+            (ngModelChange)="texto.set($event)"
+          ></textarea>
+        </div>
+      } @else if (origen() === 'archivo') {
+        <div class="imp__subida">
+          <p>Excel (.xlsx), CSV, Word (.docx) o PDF. Se lee en tu equipo: el archivo no se sube a ningún servidor.</p>
+          <label class="imp__boton-archivo" [class.imp__boton-archivo--off]="ocupado()">
+            Elegir archivo
+            <input type="file" accept=".xlsx,.csv,.tsv,.docx,.pdf" [disabled]="ocupado()" (change)="alElegirArchivo($event)" />
+          </label>
+        </div>
+      } @else {
+        <div class="imp__subida">
+          <p>Foto de una lista impresa. Un modelo de visión lee los nombres y después tú los revisas. Máximo 8 MB.</p>
+          <label class="imp__boton-archivo" [class.imp__boton-archivo--off]="ocupado()">
+            Tomar o elegir foto
+            <input type="file" accept="image/*" capture="environment" [disabled]="ocupado()" (change)="alElegirFoto($event)" />
+          </label>
+        </div>
+      }
+
+      @if (error()) {
+        <p class="imp__error" role="alert">
+          {{ error() }}
+          @if (ofrecerPegar()) {
+            <button type="button" class="imp__enlace" (click)="irAPegar()">Pegar los nombres a mano</button>
+          }
+        </p>
+      }
+    } @else if (paso() === 'columna') {
+      <!-- Hoja con varias columnas -->
+      <p class="imp__titulo">Tu archivo tiene varias columnas. Elige la que contiene los nombres.</p>
+      <div class="imp__tabla-caja">
+        <table class="imp__tabla">
+          <thead>
+            <tr>
+              @for (c of columnas(); track c) {
+                <th>
+                  <label class="imp__col">
+                    <input type="radio" name="col" [checked]="columna() === c" (change)="columna.set(c)" />
+                    Columna {{ nombreColumna(c) }}
+                  </label>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (f of previa(); track $index; let i = $index) {
+              <tr [class.imp__fila-enc]="conEncabezado() && i === 0">
+                @for (c of columnas(); track c) {
+                  <td [class.imp__celda-sel]="columna() === c">{{ celda(f, c) }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <label class="switch imp__enc">
+        <input type="checkbox" [checked]="conEncabezado()" (change)="alCambiarEncabezado($any($event.target).checked)" />
+        <span class="switch__pista"></span> La primera fila es un encabezado (omitirla)
+      </label>
+    } @else {
+      <!-- Revisión editable -->
+      <div class="imp__cab">
+        <p class="imp__titulo">
+          Se importarán <strong>{{ resumen().aImportar }}</strong> nombres a <strong>{{ categoriaNombre() }}</strong>
+        </p>
+        <ul class="imp__avisos">
+          @if (resumen().existentes) { <li class="imp__aviso">{{ resumen().existentes }} ya existen, se omitirán</li> }
+          @if (colapsados() || resumen().repetidos) {
+            <li class="imp__aviso">{{ colapsados() + resumen().repetidos }} repetidos en la lista{{ colapsados() ? ' (colapsados)' : '' }}</li>
+          }
+          @if (resumen().sospechosas) { <li class="imp__aviso imp__aviso--warn">{{ resumen().sospechosas }} filas sospechosas: revísalas</li> }
+        </ul>
+      </div>
+
+      <ul class="imp__lista">
+        @for (f of filas(); track f.id) {
+          <li class="imp__item" [class.imp__item--existe]="f.estado === 'existe' || f.estado === 'repetido'" [class.imp__item--basura]="f.estado === 'basura'">
+            <input
+              type="checkbox"
+              class="imp__check"
+              [checked]="f.incluir"
+              [disabled]="f.estado === 'existe' || f.estado === 'repetido' || importando()"
+              [attr.aria-label]="'Importar ' + f.nombre"
+              (change)="alternar(f.id)"
+            />
+            <input
+              type="text"
+              class="imp__nombre"
+              maxlength="120"
+              [attr.aria-label]="'Nombre'"
+              [value]="f.nombre"
+              [disabled]="importando()"
+              (input)="editar(f.id, $any($event.target).value)"
+              (blur)="alTerminarEdicion()"
+            />
+            @if (f.motivo) { <span class="imp__motivo">{{ f.motivo }}</span> }
+            <button type="button" class="imp__quitar" aria-label="Quitar de la lista" [disabled]="importando()" (click)="quitar(f.id)">×</button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <ng-container modal-pie>
+    @if (paso() === 'origen') {
+      <app-boton variante="secundario" [deshabilitado]="ocupado()" (pulsado)="cerrar.emit()">Cancelar</app-boton>
+      @if (origen() === 'texto') {
+        <app-boton variante="acento" [deshabilitado]="!texto().trim()" (pulsado)="revisarTexto()">Revisar nombres</app-boton>
+      }
+    } @else if (paso() === 'columna') {
+      <app-boton variante="secundario" [deshabilitado]="ocupado()" (pulsado)="volver()">Atrás</app-boton>
+      <app-boton variante="acento" (pulsado)="continuarConColumna()">Revisar nombres</app-boton>
+    } @else {
+      <app-boton variante="secundario" [deshabilitado]="ocupado()" (pulsado)="volver()">Atrás</app-boton>
+      <app-boton variante="acento" [cargando]="importando()" [deshabilitado]="!resumen().aImportar" (pulsado)="confirmar()">
+        Importar {{ resumen().aImportar }} nombres
+      </app-boton>
+    }
+  </ng-container>
+</app-modal>

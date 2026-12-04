@@ -96,3 +96,14 @@ export function modoEtiquetas(total: number): ModoEtiquetas {
   if (total >= 13) return 'reducido';
   return 'completo';
 }
+
+export const X_ETIQUETA = 94;
+
+// Texto radial legible: el texto va del centro al borde, así que en la mitad izquierda de la rueda
+// (ángulo medio entre 180° y 360° desde las 12 en punto) quedaría boca abajo. Ahí se gira 180° y se
+// invierte el ancla para que el nombre se lea derecho y siga dentro de su segmento.
+export function etiquetaGeometria(anguloMedio: number): { giroEtiqueta: string; etiquetaX: number; ancla: 'start' | 'end' } {
+  return anguloMedio > 180
+    ? { giroEtiqueta: `rotate(${anguloMedio - 90 + 180})`, etiquetaX: -X_ETIQUETA, ancla: 'start' }
+    : { giroEtiqueta: `rotate(${anguloMedio - 90})`, etiquetaX: X_ETIQUETA, ancla: 'end' };
+}

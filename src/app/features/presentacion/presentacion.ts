@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, OnInit, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, computed, inject, OnInit, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SonidoService } from '../../core/audio/sonido.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -10,8 +10,10 @@ import { Confeti } from '../../shared/ui/confeti/confeti';
 import { LoginModal } from '../../shared/ui/login-modal/login-modal';
 import { Modal } from '../../shared/ui/modal/modal';
 import { RuletaWheel } from '../../shared/ui/ruleta-wheel/ruleta-wheel';
+import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 import { TarjetaGanador } from '../../shared/ui/tarjeta-ganador/tarjeta-ganador';
 import { ToastService } from '../../shared/ui/toast/toast.service';
+import { etiquetaUnidad, nombreCortoPremio } from '../../shared/utils/premios';
 
 const sinAcentos = (s: string): string => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
@@ -19,7 +21,7 @@ const sinAcentos = (s: string): string => s.normalize('NFD').replace(/\p{Diacrit
 // Nada de la preselección se pinta aquí: el selector (R) solo aparece cuando se invoca.
 @Component({
   selector: 'app-presentacion',
-  imports: [DecimalPipe, RouterLink, RuletaWheel, TarjetaGanador, Confeti, LoginModal, Modal],
+  imports: [DecimalPipe, RouterLink, RuletaWheel, TarjetaGanador, Confeti, LoginModal, Modal, Skeleton],
   providers: [RuletaSesion],
   templateUrl: './presentacion.html',
   styleUrl: './presentacion.scss',
@@ -58,14 +60,10 @@ export class Presentacion implements OnInit {
   });
 
   protected readonly ultimosGanadores = computed(() => this.s.ganadores().slice(0, 8));
+  protected readonly nombreCorto = nombreCortoPremio;
+  protected readonly unidad = etiquetaUnidad;
 
   constructor() {
-    effect(() => {
-      if (this.s.ganadorRevelado()) {
-        this.sonido.fanfarria();
-        this.confeti()?.lanzar(220);
-      }
-    });
     this.destroyRef.onDestroy(() => clearTimeout(this.temporizadorCursor));
   }
 
@@ -103,6 +101,12 @@ export class Presentacion implements OnInit {
     if (r) void this.s.girar(r);
   }
 
+  // La tarjeta avisa cuando ya está en pantalla: fanfarria y confeti salen con su entrada.
+  protected alEntrarTarjeta(): void {
+    this.sonido.fanfarria();
+    this.confeti()?.lanzar(220);
+  }
+
   protected abrirLogin(): void {
     if (!this.auth.esAdmin()) this.loginAbierto.set(true);
   }
@@ -115,10 +119,10 @@ export class Presentacion implements OnInit {
 
   private async elegirGanador(p: Participante): Promise<void> {
     this.selectorAbierto.set(false); // se cierra al instante
-    const cid = this.s.categoriaId();
-    if (!cid) return;
+    const pid = this.s.premioId();
+    if (!pid) return;
     try {
-      await this.preSvc.fijar(cid, p.id);
+      await this.preSvc.fijar(pid, p.id);
     } catch (e) {
       this.toast.error((e as Error).message);
     }
@@ -126,10 +130,10 @@ export class Presentacion implements OnInit {
 
   private async limpiarGanador(): Promise<void> {
     this.selectorAbierto.set(false);
-    const cid = this.s.categoriaId();
-    if (!cid) return;
+    const pid = this.s.premioId();
+    if (!pid) return;
     try {
-      await this.preSvc.limpiar(cid);
+      await this.preSvc.limpiar(pid);
     } catch (e) {
       this.toast.error((e as Error).message);
     }
@@ -166,7 +170,7 @@ export class Presentacion implements OnInit {
     switch (ev.key) {
       case ' ':
         ev.preventDefault();
-        if (!ev.repeat && this.s.giroPermitido() && !this.s.ocupado()) this.girar();
+        if (!ev.repeat && this.s.puedeGirar() && !this.s.ocupado()) this.girar();
         break;
       case 'f':
       case 'F':

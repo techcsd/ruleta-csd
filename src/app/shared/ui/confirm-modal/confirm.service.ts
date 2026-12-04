@@ -5,6 +5,8 @@ export interface OpcionesConfirmar {
   mensaje: string;
   textoConfirmar?: string;
   peligro?: boolean;
+  // si se indica, hay que escribir exactamente este texto para habilitar el botón
+  escribir?: string;
 }
 
 interface Pendiente extends OpcionesConfirmar {

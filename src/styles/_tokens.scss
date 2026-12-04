@@ -99,4 +99,16 @@ $font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --primary: var(--navy-500);
   --accent: var(--orange-500);
   --focus: 0 0 0 3px rgba(245, 124, 0, 0.45);
+
+  // Movimiento: duraciones y curvas únicas para toda la app (nada de valores sueltos por archivo)
+  --dur-press: 100ms;
+  --dur-fast: 150ms;
+  --dur-fade-out: 250ms;
+  --dur-base: 300ms;
+  --dur-slow: 500ms;
+  --dur-highlight: 2000ms;
+  --dur-spin: 700ms;
+  --ease: ease;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-spring: cubic-bezier(0.2, 1.3, 0.3, 1);
 }

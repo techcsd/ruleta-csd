@@ -6,13 +6,16 @@ import { Participante } from '../../../core/models/participante.model';
 import { Boton } from '../../../shared/ui/boton/boton';
 import { ConfirmService } from '../../../shared/ui/confirm-modal/confirm.service';
 import { Modal } from '../../../shared/ui/modal/modal';
+import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
-import { parseNombres } from '../../../shared/utils/parse-nombres';
 import { AdminContexto } from '../admin-contexto';
+import { ImportarLista } from './importar-lista/importar-lista';
+
+type FiltroParticipacion = 'todos' | 'activos' | 'inactivos';
 
 @Component({
   selector: 'app-admin-participantes',
-  imports: [FormsModule, Modal, Boton],
+  imports: [FormsModule, Modal, Boton, Skeleton, ImportarLista],
   templateUrl: './participantes.html',
   styleUrl: './participantes.scss',
 })
@@ -34,20 +37,31 @@ export class AdminParticipantes {
   protected readonly editNota = signal('');
   protected readonly guardando = signal(false);
 
-  // importación
+  // importación (modal "Importar lista")
   protected readonly importAbierto = signal(false);
-  protected readonly textoImport = signal('');
-  protected readonly importando = signal(false);
-  protected readonly vista = computed(() =>
-    parseNombres(this.textoImport(), this.svc.participantes().map((p) => p.nombre)),
-  );
+  protected readonly existentes = computed(() => this.svc.participantes().map((p) => p.nombre));
+
+  // participa / no participa
+  protected readonly filtro = signal<FiltroParticipacion>('todos');
+  protected readonly seleccion = signal<ReadonlySet<string>>(new Set());
+  protected readonly masivo = signal(false);
+  protected readonly visibles = computed(() => {
+    const f = this.filtro();
+    const l = this.svc.participantes();
+    return f === 'activos' ? l.filter((p) => p.activo) : f === 'inactivos' ? l.filter((p) => !p.activo) : l;
+  });
+  protected readonly participan = computed(() => this.svc.participantes().filter((p) => p.activo).length);
+  protected readonly nSeleccion = computed(() => this.seleccion().size);
 
   protected readonly elegibles = computed(() => this.svc.participantes().filter((p) => p.activo && !p.ya_gano).length);
 
   constructor() {
     effect(() => {
       const id = this.ctx.categoriaId();
-      if (id) void this.cargar(id);
+      if (id) {
+        this.seleccion.set(new Set());
+        void this.cargar(id);
+      }
     });
   }
 
@@ -171,22 +185,44 @@ export class AdminParticipantes {
   }
 
   protected abrirImport(): void {
-    this.textoImport.set('');
     this.importAbierto.set(true);
   }
 
-  protected async importar(): Promise<void> {
-    const cid = this.ctx.categoriaId();
-    if (!cid || !this.vista().nuevos.length) return;
-    this.importando.set(true);
+  protected nombreCategoria(): string {
+    return this.categorias.categorias().find((c) => c.id === this.ctx.categoriaId())?.nombre ?? '';
+  }
+
+  // ---- selección y acción masiva ---------------------------------------------------------
+
+  protected alternarSeleccion(id: string): void {
+    this.seleccion.update((s) => {
+      const n = new Set(s);
+      if (!n.delete(id)) n.add(id);
+      return n;
+    });
+  }
+
+  protected seleccionarVisibles(): void {
+    this.seleccion.set(new Set(this.visibles().map((p) => p.id)));
+  }
+
+  protected limpiarSeleccion(): void {
+    this.seleccion.set(new Set());
+  }
+
+  protected async cambiarSeleccionados(activo: boolean): Promise<void> {
+    const ids = [...this.seleccion()];
+    if (!ids.length) return;
+    this.masivo.set(true);
     try {
-      const r = await this.svc.importar(cid, this.textoImport());
-      this.toast.ok(`${r.insertados} participantes importados${r.omitidos ? ` (${r.omitidos} duplicados omitidos)` : ''}.`);
-      this.importAbierto.set(false);
+      await this.svc.alternarActivoVarios(ids, activo);
+      const n = ids.length;
+      this.toast.ok(n + (n === 1 ? ' participante marcado como ' : ' participantes marcados como ') + (activo ? 'que participan.' : 'que no participan.'));
+      this.limpiarSeleccion();
     } catch (e) {
       this.toast.error((e as Error).message);
     } finally {
-      this.importando.set(false);
+      this.masivo.set(false);
     }
   }
 }
