@@ -1,9 +1,10 @@
 # HANDOFF — Ruleta CSD
 
-**Estado (2026-12-04): ronda 2 implementada y verificada en local; NO desplegada ni aplicada a la BD de producción.**
-Producción sigue en la ronda 1: https://ruleta.constructorasd.com
+**Estado (2026-12-04): ronda 2 DESPLEGADA en producción** (commit `3d4bc68`; SQL 04–07 aplicadas a `csd-core`; Edge Function `leer-listado` desplegada).
+https://ruleta.constructorasd.com
+**Pendiente de Xaviel:** `supabase secrets set ANTHROPIC_API_KEY=…` (sin él la lectura de fotos devuelve SERVICIO_NO_CONFIGURADO).
 
-## Qué hay en producción (ronda 1)
+## Base (ronda 1)
 - App Angular 22 (standalone, signals, PWA): vista pública `/`, presentación `/presentacion`, panel `/admin/*`.
 - Supabase `csd-core` (ref `jeeqhgccqefbqilntcpu`): migraciones `sql/…_01`, `…_02`, `…_03` aplicadas; admin
   `tecnologia@constructorasd.com` en `ruleta.admins`; schema `ruleta` expuesto (PostgREST: `public, graphql_public, sgc, web, ruleta`).
@@ -15,7 +16,7 @@ Premios múltiples con cantidad · habilitador de giros · corrección del tiemp
 (Excel/CSV/Word/PDF/foto) con revisión · reinicio de resultados (anula, no borra) · paleta multi-matiz y etiquetas legibles ·
 esqueletos y movimiento · claridad de "participa" + acción masiva. Detalle en `docs/ARQUITECTURA.md` y `docs/OPERACION.md`.
 
-### Pasos manuales para pasarla a producción (en este orden)
+### Pasos de despliegue (YA HECHOS salvo el secreto)
 1. **SQL** (SQL editor de Supabase, uno por uno): `sql/20261203_04_premios.sql`, `_05_habilitador.sql`,
    `_06_realtime_publicacion.sql`, `_07_reiniciar_sorteo.sql`. Son repetibles. Comprobado en un Postgres de prueba (PGlite) con los
    scripts 01–07, incluyendo permisos de `anon`.
