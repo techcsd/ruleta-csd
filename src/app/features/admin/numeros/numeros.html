@@ -28,7 +28,7 @@
       <div class="filtros">
         <div class="campo">
           <label for="f-q">Buscar nombre o número</label>
-          <input id="f-q" type="search" placeholder="Juan, 96…" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" name="q" />
+          <input id="f-q" type="text" inputmode="search" autocomplete="off" placeholder="Juan, 96…" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" name="q" />
         </div>
         <div class="campo">
           <label for="f-cat">Categoría</label>

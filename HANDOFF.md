@@ -1,10 +1,10 @@
 # HANDOFF — Ruleta CSD
 
-**Estado (2026-12-09): ronda 3 DESPLEGADA en producción** (commit `62f2bea`; SQL 08–13 aplicadas a `csd-core`; último deploy Vercel en `ruleta-csd.vercel.app`). https://ruleta.constructorasd.com — nadie la usa aún: sigue en desarrollo, se puede probar y reiniciar sin riesgo.
+**Estado (2026-12-09): ronda 3 DESPLEGADA en producción** (commit `ver git log`; SQL 08–13 aplicadas a `csd-core`; último deploy Vercel en `ruleta-csd.vercel.app`). https://ruleta.constructorasd.com — nadie la usa aún: sigue en desarrollo, se puede probar y reiniciar sin riesgo.
 Producción se despliega a mano (`npx vercel@latest deploy --prod --yes`); el push a GitHub NO dispara deploy (`vercel git connect` lo activaría).
 
 ## Pendiente de Xaviel
-1. `supabase secrets set ANTHROPIC_API_KEY=…` (RC21: sin él la lectura de fotos devuelve `SERVICIO_NO_CONFIGURADO`).
+1. (Hecho) `ANTHROPIC_API_KEY` ya está en los secretos de `csd-core` y es la misma clave que usa SGC (comprobado por huella); la lectura de fotos se probó (6/6 nombres).
 2. Prueba a mano lo de "NO verificado". El sorteo activo ("Fiesta de Test X") quedó sin resultados vigentes y con la ruleta bloqueada.
 3. Opcional: conectar git → Vercel para que cada push despliegue solo.
 
@@ -51,6 +51,17 @@ inventario con cobertura y exportaciones (Excel/PDF/Word) · pantalla **Números
 Respaldo → *Rifar este premio* (confirmación) → banner morado en Control en vivo → presentación en modo respaldo (acento morado, "Se sortea: …",
 "quedan N de M") → giros con Espacio → resultados `es_respaldo` con `ya_gano` intacto, ganadores de respaldo excluidos del pozo de respaldo
 (24 → 23 → 21 presentes), el modo se desarma solo con la última unidad, y *Salir del modo respaldo* manual vuelve a la pantalla normal.
+
+## Móvil, APK y iPhone (2026-12-09)
+- **Probado con un Xiaomi real** (Brave + la app) y el portátil a la vez: habilitar/bloquear desde el móvil → la presentación reacciona en ~1 s; "No estaba presente"
+  y marcar presentes/ausentes desde el móvil → la presentación actualiza "Quedan N" en ~1 s sin recargar. Control en vivo y Números (ahora con tarjetas
+  por fila y formularios plegables en móvil) funcionan bien en 1080×2400.
+- Bug hallado con eso: el canal Realtime del frontend incluía `participantes` (no publicada) y Supabase rechazaba el canal ENTERO → solo funcionaba el sondeo
+  de 5 s. Corregido (ahora ~1 s). Y un ganador anulado desde el móvil se quedaba hasta 20 s en la franja de la presentación (ahora 12 s o al avisar el móvil).
+- **APK**: `android/ruleta-csd.apk` (WebView a pantalla completa, firmada con `android/ruleta.keystore`, **guárdala**). Instalada en el Xiaomi. Ver `android/README.md`.
+  Hay que iniciar sesión una vez dentro de la app. Las descargas Excel/PDF/Word no funcionan en la WebView (hazlas desde el portátil).
+- **iPhone**: la PWA ya tiene las etiquetas iOS; instalar desde Safari (Compartir → Añadir a pantalla de inicio). No probado en un iPhone real.
+- Montaje del evento (proyector + paneles a la vez): ver `docs/OPERACION.md`, sección "Montaje del evento".
 
 ## NO verificado (hacer en persona)
 1. Animación de la tira en un proyector real, volumen/sonido de los tics, `prefers-reduced-motion`.

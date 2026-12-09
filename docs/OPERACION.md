@@ -115,3 +115,26 @@ la tira se ve igual que con cualquier otro número. Nada de esto se ve en pantal
 2. **Rifar este premio**: la pantalla pública cambia a modo respaldo ("Rifa de respaldo — se sortea: …", acento morado).
 3. En *Control en vivo* habilita y gira. Un ganador de respaldo no repite en el respaldo (sí pudo ganar antes en el sorteo principal).
 4. **Salir del modo respaldo** devuelve la pantalla al sorteo normal (también ocurre solo al entregarse la última unidad).
+
+---
+
+## Montaje del evento: proyector + administración a la vez
+
+Probado con el portátil (Chrome) + un Xiaomi (app de Android) funcionando al mismo tiempo:
+
+1. **Proyector / HDMI:** modo **Extender** (no Duplicar). Abre `/presentacion` en **su propia ventana** de Chrome, arrástrala a la pantalla del proyector y
+   pulsa `F` (pantalla completa). Espacio = girar (y cerrar la tarjeta del ganador), `M` = sonido.
+   - No pongas la presentación como una pestaña de la misma ventana que el panel: al cambiar de pestaña queda oculta, pausa su sondeo y la animación
+     se congela (al volver se resincroniza sola, pero el público lo vería).
+   - En Duplicar, el público vería también el panel de administración.
+2. **Administración, en paralelo** (sesión iniciada en cada dispositivo; se pueden usar varios a la vez):
+   - otra ventana del portátil en su propia pantalla (`/admin/control`), y/o
+   - el **móvil**: app Android (`android/ruleta-csd.apk`, ver `android/README.md`) o la web en el navegador; en iPhone, instalar la PWA (abajo).
+3. Lo que se puede hacer desde el móvil mientras la presentación está en marcha: habilitar/bloquear la ruleta, ver el último ganador, **No estaba presente**,
+   marcar presentes/ausentes en *Números*, armar/salir del modo respaldo. La presentación reacciona en ~1 s (Realtime/Broadcast; el sondeo de 5 s es el respaldo).
+4. **Sonido:** Chrome usa la salida de audio predeterminada de Windows; elige el HDMI si el altavoz está en el proyector y prueba un giro antes.
+
+### iPhone: instalar la PWA
+Safari → abre `https://ruleta.constructorasd.com/admin/control` → botón Compartir → **Añadir a pantalla de inicio** → Añadir. Se abre a pantalla completa
+con su icono. Inicia sesión una vez dentro de la app (el iPhone guarda la sesión de la app aparte de la de Safari). Debe hacerse desde Safari (Chrome en iOS
+no instala PWAs).

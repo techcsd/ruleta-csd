@@ -51,3 +51,12 @@ src/environments/environment.generated.ts
 
 .vercel
 .env*
+
+# Android (TWA): clave de firma, contraseña y artefactos de compilación
+android/*.keystore
+android/.keystore-pass.local
+android/app/
+android/build/
+android/.gradle/
+android/*.apk
+android/*.aab
