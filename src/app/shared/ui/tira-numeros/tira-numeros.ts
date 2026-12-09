@@ -58,6 +58,9 @@ export class TiraNumeros {
     this.total() ? `Tira con ${this.total()} números en juego` : 'No quedan números en juego',
   );
 
+  // ficha que descansa bajo el marcador y medidas con las que se colocó (para recentrar al cambiar el tamaño)
+  private indiceCentral = 0;
+  private layoutPrevio = '';
   private raf = 0;
   private resolverGiro?: () => void;
   private temporizador?: ReturnType<typeof setTimeout>;
@@ -66,7 +69,8 @@ export class TiraNumeros {
   constructor() {
     effect(() => {
       const nueva = this.numeros();
-      this.ancho(); // si cambia el tamaño de la ficha, se recoloca
+      this.ancho(); // si cambia el tamaño de la ficha o de la ventana, se recoloca
+      this.anchoVentana();
       // el padre cambia el pozo fuera del giro; durante la animación se ignora
       if (untracked(() => this.girando())) return;
       untracked(() => this.aplicarPozo(nueva));
@@ -97,11 +101,21 @@ export class TiraNumeros {
   private aplicarPozo(nueva: SegmentoNumero[]): void {
     const igual = mismoPozo(nueva, this.lista());
     this.lista.set(nueva);
-    if (igual && this.carrete().length) return;
+    const ventana = this.medirVentana();
+    const layout = `${ventana}|${this.ancho()}`;
+    if (igual && this.carrete().length) {
+      // mismo pozo: no se baraja, pero si cambió el tamaño (primer render, ventana, pantalla completa) se recentra
+      if (layout !== this.layoutPrevio) {
+        this.layoutPrevio = layout;
+        this.xReposo.set(centrarX(this.indiceCentral, ventana, this.ancho(), this.gap()));
+      }
+      return;
+    }
     const reposo = construirReposo(nueva);
     this.carrete.set(aFichas(reposo));
-    const centro = Math.floor(reposo.length / 2);
-    this.xReposo.set(centrarX(centro, this.medirVentana(), this.ancho(), this.gap()));
+    this.indiceCentral = Math.floor(reposo.length / 2);
+    this.layoutPrevio = layout;
+    this.xReposo.set(centrarX(this.indiceCentral, ventana, this.ancho(), this.gap()));
   }
 
   private pintar(x: number): void {
@@ -150,6 +164,8 @@ export class TiraNumeros {
       if (reducido) await this.fundir(final);
       else await this.animar(inicio, final, params.duracionMs, { ventana, ancho, gap, total: carrete.length });
       this.xReposo.set(final);
+      this.indiceCentral = INDICE_GANADOR;
+      this.layoutPrevio = `${ventana}|${ancho}`;
     }
 
     this.girando.set(false);

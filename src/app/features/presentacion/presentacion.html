@@ -1,7 +1,7 @@
 <div class="pres" [class.pres--sin-cursor]="cursorOculto()" [style.--acento]="s.acento()">
   @if (s.cargando()) {
     <div class="pres__estado pres__estado--carga" aria-busy="true">
-      <div class="pres__rueda"><app-skeleton forma="rueda" /></div>
+      <div class="pres__tira"><app-skeleton forma="linea" [cantidad]="3" /></div>
     </div>
   } @else if (s.errorCarga()) {
     <div class="pres__estado" role="alert">
@@ -31,13 +31,16 @@
               }
             </p>
           }
+        } @else if (s.enJuego() === 0 && s.ganadores().length) {
+          <h1>¡Sorteo completo!</h1>
+          <p class="pres__premio">Se entregaron {{ entregados() }} de {{ s.totalUnidades() }} premios</p>
         } @else {
-          <h1>Quedan {{ s.enJuego() }} de {{ s.totalNumeros() }} números</h1>
+          <h1>Quedan <strong>{{ s.enJuego() }}</strong> de {{ s.totalNumeros() }} números</h1>
         }
       </div>
     </header>
 
-    <!-- Tira de números -->
+    <!-- Tira de números + botón -->
     <main class="pres__centro">
       <div class="pres__tira">
         <app-tira-numeros [numeros]="s.numeros()" [acento]="s.acento()" (segmentoCruzado)="sonido.tick()" />
@@ -45,9 +48,16 @@
       @if (s.errorGiro()) {
         <p class="pres__error" role="alert">{{ s.errorGiro() }}</p>
       }
+      <!-- O hay botón, o no hay nada (ruleta bloqueada) -->
+      @if (s.puedeGirar() || s.ocupado()) {
+        <button type="button" class="pres__girar" [disabled]="s.ocupado() || !s.numeros().length" (click)="girar()">
+          @if (s.ocupado()) { <span class="pres__spinner" aria-hidden="true"></span> }
+          ¡GIRAR! <kbd>Espacio</kbd>
+        </button>
+      }
     </main>
 
-    <!-- Ganadores (franja delgada) -->
+    <!-- Ganadores (franja) -->
     <footer class="pres__franja" aria-label="Ganadores">
       @if (ultimosGanadores().length) {
         <span class="pres__franja-etq">{{ entregados() }} de {{ s.totalUnidades() }} entregados</span>
@@ -62,11 +72,8 @@
 
   <!-- Controles discretos (se ocultan con el cursor) -->
   <div class="pres__controles pres__oculto">
-    @if ((s.puedeGirar() || s.ocupado()) && !s.cargando()) {
-      <button type="button" class="pres__btn pres__btn--girar" [class.pres__btn--ocupado]="s.ocupado()" [disabled]="s.ocupado() || !s.numeros().length" (click)="girar()">
-        @if (s.ocupado()) { <span class="pres__spinner" aria-hidden="true"></span> }
-        Girar <kbd>Espacio</kbd>
-      </button>
+    @if (s.sorteo()) {
+      <span class="pres__chip" [class.pres__chip--on]="s.giroHabilitado()">{{ s.giroHabilitado() ? 'Ruleta habilitada' : 'Ruleta bloqueada' }}</span>
     }
     <button type="button" class="pres__btn" [attr.aria-pressed]="!sonido.silenciado()" (click)="sonido.alternarSilencio()" title="Sonido (M)">
       {{ sonido.silenciado() ? 'Sonido: no' : 'Sonido: sí' }}
@@ -81,13 +88,12 @@
     }
     <button type="button" class="pres__btn" (click)="ayudaAbierta.set(true)" title="Atajos (?)">?</button>
   </div>
-
 </div>
 
-<!-- Revelación -->
+<!-- Revelación: en presentación la tarjeta dura más (Espacio / Enter / clic la cierran) -->
 <app-confeti />
 @if (s.ganadorRevelado(); as g) {
-  <app-tarjeta-ganador [ganador]="g" (entrada)="alEntrarTarjeta()" (cerrar)="s.descartarGanador()" />
+  <app-tarjeta-ganador [ganador]="g" [autoCerrarMs]="25000" (entrada)="alEntrarTarjeta()" (cerrar)="s.descartarGanador()" />
 }
 
 <app-login-modal [abierto]="loginAbierto()" [oscuro]="true" (cerrar)="loginAbierto.set(false)" />
@@ -95,7 +101,7 @@
 <!-- Ayuda de teclado -->
 <app-modal [abierto]="ayudaAbierta()" [oscuro]="true" titulo="Atajos de teclado" (cerrar)="ayudaAbierta.set(false)">
   <dl class="ayuda">
-    <dt><kbd>Espacio</kbd></dt><dd>Girar la ruleta</dd>
+    <dt><kbd>Espacio</kbd></dt><dd>Girar la ruleta (o cerrar la tarjeta del ganador)</dd>
     <dt><kbd>F</kbd></dt><dd>Pantalla completa</dd>
     <dt><kbd>M</kbd></dt><dd>Sonido sí / no</dd>
     <dt><kbd>L</kbd></dt><dd>Entrar como administrador</dd>

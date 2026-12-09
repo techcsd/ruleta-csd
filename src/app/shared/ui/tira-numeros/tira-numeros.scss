@@ -1,6 +1,9 @@
 :host {
   display: block;
   width: 100%;
+  min-width: 0;
+  // el ancho NO depende del contenido (el carril mide miles de px): evita que un grid/flex padre se ensanche
+  contain: inline-size;
 }
 .tira {
   --ficha-w: 140px;
@@ -69,14 +72,15 @@
     display: grid;
     place-items: center;
     color: var(--dk-muted, #9fb2c8);
-    font-size: 1.1rem;
+    font-size: clamp(1.1rem, calc(var(--ficha-w) * 0.14), 2.4rem);
     text-align: center;
   }
 
   // marcador central
   &__marcador {
     position: absolute;
-    inset: -28px auto -28px 50%;
+    inset: 0 auto 0 50%;
+    transform: translateX(-1.5px);
     width: 0;
     pointer-events: none;
     display: flex;

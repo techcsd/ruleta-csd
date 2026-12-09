@@ -5,6 +5,7 @@ import {
   COLA_MIN,
   DESFASE_FICHA_MAX,
   INDICE_GANADOR,
+  anchoFicha,
   centrarX,
   construirCarrete,
   construirReposo,
@@ -62,6 +63,15 @@ describe('construirCarrete', () => {
   it('devuelve null si el ganador no está en el pozo y una sola ficha si el pozo es de uno', () => {
     expect(construirCarrete(pozo(5), 'otro')).toBeNull();
     expect(construirCarrete(pozo(1), 'id-1')).toEqual([{ id: 'id-1', numero: 1 }]);
+  });
+});
+
+describe('anchoFicha', () => {
+  it('escala con la pantalla (≈1/7 de la ventana) entre 84 y 440 px', () => {
+    expect(anchoFicha(300)).toBe(84); // móvil: mínimo legible
+    expect(anchoFicha(1500)).toBe(214);
+    expect(anchoFicha(3240)).toBe(440); // 4K: máximo
+    expect(anchoFicha(10_000)).toBe(440);
   });
 });
 

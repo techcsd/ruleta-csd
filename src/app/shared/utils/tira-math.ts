@@ -97,5 +97,5 @@ export const distanciaAlCentro = (x: number, indice: number, anchoVentana: numbe
   posicionBajoMarcador(x, anchoVentana) - (indice * paso(ancho, gap) + ancho / 2);
 
 // Tamaño de ficha según el ancho de la ventana (≈ 7 fichas visibles; legible en un proyector y en el móvil).
-export const anchoFicha = (anchoVentana: number): number => Math.max(84, Math.min(168, Math.round(anchoVentana / 7)));
+export const anchoFicha = (anchoVentana: number): number => Math.max(84, Math.min(440, Math.round(anchoVentana / 7)));
 export const separacion = (ancho: number): number => Math.round(ancho * 0.1);

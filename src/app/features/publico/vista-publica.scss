@@ -130,7 +130,7 @@
   margin: 0;
   text-align: center;
   color: var(--text-muted);
-  font-size: 1.0625rem;
+  font-size: clamp(1.0625rem, 1.6vw, 1.75rem);
   strong {
     color: var(--text);
   }
@@ -159,7 +159,7 @@
 
 // La tira va sobre un escenario oscuro: nada compite con ella
 .tira-caja {
-  width: min(1100px, 100%);
+  width: min(1500px, 100%);
   padding: var(--sp-2) var(--sp-4);
   border-radius: var(--r-xl);
   background: radial-gradient(700px 240px at 50% 50%, var(--dk-surface-2), var(--dk-bg));

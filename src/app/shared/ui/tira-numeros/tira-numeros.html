@@ -15,14 +15,15 @@
     } @else {
       <p class="tira__vacia">No quedan números en juego</p>
     }
-
-    <!-- Marcador fijo: línea vertical con un caret arriba y otro abajo (color del sorteo) -->
-    @if (total()) {
-      <div class="tira__marcador" aria-hidden="true">
-        <span class="tira__caret tira__caret--arriba"></span>
-        <span class="tira__linea"></span>
-        <span class="tira__caret tira__caret--abajo"></span>
-      </div>
-    }
   </div>
+
+  <!-- Marcador fijo: línea vertical con un caret arriba y otro abajo (color del sorteo).
+       Va FUERA de la ventana (que recorta) para que los carets se vean. -->
+  @if (total()) {
+    <div class="tira__marcador" aria-hidden="true">
+      <span class="tira__caret tira__caret--arriba"></span>
+      <span class="tira__linea"></span>
+      <span class="tira__caret tira__caret--abajo"></span>
+    </div>
+  }
 </div>

@@ -50,13 +50,38 @@ export class Presentacion implements OnInit {
   protected readonly entregados = computed(() => this.s.ganadores().length);
   protected readonly unidad = etiquetaUnidad;
 
+  // Evita que el portátil apague o atenúe la pantalla en pleno evento (se pide de nuevo al volver a la pestaña).
+  private bloqueoPantalla: { release(): Promise<void> } | null = null;
+  private readonly alVolverVisible = () => {
+    if (!document.hidden) void this.mantenerPantalla();
+  };
+
   constructor() {
-    this.destroyRef.onDestroy(() => clearTimeout(this.temporizadorCursor));
+    this.destroyRef.onDestroy(() => {
+      clearTimeout(this.temporizadorCursor);
+      document.removeEventListener('visibilitychange', this.alVolverVisible);
+      void this.bloqueoPantalla?.release().catch(() => undefined);
+    });
   }
 
   ngOnInit(): void {
     void this.s.iniciar();
     this.actividadRaton();
+    document.addEventListener('visibilitychange', this.alVolverVisible);
+    void this.mantenerPantalla();
+  }
+
+  private async mantenerPantalla(): Promise<void> {
+    try {
+      const wl = (navigator as unknown as { wakeLock?: { request(t: 'screen'): Promise<{ release(): Promise<void> }> } }).wakeLock;
+      if (wl && !this.bloqueoPantalla) {
+        this.bloqueoPantalla = await wl.request('screen');
+        // el sistema lo suelta al ocultar la pestaña: se vuelve a pedir al regresar
+        (this.bloqueoPantalla as unknown as EventTarget).addEventListener?.('release', () => (this.bloqueoPantalla = null));
+      }
+    } catch {
+      // sin soporte o sin permiso: no pasa nada
+    }
   }
 
   // ---- ratón / pantalla completa -------------------------------------------------

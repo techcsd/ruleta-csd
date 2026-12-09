@@ -4,15 +4,19 @@
   display: block;
 }
 
+// Pantalla de proyector: todo se dimensiona con vh/vw para que quepa en cualquier resolución
+// (portátil, HDMI 1080p/4K) sin scroll.
 .pres {
   @include m.dark-surface;
   position: fixed;
   inset: 0;
   overflow: hidden;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  // minmax(0, 1fr): sin esto la columna crece hasta el ancho del carril de la tira (miles de px)
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   background:
-    radial-gradient(900px 600px at 50% 45%, rgba(30, 64, 104, 0.55), transparent 70%),
+    radial-gradient(1100px 700px at 50% 48%, rgba(30, 64, 104, 0.6), transparent 70%),
     var(--dk-bg);
 
   &--sin-cursor,
@@ -35,13 +39,17 @@
     align-items: center;
     justify-content: center;
     gap: var(--sp-3);
+    padding: var(--sp-6);
     text-align: center;
     color: var(--dk-muted);
-    font-size: 1.25rem;
+    font-size: clamp(1.1rem, 2.4vh, 1.6rem);
     h1 {
       color: var(--dk-text);
-      font-size: clamp(1.5rem, 4vw, 2.5rem);
+      font-size: clamp(1.75rem, 6vh, 3.5rem);
     }
+  }
+  &__estado--carga &__tira {
+    width: min(100%, 1200px);
   }
   &__nota {
     font-size: 0.9375rem;
@@ -49,57 +57,49 @@
 
   &__cab {
     display: flex;
-    align-items: center;
     justify-content: center;
-    gap: var(--sp-6);
-    padding: clamp(12px, 2.4vh, 28px) var(--sp-6) 0;
+    min-width: 0;
+    padding: clamp(14px, 3.4vh, 44px) var(--sp-6) 0;
   }
   &__titulo {
     display: flex;
     flex-direction: column;
     align-items: center;
-    text-align: center;
+    gap: clamp(2px, 0.6vh, 8px);
     min-width: 0;
+    text-align: center;
     h1 {
-      font-size: clamp(1.75rem, 5.2vh, 3.5rem);
-      letter-spacing: -0.02em;
+      margin: 0;
+      font-size: clamp(2rem, 7vh, 5rem);
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+      strong {
+        color: color-mix(in srgb, var(--acento, #f57c00) 70%, #fff);
+      }
     }
   }
   &__sorteo {
-    font-size: 0.8125rem;
-    letter-spacing: 0.16em;
+    font-size: clamp(0.8rem, 1.7vh, 1.1rem);
+    letter-spacing: 0.2em;
     text-transform: uppercase;
     color: var(--dk-muted);
-    font-weight: 600;
+    font-weight: 700;
   }
   &__premio {
-    font-size: clamp(1rem, 2.8vh, 1.75rem);
-    // acento de la categoría aclarado para el fondo oscuro
+    margin: 0;
+    font-size: clamp(1.1rem, 3.4vh, 2.2rem);
+    // acento aclarado para el fondo oscuro
     color: color-mix(in srgb, var(--acento, #f57c00) 70%, #fff);
-    font-weight: 600;
+    font-weight: 700;
     animation: pres-premio-entra var(--dur-base) var(--ease-out) both;
     small {
-      font-size: 0.6em;
+      font-size: 0.65em;
       color: var(--dk-muted);
     }
   }
   &__respaldo {
     color: color-mix(in srgb, var(--acento) 70%, #fff);
-  }
-  &__tira {
-    width: min(100%, 1500px);
-    margin: 0 auto;
-  }
-  &__estado--carga &__rueda {
-    width: min(100%, 60vh, 80vw);
-  }
-  &__spinner {
-    width: 1em;
-    height: 1em;
-    border-radius: 50%;
-    border: 2px solid currentColor;
-    border-right-color: transparent;
-    animation: pres-gira var(--dur-spin) linear infinite;
   }
 
   &__centro {
@@ -107,45 +107,90 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: clamp(14px, 3.4vh, 40px);
+    min-width: 0;
     min-height: 0;
-    padding: var(--sp-4);
+    padding: var(--sp-3) var(--sp-6);
   }
-  &__rueda {
-    width: min(100%, 68vh, 86vw);
-    height: auto;
-    aspect-ratio: 1;
-    @include m.bp(md) {
-      width: min(94vw, 62vh);
-    }
+  // el ancho también se limita por la altura: la ficha es ~1/7 del ancho y no debe comerse la pantalla
+  &__tira {
+    width: min(100%, 150vh);
+    min-width: 0;
   }
   &__error {
-    margin-top: var(--sp-3);
+    margin: 0;
     color: #ff8a8a;
-    font-weight: 600;
+    font-weight: 700;
+    font-size: clamp(1rem, 2.4vh, 1.5rem);
+  }
+
+  // El botón grande, siempre visible mientras la ruleta está habilitada (el público lo ve; no depende del cursor)
+  &__girar {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-3);
+    min-height: clamp(56px, 9vh, 96px);
+    padding: 0 clamp(32px, 5vw, 72px);
+    border-radius: var(--r-pill);
+    background: var(--acento, var(--orange-500));
+    color: #fff;
+    font-size: clamp(1.4rem, 4vh, 2.6rem);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    box-shadow: 0 10px 40px color-mix(in srgb, var(--acento, #f57c00) 55%, transparent);
+    animation: pres-latido 2.4s ease-in-out infinite;
+    transition: transform var(--dur-fast) var(--ease), filter var(--dur-fast) var(--ease);
+    &:hover:not(:disabled) {
+      filter: brightness(1.1);
+      transform: translateY(-2px);
+    }
+    &:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+    &:disabled {
+      animation: none;
+      opacity: 0.75;
+    }
+    kbd {
+      font-size: 0.4em;
+      opacity: 0.85;
+    }
+  }
+  &__spinner {
+    width: 0.9em;
+    height: 0.9em;
+    border-radius: 50%;
+    border: 3px solid currentColor;
+    border-right-color: transparent;
+    animation: pres-gira var(--dur-spin) linear infinite;
   }
 
   &__franja {
     display: flex;
     align-items: center;
     gap: var(--sp-4);
-    min-height: 44px;
-    padding: var(--sp-2) var(--sp-6) var(--sp-3);
+    min-width: 0;
+    min-height: clamp(44px, 8vh, 84px);
+    padding: var(--sp-2) var(--sp-6) clamp(12px, 2.6vh, 32px);
     overflow: hidden;
     ol {
       display: flex;
       gap: var(--sp-2);
       flex-wrap: nowrap;
+      min-width: 0;
       overflow: hidden;
+      -webkit-mask-image: linear-gradient(to right, #000 88%, transparent);
+      mask-image: linear-gradient(to right, #000 88%, transparent);
     }
     li {
-      @include m.glass(0.06);
+      @include m.glass(0.07);
       flex: none;
-      padding: 4px var(--sp-3);
+      padding: clamp(4px, 0.8vh, 10px) clamp(12px, 1.4vw, 22px);
       border-radius: var(--r-pill);
-      font-size: 0.875rem;
+      font-size: clamp(0.95rem, 2.2vh, 1.4rem);
       white-space: nowrap;
       strong {
-        font-weight: 600;
+        font-weight: 700;
       }
       span {
         color: var(--dk-muted);
@@ -155,11 +200,11 @@
   }
   &__franja-etq {
     flex: none;
-    font-size: 0.75rem;
+    font-size: clamp(0.8rem, 1.7vh, 1.05rem);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--dk-muted);
-    font-weight: 600;
+    font-weight: 700;
   }
 
   &__controles {
@@ -169,9 +214,35 @@
     z-index: 20;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
     gap: var(--sp-2);
-    max-width: 70vw;
+    max-width: 60vw;
+  }
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-height: 36px;
+    padding: 0 var(--sp-3);
+    border-radius: var(--r-pill);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--dk-muted);
+    &::before {
+      content: '';
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #d64545;
+    }
+    &--on {
+      color: #b8f0cd;
+      &::before {
+        background: #38c172;
+      }
+    }
   }
   &__btn {
     @include m.glass(0.07);
@@ -190,13 +261,6 @@
     }
     &:disabled {
       opacity: 0.5;
-    }
-    &--girar {
-      background: var(--orange-500);
-      border-color: var(--orange-500);
-      &:hover:not(:disabled) {
-        background: var(--orange-700);
-      }
     }
   }
 }
@@ -237,5 +301,19 @@ kbd {
 @keyframes pres-gira {
   to {
     transform: rotate(360deg);
+  }
+}
+@keyframes pres-latido {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.035);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pres__girar {
+    animation: none;
   }
 }
