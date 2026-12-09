@@ -315,7 +315,6 @@
   }
   // barra de progreso mientras se mantiene pulsado
   &__relleno {
-    display: none;
     position: absolute;
     inset: 0 auto 0 0;
     width: 0;
@@ -324,7 +323,7 @@
   }
   &__btn--sosteniendo &__relleno {
     width: 100%;
-    transition: width 0.7s linear;
+    transition: width 0.6s linear;
   }
   &__texto {
     position: relative;
@@ -335,6 +334,10 @@
     border-radius: var(--r-md);
     background: #fde3e3;
     color: #9c1f1f;
+    font-weight: 600;
+  }
+  &__proteccion {
+    justify-content: center;
     font-weight: 600;
   }
   &__nota {

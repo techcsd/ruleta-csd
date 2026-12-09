@@ -49,6 +49,7 @@ export class AdminControl implements OnInit {
     this.destroyRef.onDestroy(() => {
       clearInterval(this.temporizador);
       this.canalOrdenes?.cerrar();
+      clearTimeout(this.temporizadorPulsacion);
       clearTimeout(this.temporizadorPeticion);
       if (this.canal) void this.sb.removeChannel(this.canal);
     });
@@ -103,6 +104,46 @@ export class AdminControl implements OnInit {
   private canalOrdenes?: CanalOrdenes;
   private canalSorteo: string | null = null;
   protected readonly puedePedir = computed(() => !!this.activo() && (this.enJuego() ?? 0) > 0 && !this.pidiendo());
+
+  // Protección opcional contra toques accidentales (bolsillo, sala con ruido): mantener pulsado ~0,6 s. Se recuerda en el móvil.
+  protected readonly protegido = signal(this.leerProteccion());
+  protected readonly sosteniendo = signal(false);
+  private temporizadorPulsacion?: ReturnType<typeof setTimeout>;
+
+  private leerProteccion(): boolean {
+    try {
+      return localStorage.getItem('ruleta-girar-protegido') === '1';
+    } catch {
+      return false;
+    }
+  }
+  protected alternarProteccion(): void {
+    const v = !this.protegido();
+    this.protegido.set(v);
+    try {
+      localStorage.setItem('ruleta-girar-protegido', v ? '1' : '0');
+    } catch {
+      // sin almacenamiento: queda en memoria
+    }
+  }
+  protected empezarPulsacion(ev: Event): void {
+    if (!this.protegido() || !this.puedePedir()) return;
+    ev.preventDefault();
+    this.sosteniendo.set(true);
+    this.temporizadorPulsacion = setTimeout(() => {
+      this.sosteniendo.set(false);
+      void this.pedirGiro();
+    }, 600);
+  }
+  protected cancelarPulsacion(): void {
+    clearTimeout(this.temporizadorPulsacion);
+    this.sosteniendo.set(false);
+  }
+  // Sin protección: un toque (click). Con protección: solo teclado (detail 0); el toque lo gestiona la pulsación larga.
+  protected alHacerClic(ev: MouseEvent): void {
+    if (!this.puedePedir()) return;
+    if (!this.protegido() || ev.detail === 0) void this.pedirGiro();
+  }
 
   // La orden sale por un WebSocket ya conectado (Broadcast directo a la presentación) EN PARALELO con la petición
   // autenticada a la base de datos: la presentación empieza a girar en cuanto llega, sin esperar a la base de datos.

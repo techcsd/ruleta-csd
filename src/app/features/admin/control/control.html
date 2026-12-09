@@ -37,16 +37,28 @@
         type="button"
         class="girar-remoto__btn"
         [class.girar-remoto__btn--respaldo]="modoRespaldo()"
+        [class.girar-remoto__btn--sosteniendo]="sosteniendo()"
         [disabled]="!puedePedir()"
-        (click)="pedirGiro()"
+        (pointerdown)="empezarPulsacion($event)"
+        (pointerup)="cancelarPulsacion()"
+        (pointerleave)="cancelarPulsacion()"
+        (pointercancel)="cancelarPulsacion()"
+        (contextmenu)="$event.preventDefault()"
+        (click)="alHacerClic($event)"
       >
+        <span class="girar-remoto__relleno" aria-hidden="true"></span>
         <span class="girar-remoto__texto">
           @if (pidiendo()) { Girando en la presentación… }
           @else if (!(enJuego() ?? 0)) { No quedan números en juego }
+          @else if (protegido()) { {{ modoRespaldo() ? 'Mantén pulsado: GIRAR (respaldo)' : 'Mantén pulsado para GIRAR' }} }
           @else { {{ modoRespaldo() ? 'GIRAR (rifa de respaldo)' : 'GIRAR' }} }
         </span>
       </button>
       @if (avisoGiro()) { <p class="girar-remoto__aviso" role="alert">{{ avisoGiro() }}</p> }
+      <label class="switch girar-remoto__proteccion">
+        <input type="checkbox" [checked]="protegido()" (change)="alternarProteccion()" />
+        <span class="switch__pista"></span> Proteger: mantener pulsado para girar
+      </label>
       <small class="girar-remoto__nota">También habilita la ruleta. Debe haber una presentación abierta en el portátil.</small>
     </div>
 

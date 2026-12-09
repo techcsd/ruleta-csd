@@ -189,8 +189,22 @@ export class TiraNumeros {
     let ultimo = indiceBajoMarcador(inicio, m.ventana, m.ancho, m.gap, m.total);
     let ultimoTick = 0;
     return new Promise<void>((resolver) => {
-      this.resolverGiro = resolver;
+      let terminado = false;
+      const terminar = () => {
+        if (terminado) return;
+        terminado = true;
+        clearTimeout(seguro);
+        cancelAnimationFrame(this.raf);
+        this.resolverGiro = undefined;
+        this.pintar(final);
+        resolver();
+      };
+      this.resolverGiro = terminar;
+      // Red de seguridad: en una ventana oculta/tapada el navegador detiene requestAnimationFrame y la animación no
+      // terminaría nunca (la tarjeta del ganador no saldría). El temporizador sí se dispara: el giro acaba a su hora.
+      const seguro = setTimeout(terminar, CONTRA_MS + duracionMs + 300);
       const paso = (ahora: number) => {
+        if (terminado) return;
         if (ahora < t0) {
           const k = 1 - Math.pow(1 - (ahora - (t0 - CONTRA_MS)) / CONTRA_MS, 3); // ease-out cúbica
           this.pintar(inicio + CONTRA_PX * Math.min(1, Math.max(0, k)));
@@ -209,10 +223,7 @@ export class TiraNumeros {
           }
         }
         if (t < 1) this.raf = requestAnimationFrame(paso);
-        else {
-          this.resolverGiro = undefined;
-          resolver();
-        }
+        else terminar();
       };
       this.raf = requestAnimationFrame(paso);
     });

@@ -43,6 +43,8 @@ export class Presentacion implements OnInit {
   protected readonly ayudaAbierta = signal(false);
   protected readonly pantallaCompleta = signal(false);
   protected readonly cursorOculto = signal(false);
+  // "Continuar sin sonido": oculta el aviso de arranque sin silenciar nada de forma permanente
+  protected readonly omitirAvisoSonido = signal(false);
 
   private temporizadorCursor?: ReturnType<typeof setTimeout>;
 

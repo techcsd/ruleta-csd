@@ -70,6 +70,15 @@
     </footer>
   }
 
+  <!-- Arranque: el navegador solo permite sonar tras un gesto del usuario. Un toque o una tecla lo activa (también sirve F). -->
+  @if (!s.cargando() && s.sorteo() && !sonido.listo() && !sonido.silenciado() && !omitirAvisoSonido()) {
+    <div class="pres__arranque" role="dialog" aria-label="Activar sonido" (click)="sonido.desbloquear()">
+      <p class="pres__arranque-titulo">Pulsa cualquier tecla o toca la pantalla</p>
+      <p class="pres__arranque-texto">para activar el sonido del giro (el navegador lo exige una vez). Después puedes girar desde el móvil.</p>
+      <button type="button" class="pres__btn" (click)="omitirAvisoSonido.set(true); $event.stopPropagation()">Continuar sin sonido</button>
+    </div>
+  }
+
   <!-- Controles discretos (se ocultan con el cursor) -->
   <div class="pres__controles pres__oculto">
     @if (s.sorteo()) {

@@ -4,12 +4,12 @@ Envoltorio nativo mínimo (una `WebView` a pantalla completa) de https://ruleta.
 administración en el móvil** (Control en vivo, Números, Respaldo…) mientras la presentación se proyecta desde el portátil.
 No contiene lógica: todo vive en la web. Se actualiza solo (cada vez que se despliega la web).
 
-- Paquete: `com.constructorasd.ruleta` · versión 1.0.0 (code 3) · minSdk 24
+- Paquete: `com.constructorasd.ruleta` · versión 1.1.0 (code 4) · minSdk 24
 - `ruleta-csd.apk` (ignorado por git) ya está firmado. Instalar: `adb install -r android/ruleta-csd.apk`
   (en Xiaomi: *Opciones de desarrollador → Instalar vía USB* y aceptar el aviso en el teléfono).
 - Qué hace: mantiene la pantalla encendida, conserva la sesión (almacenamiento propio de la app: hay que iniciar sesión una vez), botón Atrás,
   selector de fotos/archivos para el importador de listas, enlaces externos al navegador.
-- Limitación conocida: las descargas Excel/PDF/Word (URL `blob:`) no funcionan dentro de la WebView; descárgalas desde el portátil.
+- Las descargas Excel/PDF/Word del inventario se guardan en la carpeta Descargas del teléfono (puente nativo `RuletaAndroid`) y se abren al terminar.
 
 ## Cómo se construyó (para repetirlo)
 Se descartó el modo TWA (Bubblewrap): sin Chrome en el teléfono abría Brave en vez de una app. Pasos:
