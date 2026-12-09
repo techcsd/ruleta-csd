@@ -7,7 +7,7 @@
     @if (categorias.categorias().length) {
       <div class="pagina__acciones">
         <app-boton variante="acento" (pulsado)="abrirImport()">Importar lista de participantes</app-boton>
-        <app-boton variante="secundario" (pulsado)="rangosDet.open = true; rangosDet.scrollIntoView({ behavior: 'smooth', block: 'start' })">Asignar números a una categoría</app-boton>
+        <app-boton variante="secundario" (pulsado)="irARangos()">Asignar números a una categoría</app-boton>
       </div>
     }
   </header>
@@ -159,7 +159,7 @@
     </form>
 
     </details>
-    <details #rangosDet class="plegable" [open]="!movil">
+    <details id="rangos-det" class="plegable" [open]="!movil">
       <summary>Asignar categorías por rangos y renumerar</summary>
     <!-- Asignación por rangos -->
     <div class="tarjeta rangos">

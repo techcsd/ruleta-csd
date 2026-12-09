@@ -377,4 +377,12 @@ export class AdminNumeros {
   protected claseEstado(e: EstadoNumero): string {
     return e === 'en-juego' ? 'badge--ok' : e === 'ya-gano' ? 'badge--info' : e === 'ausente' ? '' : 'badge--warn';
   }
+
+  // abre y muestra la sección de asignación por rangos
+  protected irARangos(): void {
+    const d = document.getElementById('rangos-det') as HTMLDetailsElement | null;
+    if (!d) return;
+    d.open = true;
+    d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 }
