@@ -1,12 +1,11 @@
 # HANDOFF — Ruleta CSD
 
-**Estado (2026-12-09): ronda 3 DESPLEGADA en producción** (commit `dfd805b`; SQL 08–13 aplicadas a `csd-core`; deploy Vercel
-`dpl_FoPPZY7AkeDe77vPCRhsvjfumVhy`). https://ruleta.constructorasd.com — nadie la usa aún: sigue en desarrollo, se puede probar y reiniciar sin riesgo.
+**Estado (2026-12-09): ronda 3 DESPLEGADA en producción** (commit `0fad0e4`; SQL 08–13 aplicadas a `csd-core`; último deploy Vercel en `ruleta-csd.vercel.app`). https://ruleta.constructorasd.com — nadie la usa aún: sigue en desarrollo, se puede probar y reiniciar sin riesgo.
 Producción se despliega a mano (`npx vercel@latest deploy --prod --yes`); el push a GitHub NO dispara deploy (`vercel git connect` lo activaría).
 
 ## Pendiente de Xaviel
 1. `supabase secrets set ANTHROPIC_API_KEY=…` (RC21: sin él la lectura de fotos devuelve `SERVICIO_NO_CONFIGURADO`).
-2. Prueba a mano en producción (ver "NO verificado"). Los 4 resultados de prueba siguen en el sorteo activo: *Sorteos → Reiniciar resultados*.
+2. Prueba a mano lo de "NO verificado". El sorteo activo ("Fiesta de Test X") quedó sin resultados vigentes y con la ruleta bloqueada.
 3. Opcional: conectar git → Vercel para que cada push despliegue solo.
 
 ## Ronda 3
@@ -28,14 +27,21 @@ inventario con cobertura y exportaciones (Excel/PDF/Word) · pantalla **Números
   `resultados_publicos(sorteo, 100)` responde; los 24 participantes quedaron numerados 1–24 y los premios enlazados al catálogo (4 artículos).
 - Bundle: `main` 572.4 → 573.7 kB; `vista-publica` 18.2 → 14.5 kB; `presentacion` 21.5 → 14.7 kB. exceljs/jspdf/docx solo en chunks lazy.
 
+## Probado en producción (2026-12-09, con datos de prueba ya revertidos)
+- BD real (transacción con rollback): 3 giros como `anon` (premio siempre de la categoría del ganador), `marcar_ausente` (unidad vuelve al stock),
+  `girar_numero` se niega en modo respaldo, `rifa_respaldo` (`es_respaldo`), `reiniciar_sorteo` (motivos `ausente`/`reinicio`).
+- Navegador real: pública (tira, "Quedan 24 de 24", giro real con tarjeta Nº·nombre·premio sin categoría y confeti, el número sale de la tira al cerrar,
+  sin botón tras el giro), presentación, admin Números (contadores, estados, rango invertido), Inventario (cifras, cobertura, totales),
+  Respaldo, Control en vivo ("No estaba presente" por la UI con su confirmación y toast), Resultados, y descargas **Excel / PDF / Word** reales.
+- Bugs hallados y corregidos en producción: Números/Inventario marcaban todo como "Categoría sin premios" (carrera con la carga de categorías) y el
+  Excel fallaba (`Workbook is not a constructor`: interop CommonJS de exceljs en el bundle; los tests unitarios no lo ven → mirar siempre `default ?? mod`).
+
 ## NO verificado (hacer en persona)
-1. Todo contra **Supabase real**: aplicar 08–13, Realtime (Broadcast `numeros-cambiaron`, `postgres_changes` de `participantes` solo para
-   admin), RLS en vivo, `anon` sin acceso a `participantes`.
-2. La **animación de la tira** en un navegador real y proyector (solo hay pruebas de la matemática y del contrato; la animación completa
-   no se ejecutó en un navegador en esta ronda), sonido de tics, modo `prefers-reduced-motion`.
-3. Las pantallas admin nuevas (Números con 100+ filas, Inventario, Respaldo, Control en vivo en el móvil) no se han recorrido en navegador.
-4. Descargas reales de Excel/PDF/Word (solo se prueban los blobs) y apertura en Office/Adobe.
-5. Lectura de fotos / PDF escaneados (necesita la clave y la función desplegada), login real, importar `.docx`/`.pdf` reales.
+1. Animación de la tira en un proyector real, volumen/sonido de los tics, `prefers-reduced-motion`.
+2. Números con 100+ filas y el móvil real (Control en vivo con datos móviles), importar archivos reales de la empresa, lectura de fotos
+   (necesita `ANTHROPIC_API_KEY`).
+3. Rifa de respaldo desde la UI (Respaldo → Rifar este premio → pública en modo respaldo): probada solo en SQL.
+4. Realtime/Broadcast con dos dispositivos a la vez (el sondeo de 5 s lo cubre).
 
 ## Faltaba (no estaba disponible)
 `CONTEXTO-3-RULETA-CSD.md` y el `COBERTURA-NOTAS.md` de esta ronda no estaban en el repo ni en `X Dev` (los únicos `COBERTURA-NOTAS.md`
