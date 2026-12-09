@@ -155,6 +155,8 @@ export class ImportarPremios {
     if (!sid || r.premios === 0 || r.invalidas > 0 || this.ocupado()) return;
     this.guardando.set('Creando categorías y premios…');
     try {
+      // el catálogo debe estar cargado para enlazar los premios con sus artículos
+      await this.artSvc.cargar().catch(() => undefined);
       const mapa = new Map(this.catSvc.categorias().map((c) => [c.nombre.trim().toLowerCase(), c.id]));
       let totalCats = this.catSvc.categorias().length;
       let creadas = 0;
@@ -179,7 +181,9 @@ export class ImportarPremios {
           try {
             articulo = await this.artSvc.crear(f.premio, valor);
           } catch {
-            articulo = null;
+            // p. ej. ya existe con ese nombre: se recarga el catálogo y se enlaza el existente
+            await this.artSvc.cargar().catch(() => undefined);
+            articulo = this.artSvc.buscar(f.premio);
           }
         }
         await this.premSvc.crear({ categoria_id: cid, descripcion: f.premio.trim(), valor, cantidad: Number(f.cantidad), orden, articulo_id: articulo?.id ?? null });
