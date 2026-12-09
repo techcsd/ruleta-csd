@@ -236,7 +236,7 @@ export class RuletaSesion {
       // el aviso llega al terminar el giro en otra pantalla; el servidor oculta giros de <8 s
       alGiro: () => setTimeout(() => void this.recargarNumeros(true), 3000),
       // un admin marcó presentes/ausentes, movió o importó números
-      alCambioNumeros: () => void this.recargarNumeros(),
+      alCambioNumeros: () => void this.recargarNumeros(true),
     });
   }
 
@@ -272,8 +272,8 @@ export class RuletaSesion {
       this.ganadoresCargados = true;
       this.ganadoresServidor.set(lista);
       // los locales ya confirmados salen solos de `ganadores`; los que el servidor no confirma
-      // (p. ej. un reinicio los anuló) se descartan pasado el retraso de 8 s
-      this.ganadoresLocales.update((l) => l.filter((x) => Date.now() - Date.parse(x.girado_en) < 20_000));
+      // (p. ej. un reinicio o un "no estaba presente" los anuló) se descartan pasado el retraso de 8 s + margen
+      this.ganadoresLocales.update((l) => l.filter((x) => Date.now() - Date.parse(x.girado_en) < 12_000));
     } catch {
       // silencioso: se reintenta en el siguiente sondeo
     }
