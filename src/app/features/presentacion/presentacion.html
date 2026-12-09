@@ -63,7 +63,7 @@
         <span class="pres__franja-etq">{{ entregados() }} de {{ s.totalUnidades() }} entregados</span>
         <ol>
           @for (g of ultimosGanadores(); track s.clave(g)) {
-            <li><strong>#{{ g.numero_participante }} · {{ g.nombre_participante }}</strong> <span>{{ g.premio_descripcion }} {{ unidad(g.premio_cantidad_indice, g.premio_cantidad) }}</span></li>
+            <li><strong>#{{ g.numero_participante }} · {{ g.nombre_participante }}</strong> <span>{{ g.premio_descripcion }} {{ unidad(g.premio_cantidad_indice, g.premio_cantidad) }}</span>@if (g.es_respaldo) { <em class="pres__tag">Respaldo</em> }</li>
           }
         </ol>
       }

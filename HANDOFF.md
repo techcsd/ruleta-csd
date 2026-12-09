@@ -47,11 +47,15 @@ inventario con cobertura y exportaciones (Excel/PDF/Word) · pantalla **Números
 - Para el evento: conecta el HDMI, abre `/presentacion`, `F` = pantalla completa, `Espacio` = girar / cerrar tarjeta, `M` = sonido. Prueba el audio por HDMI
   antes (Chrome usa el dispositivo de salida predeterminado de Windows).
 
+## Rifa de respaldo — probada de punta a punta por la UI (producción, datos revertidos)
+Respaldo → *Rifar este premio* (confirmación) → banner morado en Control en vivo → presentación en modo respaldo (acento morado, "Se sortea: …",
+"quedan N de M") → giros con Espacio → resultados `es_respaldo` con `ya_gano` intacto, ganadores de respaldo excluidos del pozo de respaldo
+(24 → 23 → 21 presentes), el modo se desarma solo con la última unidad, y *Salir del modo respaldo* manual vuelve a la pantalla normal.
+
 ## NO verificado (hacer en persona)
 1. Animación de la tira en un proyector real, volumen/sonido de los tics, `prefers-reduced-motion`.
 2. Números con 100+ filas y el móvil real (Control en vivo con datos móviles), importar archivos reales de la empresa, lectura de fotos
    (necesita `ANTHROPIC_API_KEY`).
-3. Rifa de respaldo desde la UI (Respaldo → Rifar este premio → pública en modo respaldo): probada solo en SQL.
 4. Realtime/Broadcast con dos dispositivos a la vez (el sondeo de 5 s lo cubre).
 
 ## Faltaba (no estaba disponible)
