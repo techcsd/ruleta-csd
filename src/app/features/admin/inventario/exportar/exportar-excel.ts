@@ -13,7 +13,9 @@ export async function exportarExcel(
   sorteo: Pick<Sorteo, 'nombre'>,
   generadoEn: Date = new Date(),
 ): Promise<Blob> {
-  const ExcelJS = await import('exceljs');
+  // exceljs es CommonJS: en el bundle de producción el constructor viene en `default` (igual que lectores.ts)
+  const mod = await import('exceljs');
+  const ExcelJS = (mod as unknown as { default?: typeof mod }).default ?? mod;
   const { grupos, totales } = construirFilas(filas);
 
   const wb = new ExcelJS.Workbook();
