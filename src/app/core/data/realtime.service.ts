@@ -25,8 +25,9 @@ export interface AvisosSorteo {
 // 2. Broadcast `numeros-cambiaron`: desde la ronda 3 anon ya no puede leer `participantes`, y Realtime
 //    aplica RLS, así que postgres_changes sobre participantes nunca llega a la pantalla pública. El panel
 //    de admin avisa por Broadcast tras cambiar presentes/números.
-// 3. postgres_changes sobre sorteos / categorias / premios (migración 06) y participantes (solo llega
-//    a sesiones de admin, p. ej. la presentación con sesión iniciada).
+// 3. postgres_changes sobre sorteos / categorias / premios (migración 06). OJO: NO añadir aquí tablas que no estén
+//    en la publicación supabase_realtime (p. ej. participantes): Realtime rechaza el canal ENTERO y se pierden todos
+//    los avisos (solo quedaría el sondeo de 5 s).
 //
 // Si Realtime falla o se corta la red, el sondeo de 5 s de RuletaSesion recupera el estado solo.
 @Injectable({ providedIn: 'root' })
@@ -72,7 +73,7 @@ export class RealtimeService {
   }
 
   // No depende de que exista un sorteo activo: el canal se abre una vez al iniciar la pantalla.
-  suscribirCambios(alCambiar: () => void, alNumeros?: () => void): SuscripcionCambios {
+  suscribirCambios(alCambiar: () => void): SuscripcionCambios {
     let canal: RealtimeChannel | undefined;
     try {
       canal = this.sb
@@ -81,7 +82,6 @@ export class RealtimeService {
         .on('postgres_changes', { event: 'UPDATE', schema: 'ruleta', table: 'sorteos' }, () => alCambiar())
         .on('postgres_changes', { event: '*', schema: 'ruleta', table: 'categorias' }, () => alCambiar())
         .on('postgres_changes', { event: '*', schema: 'ruleta', table: 'premios' }, () => alCambiar())
-        .on('postgres_changes', { event: '*', schema: 'ruleta', table: 'participantes' }, () => (alNumeros ?? alCambiar)())
         .subscribe();
     } catch {
       canal = undefined;

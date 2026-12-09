@@ -111,12 +111,9 @@ export class RuletaSesion {
     this.iniciada = true;
     await this.auth.inicializar();
     // Dos mecanismos independientes (si falla uno, el otro cubre):
-    //  1) Realtime sobre sorteos / categorias / premios / participantes;
+    //  1) Realtime sobre sorteos / categorias / premios (los cambios de presentes/números llegan por Broadcast);
     //  2) sondeo cada 5 s que corre SIEMPRE, incluso sin sorteo activo, en pausa durante un giro o con la pestaña oculta.
-    this.suscripcionCambios = this.realtime.suscribirCambios(
-      () => this.programarRefresco(),
-      () => void this.recargarNumeros(),
-    );
+    this.suscripcionCambios = this.realtime.suscribirCambios(() => this.programarRefresco());
     this.temporizador = setInterval(() => void this.refrescar(), INTERVALO_SONDEO_MS);
     document.addEventListener('visibilitychange', this.alVolverVisible);
     window.addEventListener('online', this.alVolverLaRed);
