@@ -52,6 +52,12 @@ Respaldo → *Rifar este premio* (confirmación) → banner morado en Control en
 "quedan N de M") → giros con Espacio → resultados `es_respaldo` con `ya_gano` intacto, ganadores de respaldo excluidos del pozo de respaldo
 (24 → 23 → 21 presentes), el modo se desarma solo con la última unidad, y *Salir del modo respaldo* manual vuelve a la pantalla normal.
 
+## Girar desde el móvil — HECHO (SQL 14–15)
+Botón **GIRAR** en Control en vivo (app Android o web): un toque habilita y ordena el giro; la presentación lo ejecuta al instante (Broadcast directo +
+`solicitar_giro` autenticado en paralelo + `girar_remoto` en un solo viaje; 0 filas si no hay petición de admin ⇒ un Broadcast falso no gira). Probado con toques
+reales en el Xiaomi (app instalada) y la presentación en el portátil: ~0,1 s del toque a "girando", 3 giros seguidos con tarjeta abierta, modo respaldo incluido.
+Dentro de la app Android el service worker está desactivado (servía una versión vieja de la web).
+
 ## Móvil, APK y iPhone (2026-12-09)
 - **Probado con un Xiaomi real** (Brave + la app) y el portátil a la vez: habilitar/bloquear desde el móvil → la presentación reacciona en ~1 s; "No estaba presente"
   y marcar presentes/ausentes desde el móvil → la presentación actualiza "Quedan N" en ~1 s sin recargar. Control en vivo y Números (ahora con tarjetas

@@ -142,7 +142,7 @@ Consulta el precio vigente del modelo configurado antes del evento; el coste est
 
 ---
 
-## 8. Migraciones de la ronda 3 (08–13)
+## 8. Migraciones de la ronda 3 (08–15)
 
 Se ejecutan **en este orden**, después de `01`–`07`. Todas son aditivas y repetibles (no se borra ninguna columna ni función).
 
@@ -154,6 +154,8 @@ Se ejecutan **en este orden**, después de `01`–`07`. Todas son aditivas y rep
 | 11 | `20261209_11_ausente.sql` | `anulado_motivo`, `marcar_ausente`, `reiniciar_sorteo` actualizado, default `auto_bloquear_tras_giro = false` (solo sorteos nuevos), comentarios DEPRECATED de la preselección |
 | 12 | `20261209_12_respaldo.sql` | `premios_sobrantes`, `numeros_respaldo`, `rifa_respaldo` |
 | 13 | `20261209_13_stock.sql` | `stock_premios`, `resumen_stock` (solo admin) |
+| 14 | `20261209_14_giro_remoto.sql` | `sorteos.giro_solicitud/giro_atendido/giro_solicitado_en`, `solicitar_giro` (admin; también habilita la ruleta), `reclamar_giro` (deprecada) |
+| 15 | `20261209_15_girar_remoto.sql` | `girar_remoto`: la presentación reclama la petición del admin y gira en la misma transacción (0 filas si nadie lo pidió) |
 
 **Despliegue:** primero el SQL (08→13), después el frontend. El frontend nuevo no funciona sin 08–13, y el antiguo (ronda 2) deja de ver
 `participantes` en la pantalla pública en cuanto se ejecuta la 08.

@@ -138,3 +138,12 @@ Probado con el portátil (Chrome) + un Xiaomi (app de Android) funcionando al mi
 Safari → abre `https://ruleta.constructorasd.com/admin/control` → botón Compartir → **Añadir a pantalla de inicio** → Añadir. Se abre a pantalla completa
 con su icono. Inicia sesión una vez dentro de la app (el iPhone guarda la sesión de la app aparte de la de Safari). Debe hacerse desde Safari (Chrome en iOS
 no instala PWAs).
+
+### Girar desde el móvil (sin tocar el portátil)
+En *Control en vivo* hay un botón grande **GIRAR** (naranja; morado en la rifa de respaldo). Un toque:
+1. habilita la ruleta (si estaba bloqueada) y ordena el giro;
+2. la **presentación** (el portátil proyectando `/presentacion`) gira al instante con su animación, sonido y la tarjeta del ganador;
+3. el móvil ve el ganador en cuanto sale y el botón se libera cuando termina la animación.
+Requisitos: la presentación debe estar **abierta en una ventana visible** (extender pantalla) y haberse tocado/pulsado una tecla una vez para que el navegador
+permita el sonido (si no, aparece el aviso "Sonido: toca la pantalla una vez"). Si la presentación no responde en ~10 s, el móvil avisa.
+Si el ganador anterior sigue en pantalla, la nueva orden cierra la tarjeta y gira. Medido con la app real: ~0,1 s del toque a que la presentación empieza a girar.
