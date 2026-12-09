@@ -1,9 +1,15 @@
 <section class="pagina">
   <header class="pagina__cab">
     <div>
-      <h1>Números</h1>
+      <h1>Participantes y números</h1>
       <p>La hoja de asignación: cada persona es un número y su categoría decide de qué premios puede salir. El público solo ve números.</p>
     </div>
+    @if (categorias.categorias().length) {
+      <div class="pagina__acciones">
+        <app-boton variante="acento" (pulsado)="abrirImport()">Importar lista de participantes</app-boton>
+        <app-boton variante="secundario" (pulsado)="rangosDet.open = true; rangosDet.scrollIntoView({ behavior: 'smooth', block: 'start' })">Asignar números a una categoría</app-boton>
+      </div>
+    }
   </header>
 
   @if (!categorias.categorias().length) {
@@ -153,7 +159,7 @@
     </form>
 
     </details>
-    <details class="plegable" [open]="!movil">
+    <details #rangosDet class="plegable" [open]="!movil">
       <summary>Asignar categorías por rangos y renumerar</summary>
     <!-- Asignación por rangos -->
     <div class="tarjeta rangos">

@@ -212,3 +212,10 @@
     .num-input { width: 72px; }
   }
 }
+
+.pagina__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
