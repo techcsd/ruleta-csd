@@ -1,6 +1,6 @@
 # HANDOFF — Ruleta CSD
 
-**Estado (2026-12-09): ronda 3 DESPLEGADA en producción** (commit `0fad0e4`; SQL 08–13 aplicadas a `csd-core`; último deploy Vercel en `ruleta-csd.vercel.app`). https://ruleta.constructorasd.com — nadie la usa aún: sigue en desarrollo, se puede probar y reiniciar sin riesgo.
+**Estado (2026-12-09): ronda 3 DESPLEGADA en producción** (commit `62f2bea`; SQL 08–13 aplicadas a `csd-core`; último deploy Vercel en `ruleta-csd.vercel.app`). https://ruleta.constructorasd.com — nadie la usa aún: sigue en desarrollo, se puede probar y reiniciar sin riesgo.
 Producción se despliega a mano (`npx vercel@latest deploy --prod --yes`); el push a GitHub NO dispara deploy (`vercel git connect` lo activaría).
 
 ## Pendiente de Xaviel
@@ -35,6 +35,17 @@ inventario con cobertura y exportaciones (Excel/PDF/Word) · pantalla **Números
   Respaldo, Control en vivo ("No estaba presente" por la UI con su confirmación y toast), Resultados, y descargas **Excel / PDF / Word** reales.
 - Bugs hallados y corregidos en producción: Números/Inventario marcaban todo como "Categoría sin premios" (carrera con la carga de categorías) y el
   Excel fallaba (`Workbook is not a constructor`: interop CommonJS de exceljs en el bundle; los tests unitarios no lo ven → mirar siempre `default ?? mod`).
+
+## Pantalla de presentación (proyector / HDMI) — revisada y rehecha
+- Bug: la columna del grid medía 3900 px (ancho del carril de la tira) y sacaba cabecera/tira/pie de la pantalla → `grid-template-columns: minmax(0, 1fr)`
+  + `contain: inline-size` en `app-tira-numeros`. Otros: la tira no se recentraba al medirse (el marcador caía al borde de la ficha) y los carets
+  del marcador se recortaban.
+- Ahora: tamaños por `vh` (probado 1024×768 hasta 3840×2160 sin recortes ni scroll), botón **¡GIRAR!** grande siempre visible (antes iba en una
+  barra diminuta que se ocultaba con el cursor), chip "Ruleta habilitada/bloqueada" (en la barra que se oculta), tarjeta de ganador 25 s (Espacio/Enter
+  la cierran), pantalla "¡Sorteo completo!", wake lock (el portátil no apaga la pantalla), tira que crece hasta 440 px por ficha en 4K.
+- Probado en producción con tu Chrome: giro real con Espacio (7.6 s, 0 fotogramas >33 ms) y un sorteo completo de 24 giros hasta el pozo vacío sin errores.
+- Para el evento: conecta el HDMI, abre `/presentacion`, `F` = pantalla completa, `Espacio` = girar / cerrar tarjeta, `M` = sonido. Prueba el audio por HDMI
+  antes (Chrome usa el dispositivo de salida predeterminado de Windows).
 
 ## NO verificado (hacer en persona)
 1. Animación de la tira en un proyector real, volumen/sonido de los tics, `prefers-reduced-motion`.
