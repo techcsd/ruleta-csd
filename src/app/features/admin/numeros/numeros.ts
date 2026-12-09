@@ -118,6 +118,8 @@ export class AdminNumeros {
     this.cargando.set(true);
     this.seleccion.set(new Set());
     try {
+      // las categorías las carga el shell: sin esperarlas, "categoría sin premios" saldría para todos
+      await this.ctx.iniciar();
       await this.svc.cargarSorteo(sorteoId);
       await this.refrescarPremiosYResultados(sorteoId);
     } catch (e) {

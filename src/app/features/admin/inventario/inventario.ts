@@ -83,6 +83,7 @@ export class AdminInventario {
     if (!sorteoId) return;
     this.cargando.set(true);
     try {
+      await this.ctx.iniciar(); // categorías cargadas antes de calcular "categoría sin premios"
       const [resumen, filas, participantes] = await Promise.all([
         this.stockSvc.resumen(sorteoId),
         this.stockSvc.stockPremios(sorteoId),
