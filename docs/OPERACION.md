@@ -147,3 +147,6 @@ En *Control en vivo* hay un botón grande **GIRAR** (naranja; morado en la rifa 
 Requisitos: la presentación debe estar **abierta en una ventana visible** (extender pantalla) y haberse tocado/pulsado una tecla una vez para que el navegador
 permita el sonido (si no, aparece el aviso "Sonido: toca la pantalla una vez"). Si la presentación no responde en ~10 s, el móvil avisa.
 Si el ganador anterior sigue en pantalla, la nueva orden cierra la tarjeta y gira. Medido con la app real: ~0,1 s del toque a que la presentación empieza a girar.
+**Protección opcional:** el interruptor "Proteger: mantener pulsado para girar" (debajo del botón) exige mantener ~0,6 s, para que un toque accidental no gire. Por defecto está apagado (un toque).
+Si la ventana de la presentación está minimizada o tapada, el giro igualmente se ejecuta y termina a su hora (el ganador sale al volver a verla).
+La presentación arranca con una pantalla "Pulsa cualquier tecla o toca la pantalla" para activar el sonido (el navegador lo exige una vez); "Continuar sin sonido" la omite.

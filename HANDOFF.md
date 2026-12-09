@@ -57,6 +57,9 @@ Botón **GIRAR** en Control en vivo (app Android o web): un toque habilita y ord
 `solicitar_giro` autenticado en paralelo + `girar_remoto` en un solo viaje; 0 filas si no hay petición de admin ⇒ un Broadcast falso no gira). Probado con toques
 reales en el Xiaomi (app instalada) y la presentación en el portátil: ~0,1 s del toque a "girando", 3 giros seguidos con tarjeta abierta, modo respaldo incluido.
 Dentro de la app Android el service worker está desactivado (servía una versión vieja de la web).
+Pulidos después (todos probados en el Xiaomi/portátil): pantalla de arranque para activar el sonido; el giro termina aunque la ventana de la presentación esté
+minimizada/tapada (temporizador de seguridad; tarjeta en 0,11 s al volver); interruptor opcional "mantener pulsado para girar"; la app Android (v1.1.0)
+guarda Excel/PDF/Word en Descargas y los abre.
 
 ## Móvil, APK y iPhone (2026-12-09)
 - **Probado con un Xiaomi real** (Brave + la app) y el portátil a la vez: habilitar/bloquear desde el móvil → la presentación reacciona en ~1 s; "No estaba presente"
