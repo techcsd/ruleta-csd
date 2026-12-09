@@ -56,6 +56,15 @@ export class GiroService {
     return this.recibir(await this.sb.rpc('rifa_respaldo', { p_sorteo_id: sorteoId, p_premio_id: premioId }));
   }
 
+  // Giro remoto (ordenado desde el móvil): la función espera la petición del admin, la reclama y gira en un solo viaje.
+  // Devuelve null si nadie lo pidió o ya lo atendió otra presentación.
+  async girarRemoto(sorteoId: string): Promise<GanadorGiro | null> {
+    const res = await this.sb.rpc('girar_remoto', { p_sorteo_id: sorteoId });
+    if (res.error) throw new GiroError(mapearErrorGiro(res.error));
+    const fila = (Array.isArray(res.data) ? res.data[0] : res.data) as GanadorGiro | undefined;
+    return fila ?? null;
+  }
+
   private recibir(res: { data: unknown; error: { message?: string; code?: string } | null }): GanadorGiro {
     if (res.error) throw new GiroError(mapearErrorGiro(res.error));
     const fila = (Array.isArray(res.data) ? res.data[0] : res.data) as GanadorGiro | undefined;

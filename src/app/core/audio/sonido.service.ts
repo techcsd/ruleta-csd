@@ -10,6 +10,9 @@ export class SonidoService {
   private ultimoTick = 0;
   private readonly _silenciado = signal(this.leer());
   readonly silenciado = this._silenciado.asReadonly();
+  // false hasta que el navegador permite sonar (hace falta un toque/tecla en la pantalla una vez)
+  private readonly _listo = signal(false);
+  readonly listo = this._listo.asReadonly();
 
   constructor() {
     if (typeof document !== 'undefined') {
@@ -41,7 +44,9 @@ export class SonidoService {
   desbloquear(): void {
     try {
       this.ctx ??= new (window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+      this.ctx.onstatechange = () => this._listo.set(this.ctx?.state === 'running');
       if (this.ctx.state === 'suspended') void this.ctx.resume();
+      this._listo.set(this.ctx.state === 'running');
     } catch {
       // sin Web Audio: se ignora
     }

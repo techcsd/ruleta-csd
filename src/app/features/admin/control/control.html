@@ -31,6 +31,25 @@
       </div>
     </div>
 
+    <!-- Girar desde el móvil: la presentación (portátil) ejecuta el giro con su animación y sonido -->
+    <div class="girar-remoto">
+      <button
+        type="button"
+        class="girar-remoto__btn"
+        [class.girar-remoto__btn--respaldo]="modoRespaldo()"
+        [disabled]="!puedePedir()"
+        (click)="pedirGiro()"
+      >
+        <span class="girar-remoto__texto">
+          @if (pidiendo()) { Girando en la presentación… }
+          @else if (!(enJuego() ?? 0)) { No quedan números en juego }
+          @else { {{ modoRespaldo() ? 'GIRAR (rifa de respaldo)' : 'GIRAR' }} }
+        </span>
+      </button>
+      @if (avisoGiro()) { <p class="girar-remoto__aviso" role="alert">{{ avisoGiro() }}</p> }
+      <small class="girar-remoto__nota">También habilita la ruleta. Debe haber una presentación abierta en el portátil.</small>
+    </div>
+
     @if (modoRespaldo()) {
       <p class="control__banner" role="status">
         Modo respaldo activo: la pantalla pública está rifando un premio sobrante entre los presentes.

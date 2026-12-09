@@ -16,6 +16,14 @@ export interface AvisosSorteo {
   alGiro: () => void;
   // un admin cambió quién está presente / qué números hay (marcar ausentes, mover, importar…)
   alCambioNumeros: () => void;
+  // un admin (el móvil) ordenó girar: la presentación lo ejecuta al instante (Broadcast directo, sin pasar por la base de datos)
+  alOrdenGiro: () => void;
+}
+
+// Canal que mantiene abierto el panel de admin para enviar órdenes sin esperar a abrir una conexión.
+export interface CanalOrdenes {
+  enviarGiro(): Promise<void>;
+  cerrar(): void;
 }
 
 // Mecanismos de Realtime, todos con respaldo en el sondeo de RuletaSesion:
@@ -41,6 +49,7 @@ export class RealtimeService {
         .channel(`ruleta-sorteo-${sorteoId}`, { config: { broadcast: { self: false } } })
         .on('broadcast', { event: 'giro-terminado' }, () => avisos.alGiro())
         .on('broadcast', { event: 'numeros-cambiaron' }, () => avisos.alCambioNumeros())
+        .on('broadcast', { event: 'girar-ahora' }, () => avisos.alOrdenGiro())
         .subscribe();
     } catch {
       canal = undefined; // el sondeo hace de respaldo
@@ -48,6 +57,32 @@ export class RealtimeService {
     return {
       notificar: () => {
         void canal?.send({ type: 'broadcast', event: 'giro-terminado', payload: {} }).catch(() => undefined);
+      },
+      cerrar: () => {
+        if (canal) void this.sb.removeChannel(canal);
+      },
+    };
+  }
+
+  // El panel de admin lo abre UNA vez (al entrar en Control en vivo): así la orden de girar sale por un WebSocket
+  // ya conectado (~50 ms) en lugar de abrir una conexión nueva en cada pulsación.
+  abrirCanalOrdenes(sorteoId: string): CanalOrdenes {
+    let canal: RealtimeChannel | undefined;
+    let listo = false;
+    try {
+      canal = this.sb.channel(`ruleta-sorteo-${sorteoId}`, { config: { broadcast: { self: false } } });
+      canal.subscribe((estado) => {
+        listo = estado === 'SUBSCRIBED';
+      });
+    } catch {
+      canal = undefined;
+    }
+    return {
+      enviarGiro: async () => {
+        if (!canal) return;
+        // si aún no conectó (primer segundo en pantalla) se espera como mucho 1,5 s
+        for (let i = 0; i < 30 && !listo; i++) await new Promise((r) => setTimeout(r, 50));
+        await canal.send({ type: 'broadcast', event: 'girar-ahora', payload: {} }).catch(() => undefined);
       },
       cerrar: () => {
         if (canal) void this.sb.removeChannel(canal);

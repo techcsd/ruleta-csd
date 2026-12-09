@@ -281,3 +281,64 @@
     }
   }
 }
+
+// Girar desde el móvil: botón grande, de mantener pulsado
+.girar-remoto {
+  margin: var(--sp-4) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  &__btn {
+    position: relative;
+    overflow: hidden;
+    min-height: 88px;
+    width: 100%;
+    border-radius: var(--r-lg);
+    background: var(--orange-500);
+    color: #fff;
+    font-size: 1.375rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    box-shadow: 0 8px 24px rgba(245, 124, 0, 0.35);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+    &--respaldo {
+      background: #8e44ad;
+      box-shadow: 0 8px 24px rgba(142, 68, 173, 0.4);
+    }
+    &:disabled {
+      opacity: 0.55;
+      box-shadow: none;
+    }
+  }
+  // barra de progreso mientras se mantiene pulsado
+  &__relleno {
+    display: none;
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 0;
+    background: rgba(255, 255, 255, 0.32);
+    transition: width 0.12s linear;
+  }
+  &__btn--sosteniendo &__relleno {
+    width: 100%;
+    transition: width 0.7s linear;
+  }
+  &__texto {
+    position: relative;
+  }
+  &__aviso {
+    margin: 0;
+    padding: var(--sp-3);
+    border-radius: var(--r-md);
+    background: #fde3e3;
+    color: #9c1f1f;
+    font-weight: 600;
+  }
+  &__nota {
+    color: var(--text-muted);
+    text-align: center;
+  }
+}

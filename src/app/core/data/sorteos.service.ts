@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { CampoInterruptor, Sorteo, SorteoNuevo } from '../models/sorteo.model';
 import { AuthService } from '../auth/auth.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { mapearErrorGiro } from './giro.service';
 
 @Injectable({ providedIn: 'root' })
 export class SorteosService {
@@ -62,6 +63,13 @@ export class SorteosService {
       if (previo) this.reemplazar(previo);
       throw e;
     }
+  }
+
+  // Giro remoto: pide un giro (y habilita la ruleta). Lo ejecuta la pantalla de presentación. Solo admin.
+  async solicitarGiro(id: string): Promise<number> {
+    const { data, error } = await this.sb.client.rpc('solicitar_giro', { p_sorteo_id: id });
+    if (error) throw new Error(mapearErrorGiro(error));
+    return Number(data ?? 0);
   }
 
   // Arma (premio) o desarma (null) el modo respaldo: la pantalla pública rifa ESE premio entre los presentes.

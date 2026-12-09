@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, inject, OnInit, signal } from '@angula
 import { RouterLink } from '@angular/router';
 import { RealtimeChannel } from '@supabase/supabase-js';
 import { NumerosService } from '../../../core/data/numeros.service';
-import { RealtimeService } from '../../../core/data/realtime.service';
+import { CanalOrdenes, RealtimeService } from '../../../core/data/realtime.service';
 import { ResultadosService } from '../../../core/data/resultados.service';
 import { SorteosService } from '../../../core/data/sorteos.service';
 import { ResultadoAdmin } from '../../../core/models/resultado.model';
@@ -48,6 +48,8 @@ export class AdminControl implements OnInit {
   constructor() {
     this.destroyRef.onDestroy(() => {
       clearInterval(this.temporizador);
+      this.canalOrdenes?.cerrar();
+      clearTimeout(this.temporizadorPeticion);
       if (this.canal) void this.sb.removeChannel(this.canal);
     });
   }
@@ -84,6 +86,7 @@ export class AdminControl implements OnInit {
           this.resSvc.listarAdmin(s.id),
           s.respaldo_premio_id ? this.numerosSvc.respaldo(s.id) : this.numerosSvc.enJuego(s.id),
         ]);
+        this.asegurarCanal(s.id);
         this.ultimos.set(res.slice(0, 5));
         this.enJuego.set(pozo.length);
       }
@@ -91,6 +94,57 @@ export class AdminControl implements OnInit {
     } catch {
       this.sinConexion.set(true);
     }
+  }
+
+  // ---- Girar desde el móvil (la presentación ejecuta el giro) ------------------------------------
+  protected readonly pidiendo = signal(false);
+  protected readonly avisoGiro = signal('');
+  private temporizadorPeticion?: ReturnType<typeof setTimeout>;
+  private canalOrdenes?: CanalOrdenes;
+  private canalSorteo: string | null = null;
+  protected readonly puedePedir = computed(() => !!this.activo() && (this.enJuego() ?? 0) > 0 && !this.pidiendo());
+
+  // La orden sale por un WebSocket ya conectado (Broadcast directo a la presentación) EN PARALELO con la petición
+  // autenticada a la base de datos: la presentación empieza a girar en cuanto llega, sin esperar a la base de datos.
+  private asegurarCanal(sorteoId: string | null): void {
+    if (sorteoId === this.canalSorteo) return;
+    this.canalOrdenes?.cerrar();
+    this.canalOrdenes = sorteoId ? this.realtime.abrirCanalOrdenes(sorteoId) : undefined;
+    this.canalSorteo = sorteoId;
+  }
+
+  protected async pedirGiro(): Promise<void> {
+    const s = this.activo();
+    if (!s || !this.puedePedir()) return;
+    this.pidiendo.set(true);
+    this.avisoGiro.set('');
+    const antes = this.ultimos()[0]?.id ?? null;
+    this.asegurarCanal(s.id);
+    try {
+      // en paralelo: el servidor valida que quien pide es admin; el Broadcast solo avisa a la presentación
+      await Promise.all([this.sorteos.solicitarGiro(s.id), this.canalOrdenes?.enviarGiro()]);
+    } catch (e) {
+      this.avisoGiro.set((e as Error).message);
+      this.pidiendo.set(false);
+      return;
+    }
+    // si en ~10 s no aparece un resultado nuevo, probablemente no hay una presentación abierta
+    this.temporizadorPeticion = setTimeout(() => {
+      if ((this.ultimos()[0]?.id ?? null) === antes) {
+        this.avisoGiro.set('La pantalla de presentación no respondió. ¿Está abierta /presentacion en el portátil?');
+      }
+      this.pidiendo.set(false);
+    }, 10_000);
+    // en cuanto llega el resultado (Realtime) se muestra y el botón se libera cuando termina la animación
+    const vigilar = setInterval(() => {
+      if ((this.ultimos()[0]?.id ?? null) !== antes) {
+        clearInterval(vigilar);
+        clearTimeout(this.temporizadorPeticion);
+        this.avisoGiro.set('');
+        setTimeout(() => this.pidiendo.set(false), 7000); // la animación dura 5,5–7,5 s
+      }
+    }, 150);
+    setTimeout(() => clearInterval(vigilar), 11_000);
   }
 
   // El interruptor que se toca delante de la gente: arma / bloquea la ruleta.

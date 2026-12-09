@@ -75,6 +75,9 @@
     @if (s.sorteo()) {
       <span class="pres__chip" [class.pres__chip--on]="s.giroHabilitado()">{{ s.giroHabilitado() ? 'Ruleta habilitada' : 'Ruleta bloqueada' }}</span>
     }
+    @if (!sonido.listo() && !sonido.silenciado()) {
+      <span class="pres__chip pres__chip--aviso" title="Pulsa cualquier tecla o toca la pantalla una vez">Sonido: toca la pantalla una vez</span>
+    }
     <button type="button" class="pres__btn" [attr.aria-pressed]="!sonido.silenciado()" (click)="sonido.alternarSilencio()" title="Sonido (M)">
       {{ sonido.silenciado() ? 'Sonido: no' : 'Sonido: sí' }}
     </button>

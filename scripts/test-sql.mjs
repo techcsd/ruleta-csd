@@ -464,3 +464,63 @@ test('artículos: catálogo solo admin; el snapshot no se reescribe al editar el
   });
   void s;
 });
+
+test('giro remoto: solo un admin pide, una sola presentación reclama, caduca y habilita', async () => {
+  const db = await fresh();
+  const { s } = await montar(db, { habilitado: false });
+  await falla(como(db, 'anon', () => q(db, `select ruleta.solicitar_giro($1)`, [s])), 'permission denied');
+  await falla(como(db, 'otro', () => q(db, `select ruleta.solicitar_giro($1)`, [s])), 'NO_AUTORIZADO');
+  assert.equal((await como(db, 'anon', () => q(db, `select ruleta.reclamar_giro($1) r`, [s])))[0].r, false, 'sin petición no hay nada que reclamar');
+
+  const n1 = (await como(db, 'admin', () => q(db, `select ruleta.solicitar_giro($1) n`, [s])))[0].n;
+  assert.equal(n1, 1);
+  assert.equal((await q(db, `select giro_habilitado from ruleta.sorteos`))[0].giro_habilitado, true, 'la orden del admin habilita la ruleta');
+  // doble toque: no genera otra petición
+  assert.equal((await como(db, 'admin', () => q(db, `select ruleta.solicitar_giro($1) n`, [s])))[0].n, 1);
+
+  // dos presentaciones abiertas: solo una reclama
+  const a = (await como(db, 'anon', () => q(db, `select ruleta.reclamar_giro($1) r`, [s])))[0].r;
+  const b = (await como(db, 'anon', () => q(db, `select ruleta.reclamar_giro($1) r`, [s])))[0].r;
+  assert.deepEqual([a, b], [true, false]);
+
+  // una petición vieja (>20 s) no se puede reclamar
+  await db.exec(`update ruleta.sorteos set giro_solicitud = 2, giro_solicitado_en = now() - interval '30 seconds'`);
+  assert.equal((await como(db, 'anon', () => q(db, `select ruleta.reclamar_giro($1) r`, [s])))[0].r, false);
+  // y tras 4 s se puede volver a pedir
+  const n3 = (await como(db, 'admin', () => q(db, `select ruleta.solicitar_giro($1) n`, [s])))[0].n;
+  assert.equal(n3, 3);
+  // sorteo no activo
+  await db.exec(`update ruleta.sorteos set estado = 'finalizado'`);
+  await falla(como(db, 'admin', () => q(db, `select ruleta.solicitar_giro($1)`, [s])), 'SORTEO_NO_ACTIVO');
+});
+
+test('girar_remoto: sin petición no gira; con petición reclama y gira en un viaje; una sola vez; respaldo', async () => {
+  const db = await fresh();
+  const { s, prem } = await montar(db, { habilitado: false, auto: false });
+  const remoto = () => como(db, 'anon', () => q(db, `select * from ruleta.girar_remoto($1)`, [s]));
+
+  assert.equal((await remoto()).length, 0, 'sin petición de un admin no gira (un Broadcast falso no sirve)');
+  assert.equal((await q(db, `select count(*)::int n from ruleta.resultados`))[0].n, 0);
+
+  await como(db, 'admin', () => q(db, `select ruleta.solicitar_giro($1)`, [s]));
+  const g = await remoto();
+  assert.equal(g.length, 1, 'con petición vigente gira');
+  assert.ok(g[0].numero >= 1 && g[0].premio_descripcion);
+  assert.equal((await q(db, `select count(*)::int n from ruleta.resultados where not anulado`))[0].n, 1);
+  assert.equal((await remoto()).length, 0, 'la misma petición no gira dos veces (dos presentaciones abiertas)');
+
+  // modo respaldo: usa rifa_respaldo con el premio armado
+  await db.exec(`update ruleta.sorteos set giro_solicitado_en = now() - interval '10 seconds', respaldo_premio_id = '${prem.Plata}'`);
+  await como(db, 'admin', () => q(db, `select ruleta.solicitar_giro($1)`, [s]));
+  const r = await remoto();
+  assert.equal(r.length, 1);
+  assert.equal(r[0].premio_id, prem.Plata);
+  assert.equal((await q(db, `select es_respaldo from ruleta.resultados order by girado_en desc limit 1`))[0].es_respaldo, true);
+
+  // petición válida pero sin números en juego: el error se propaga y la petición no se pierde (rollback)
+  await db.exec(`update ruleta.participantes set activo = false; update ruleta.sorteos set respaldo_premio_id = null, giro_solicitado_en = now() - interval '10 seconds'`);
+  await como(db, 'admin', () => q(db, `select ruleta.solicitar_giro($1)`, [s]));
+  await falla(remoto(), 'SIN_NUMEROS_EN_JUEGO');
+  const p = (await q(db, `select giro_solicitud, giro_atendido from ruleta.sorteos`))[0];
+  assert.ok(p.giro_solicitud > p.giro_atendido, 'tras el error la petición sigue pendiente');
+});

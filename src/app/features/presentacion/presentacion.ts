@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, OnInit, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { SonidoService } from '../../core/audio/sonido.service';
@@ -57,6 +57,10 @@ export class Presentacion implements OnInit {
   };
 
   constructor() {
+    // Giro remoto: un admin (el móvil) pidió girar. Esta pantalla lo ejecuta con su animación, sonido y revelación.
+    effect(() => {
+      if (this.s.solicitudGiro() > 0) untracked(() => this.atenderSolicitud());
+    });
     this.destroyRef.onDestroy(() => {
       clearTimeout(this.temporizadorCursor);
       document.removeEventListener('visibilitychange', this.alVolverVisible);
@@ -65,10 +69,19 @@ export class Presentacion implements OnInit {
   }
 
   ngOnInit(): void {
+    this.s.activarSolicitudesRemotas();
     void this.s.iniciar();
     this.actividadRaton();
     document.addEventListener('visibilitychange', this.alVolverVisible);
     void this.mantenerPantalla();
+  }
+
+  // Orden de giro desde el móvil: se ejecuta YA (sin esperar a refrescar nada). El servidor decide si es válida.
+  private atenderSolicitud(): void {
+    const t = this.tira();
+    if (!t || this.s.ocupado()) return;
+    this.sonido.desbloquear();
+    void this.s.girar(t, true);
   }
 
   private async mantenerPantalla(): Promise<void> {

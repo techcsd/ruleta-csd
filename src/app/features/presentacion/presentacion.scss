@@ -256,6 +256,12 @@
       }
     }
   }
+  &__chip--aviso {
+    color: #ffd9a0;
+    &::before {
+      background: #f57c00;
+    }
+  }
   &__btn {
     @include m.glass(0.07);
     display: inline-flex;

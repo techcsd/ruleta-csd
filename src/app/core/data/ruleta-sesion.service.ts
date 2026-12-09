@@ -57,6 +57,10 @@ export class RuletaSesion {
   readonly ocupado = signal(false);
   readonly errorGiro = signal('');
   readonly ganadorRevelado = signal<GanadorGiro | null>(null);
+  // sube cada vez que un admin pide un giro (desde el móvil) y ESTA pantalla debe ejecutarlo (solo la presentación lo activa)
+  readonly solicitudGiro = signal(0);
+  private atiendeSolicitudes = false;
+  private solicitudVista = 0;
 
   private readonly ganadoresServidor = signal<ResultadoPublico[]>([]);
   private readonly ganadoresLocales = signal<ResultadoPublico[]>([]);
@@ -89,6 +93,7 @@ export class RuletaSesion {
   private enVuelo = false;
   private iniciada = false;
   private turnoRefresco = 0;
+  private enVueloSolicitud = false;
 
   private readonly alVolverVisible = () => {
     if (!document.hidden) void this.refrescar();
@@ -106,6 +111,11 @@ export class RuletaSesion {
     });
   }
 
+  // La presentación atiende las peticiones de giro remoto; la vista pública no.
+  activarSolicitudesRemotas(): void {
+    this.atiendeSolicitudes = true;
+  }
+
   async iniciar(): Promise<void> {
     if (this.iniciada) return;
     this.iniciada = true;
@@ -113,8 +123,14 @@ export class RuletaSesion {
     // Dos mecanismos independientes (si falla uno, el otro cubre):
     //  1) Realtime sobre sorteos / categorias / premios (los cambios de presentes/números llegan por Broadcast);
     //  2) sondeo cada 5 s que corre SIEMPRE, incluso sin sorteo activo, en pausa durante un giro o con la pestaña oculta.
-    this.suscripcionCambios = this.realtime.suscribirCambios(() => this.programarRefresco());
-    this.temporizador = setInterval(() => void this.refrescar(), INTERVALO_SONDEO_MS);
+    this.suscripcionCambios = this.realtime.suscribirCambios(() => {
+      this.programarRefresco();
+      void this.revisarSolicitud();
+    });
+    this.temporizador = setInterval(() => {
+      void this.refrescar();
+      void this.revisarSolicitud();
+    }, INTERVALO_SONDEO_MS);
     document.addEventListener('visibilitychange', this.alVolverVisible);
     window.addEventListener('online', this.alVolverLaRed);
     await this.cargarTodo(false);
@@ -186,6 +202,8 @@ export class RuletaSesion {
         return;
       }
       this.ganadoresCargados = false;
+      // lo que ya estaba pedido antes de abrir esta pantalla no cuenta (solo las peticiones nuevas)
+      this.solicitudVista = Math.max(this.solicitudVista, sorteo.giro_solicitud ?? 0);
       // sorteo, pozo y ganadores entran juntos: sin parpadeo
       await Promise.all([this.cargarPozo(sorteo), this.refrescarGanadores(sorteo.id)]);
       this.sorteo.set(sorteo);
@@ -216,6 +234,26 @@ export class RuletaSesion {
     this.restantesRevelados.set(null);
   }
 
+  // ¿Un admin pidió un giro? Se consulta aparte de refrescar(): debe atenderse aunque haya una tarjeta abierta.
+  // Solo la presentación lo hace. Una petición nueva sube `solicitudGiro` y el componente gira.
+  private async revisarSolicitud(): Promise<void> {
+    if (!this.atiendeSolicitudes || this.cargando() || this.enVueloSolicitud) return;
+    this.enVueloSolicitud = true;
+    try {
+      const s = await this.sorteosSvc.obtenerActivo();
+      // solo peticiones nuevas y aún sin reclamar (si el Broadcast directo ya lo atendió, no se repite)
+      if (!s || (s.giro_solicitud ?? 0) <= this.solicitudVista || (s.giro_atendido ?? 0) >= (s.giro_solicitud ?? 0)) return;
+      this.solicitudVista = s.giro_solicitud;
+      if (this.ocupado()) return; // ya está girando: se ignora el toque repetido
+      if (this.sorteo()?.id === s.id) this.sorteo.set(s); // trae giro_habilitado = true
+      this.solicitudGiro.update((n) => n + 1);
+    } catch {
+      // el siguiente sondeo lo reintenta
+    } finally {
+      this.enVueloSolicitud = false;
+    }
+  }
+
   // Mismo sorteo: habilitador, modo respaldo y (si hubo un giro ajeno o un cambio de modo) ganadores + pozo.
   private async actualizarLigero(nuevo: Sorteo): Promise<void> {
     const modoAntes = this.sorteo()?.respaldo_premio_id ?? null;
@@ -237,6 +275,10 @@ export class RuletaSesion {
       alGiro: () => setTimeout(() => void this.recargarNumeros(true), 3000),
       // un admin marcó presentes/ausentes, movió o importó números
       alCambioNumeros: () => void this.recargarNumeros(true),
+      // orden directa del móvil: la presentación gira al instante (el servidor valida la petición del admin)
+      alOrdenGiro: () => {
+        if (this.atiendeSolicitudes && !this.ocupado()) this.solicitudGiro.update((n) => n + 1);
+      },
     });
   }
 
@@ -289,22 +331,32 @@ export class RuletaSesion {
 
   // Pide el ganador a PostgreSQL y anima la tira hasta él. El resultado se publica
   // (signal `ganadorRevelado`) solo cuando la animación ha terminado.
-  async girar(tira: TiraNumeros): Promise<void> {
+  //
+  // `remoto`: el giro lo ordenó un admin desde el móvil. Un solo viaje al servidor (girar_remoto reclama la petición
+  // y gira); no hace falta que el estado local esté al día, el servidor valida todo.
+  async girar(tira: TiraNumeros, remoto = false): Promise<void> {
     const s = this.sorteo();
-    if (!s || this.ocupado() || !this.puedeGirar()) return;
+    if (!s || this.ocupado()) return;
+    if (remoto ? this.enJuego() <= 0 : !this.puedeGirar()) return;
     this.ocupado.set(true);
     this.errorGiro.set('');
-    this.ganadorRevelado.set(null);
+    this.ganadorRevelado.set(null); // en remoto cierra al instante la tarjeta anterior
     try {
       const respaldoId = s.respaldo_premio_id;
       // variable local: no se expone aún
-      const ganador = respaldoId ? await this.giroSvc.rifaRespaldo(s.id, respaldoId) : await this.giroSvc.girarNumero(s.id);
+      const ganador = remoto
+        ? await this.giroSvc.girarRemoto(s.id)
+        : respaldoId
+          ? await this.giroSvc.rifaRespaldo(s.id, respaldoId)
+          : await this.giroSvc.girarNumero(s.id);
+      if (!ganador) return; // nadie lo pidió o ya lo atendió otra presentación
       const animado = await tira.girarHasta(ganador.participante_id);
       if (!animado) {
         // pozo de la tira desactualizado: sin animación no hay forma honesta de mostrarlo bajo el
         // marcador; se anuncia el resultado igualmente.
         await esperar(400);
       }
+      const enRespaldo = remoto ? !!this.sorteo()?.respaldo_premio_id : !!respaldoId;
       const publico: ResultadoPublico = {
         numero_participante: ganador.numero,
         nombre_participante: ganador.nombre,
@@ -314,7 +366,7 @@ export class RuletaSesion {
         premio_id: ganador.premio_id,
         premio_cantidad_indice: ganador.premio_cantidad_indice,
         premio_cantidad: ganador.premio_cantidad,
-        es_respaldo: !!respaldoId,
+        es_respaldo: enRespaldo,
       };
       this.clavesNuevas.add(claveGanador(publico));
       this.ganadoresLocales.update((l) => [publico, ...l]);
