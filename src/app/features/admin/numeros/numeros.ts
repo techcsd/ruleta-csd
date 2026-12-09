@@ -38,6 +38,8 @@ export class AdminNumeros {
   private readonly confirm = inject(ConfirmService);
   private readonly ruta = inject(ActivatedRoute);
 
+  // en el móvil los formularios arrancan plegados: lo que se usa durante el evento es la hoja
+  protected readonly movil = typeof matchMedia === 'function' && matchMedia('(max-width: 768px)').matches;
   protected readonly cargando = signal(false);
   protected readonly etiquetaEstado = ETIQUETA_ESTADO;
   protected readonly estados = Object.entries(ETIQUETA_ESTADO) as [EstadoNumero, string][];

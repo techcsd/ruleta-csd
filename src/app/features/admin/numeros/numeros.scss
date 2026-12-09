@@ -154,3 +154,61 @@
 .switch--no .switch__texto {
   color: var(--text-muted);
 }
+
+.plegable {
+  margin-top: var(--sp-4);
+  summary {
+    cursor: pointer;
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-weight: 700;
+  }
+  &[open] summary {
+    margin-bottom: var(--sp-3);
+  }
+}
+
+// Móvil: cada fila de la hoja pasa a ser una tarjeta (sin scroll lateral; el interruptor Presente siempre a mano)
+@include m.bp(md) {
+  .numeros {
+    display: block;
+    thead {
+      display: none;
+    }
+    tbody {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-2);
+    }
+    tr {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      grid-template-areas:
+        'sel nom num'
+        'cat est est'
+        'pre pre acc';
+      align-items: center;
+      gap: var(--sp-2) var(--sp-3);
+      padding: var(--sp-3);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      background: var(--surface);
+    }
+    td {
+      display: block;
+      padding: 0;
+      border: 0;
+      width: auto !important;
+    }
+    .c-sel { grid-area: sel; }
+    .c-nom { grid-area: nom; min-width: 0; overflow-wrap: anywhere; }
+    .c-num { grid-area: num; }
+    .c-cat { grid-area: cat; color: var(--text-muted); font-size: 0.875rem; }
+    .c-est { grid-area: est; justify-self: end; }
+    .c-pre { grid-area: pre; }
+    .c-acc { grid-area: acc; text-align: right; }
+    .num-input { width: 72px; }
+  }
+}

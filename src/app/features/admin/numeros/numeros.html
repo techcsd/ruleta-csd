@@ -23,56 +23,6 @@
       </p>
     }
 
-    <!-- Agregar uno / importar -->
-    <form class="tarjeta agregar" (submit)="agregar($event)" novalidate>
-      <div class="campo">
-        <label for="n-cat">Categoría</label>
-        <select id="n-cat" [ngModel]="nuevaCategoria()" (ngModelChange)="nuevaCategoria.set($event)" name="cat">
-          @for (c of categorias.categorias(); track c.id) {
-            <option [value]="c.id">{{ c.nombre }}</option>
-          }
-        </select>
-      </div>
-      <div class="campo agregar__campo">
-        <label for="n-nuevo">Agregar persona (recibe el Nº {{ siguiente() }})</label>
-        <input id="n-nuevo" name="nuevo" type="text" maxlength="120" placeholder="Nombre y apellido" [class.invalido]="!!errorNuevo()" [ngModel]="nuevoNombre()" (ngModelChange)="nuevoNombre.set($event)" />
-        @if (errorNuevo()) { <span class="campo__error">{{ errorNuevo() }}</span> }
-      </div>
-      <app-boton tipo="submit" variante="primario" [cargando]="agregando()">Agregar</app-boton>
-      <app-boton variante="acento" (pulsado)="abrirImport()">Importar lista</app-boton>
-    </form>
-
-    <!-- Asignación por rangos -->
-    <div class="tarjeta rangos">
-      <h2>Asignar por rangos</h2>
-      <p class="rangos__ayuda">Pega los números que van a una categoría: <code>1-20, 45, 47-50</code>. Aceptamos comas, espacios y punto y coma.</p>
-      <div class="rangos__fila">
-        <div class="campo rangos__campo">
-          <label for="r-texto">Números</label>
-          <input id="r-texto" type="text" placeholder="1-20, 45, 47-50" [class.invalido]="!!rangoError()" [ngModel]="rangoTexto()" (ngModelChange)="rangoTexto.set($event)" name="rtexto" (keydown.enter)="moverRango()" />
-        </div>
-        <div class="campo">
-          <label for="r-cat">Categoría destino</label>
-          <select id="r-cat" [ngModel]="rangoCategoria()" (ngModelChange)="rangoCategoria.set($event)" name="rcat">
-            @for (c of categorias.categorias(); track c.id) {
-              <option [value]="c.id">{{ c.nombre }}</option>
-            }
-          </select>
-        </div>
-        <app-boton variante="acento" [cargando]="moviendo()" (pulsado)="moverRango()">Revisar y mover</app-boton>
-      </div>
-      @if (rangoError()) { <p class="campo__error" role="alert">{{ rangoError() }}</p> }
-
-      <div class="rangos__renumerar">
-        <app-boton variante="secundario" [cargando]="renumerando()" [deshabilitado]="vigentes() > 0 || !contadores().numeros" (pulsado)="renumerar()">Renumerar 1…N</app-boton>
-        @if (vigentes() > 0) {
-          <small>Deshabilitado: el sorteo ya tiene {{ vigentes() }} resultados. Renumerar a mitad del evento haría mentir al historial (reinicia los resultados primero).</small>
-        } @else {
-          <small>Reasigna 1 a N en el orden categoría → participante → nombre.</small>
-        }
-      </div>
-    </div>
-
     <!-- Hoja -->
     <div class="tarjeta">
       <div class="filtros">
@@ -138,10 +88,10 @@
             <tbody>
               @for (f of visibles(); track f.p.id) {
                 <tr [class.fila--apagada]="!f.p.activo" [class.fila--sel]="seleccion().has(f.p.id)">
-                  <td class="col-check">
+                  <td class="col-check c-sel">
                     <input type="checkbox" class="fila__check" [checked]="seleccion().has(f.p.id)" [attr.aria-label]="'Seleccionar Nº ' + f.p.numero" (change)="alternarSeleccion(f.p.id)" />
                   </td>
-                  <td class="col-num">
+                  <td class="col-num c-num">
                     <input
                       type="number"
                       min="1"
@@ -153,20 +103,20 @@
                       (keydown.enter)="$any($event.target).blur()"
                     />
                   </td>
-                  <td>
+                  <td class="c-nom">
                     <strong>{{ f.p.nombre }}</strong>
                     @if (f.p.nota) { <small class="nota">{{ f.p.nota }}</small> }
                   </td>
-                  <td>{{ nombreDeCategoria(f.p.categoria_id) }}</td>
-                  <td><span class="badge" [class]="'badge ' + claseEstado(f.estado)">{{ etiquetaEstado[f.estado] }}</span></td>
-                  <td>
+                  <td class="c-cat">{{ nombreDeCategoria(f.p.categoria_id) }}</td>
+                  <td class="c-est"><span class="badge" [class]="'badge ' + claseEstado(f.estado)">{{ etiquetaEstado[f.estado] }}</span></td>
+                  <td class="c-pre">
                     <label class="switch switch--etiqueta" [class.switch--no]="!f.p.activo" title="Presente en la sala">
                       <input type="checkbox" [checked]="f.p.activo" (change)="alternarActivo(f.p, $event)" />
                       <span class="switch__pista"></span>
                       <span class="switch__texto">{{ f.p.activo ? 'Presente' : 'Ausente' }}</span>
                     </label>
                   </td>
-                  <td class="col-acciones">
+                  <td class="col-acciones c-acc">
                     @if (f.p.ya_gano) {
                       <app-boton tamano="sm" variante="fantasma" (pulsado)="reiniciarUno(f.p)">Reiniciar</app-boton>
                     }
@@ -180,6 +130,63 @@
         </div>
       }
     </div>
+
+    <!-- Altas y asignación: plegables (en el móvil lo que se usa en el evento es la hoja de arriba) -->
+    <details class="plegable" [open]="!movil">
+      <summary>Agregar personas / importar lista</summary>
+    <form class="tarjeta agregar" (submit)="agregar($event)" novalidate>
+      <div class="campo">
+        <label for="n-cat">Categoría</label>
+        <select id="n-cat" [ngModel]="nuevaCategoria()" (ngModelChange)="nuevaCategoria.set($event)" name="cat">
+          @for (c of categorias.categorias(); track c.id) {
+            <option [value]="c.id">{{ c.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="campo agregar__campo">
+        <label for="n-nuevo">Agregar persona (recibe el Nº {{ siguiente() }})</label>
+        <input id="n-nuevo" name="nuevo" type="text" maxlength="120" placeholder="Nombre y apellido" [class.invalido]="!!errorNuevo()" [ngModel]="nuevoNombre()" (ngModelChange)="nuevoNombre.set($event)" />
+        @if (errorNuevo()) { <span class="campo__error">{{ errorNuevo() }}</span> }
+      </div>
+      <app-boton tipo="submit" variante="primario" [cargando]="agregando()">Agregar</app-boton>
+      <app-boton variante="acento" (pulsado)="abrirImport()">Importar lista</app-boton>
+    </form>
+
+    </details>
+    <details class="plegable" [open]="!movil">
+      <summary>Asignar categorías por rangos y renumerar</summary>
+    <!-- Asignación por rangos -->
+    <div class="tarjeta rangos">
+      <h2>Asignar por rangos</h2>
+      <p class="rangos__ayuda">Pega los números que van a una categoría: <code>1-20, 45, 47-50</code>. Aceptamos comas, espacios y punto y coma.</p>
+      <div class="rangos__fila">
+        <div class="campo rangos__campo">
+          <label for="r-texto">Números</label>
+          <input id="r-texto" type="text" placeholder="1-20, 45, 47-50" [class.invalido]="!!rangoError()" [ngModel]="rangoTexto()" (ngModelChange)="rangoTexto.set($event)" name="rtexto" (keydown.enter)="moverRango()" />
+        </div>
+        <div class="campo">
+          <label for="r-cat">Categoría destino</label>
+          <select id="r-cat" [ngModel]="rangoCategoria()" (ngModelChange)="rangoCategoria.set($event)" name="rcat">
+            @for (c of categorias.categorias(); track c.id) {
+              <option [value]="c.id">{{ c.nombre }}</option>
+            }
+          </select>
+        </div>
+        <app-boton variante="acento" [cargando]="moviendo()" (pulsado)="moverRango()">Revisar y mover</app-boton>
+      </div>
+      @if (rangoError()) { <p class="campo__error" role="alert">{{ rangoError() }}</p> }
+
+      <div class="rangos__renumerar">
+        <app-boton variante="secundario" [cargando]="renumerando()" [deshabilitado]="vigentes() > 0 || !contadores().numeros" (pulsado)="renumerar()">Renumerar 1…N</app-boton>
+        @if (vigentes() > 0) {
+          <small>Deshabilitado: el sorteo ya tiene {{ vigentes() }} resultados. Renumerar a mitad del evento haría mentir al historial (reinicia los resultados primero).</small>
+        } @else {
+          <small>Reasigna 1 a N en el orden categoría → participante → nombre.</small>
+        }
+      </div>
+    </div>
+
+    </details>
   }
 </section>
 
