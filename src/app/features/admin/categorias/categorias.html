@@ -8,6 +8,7 @@
       </p>
     </div>
     <div class="pagina__acciones">
+      <app-boton variante="secundario" [deshabilitado]="!ctx.sorteoId()" (pulsado)="importAbierto.set(true)">Importar premios (documento)</app-boton>
       <app-boton variante="acento" [deshabilitado]="!ctx.sorteoId()" (pulsado)="nueva()">+ Nueva categoría</app-boton>
     </div>
   </header>
@@ -181,3 +182,13 @@
     <app-boton variante="acento" [cargando]="guardando()" (pulsado)="guardar()">Guardar</app-boton>
   </ng-container>
 </app-modal>
+
+<!-- Importar premios (Excel/CSV, PDF, Word o foto → revisión → crear categorías y premios) -->
+<app-importar-premios
+  [abierto]="importAbierto()"
+  [sorteoId]="ctx.sorteoId()"
+  [categorias]="svc.categorias()"
+  [premiosActuales]="premiosSvc.premios()"
+  (importado)="alImportarPremios()"
+  (cerrar)="importAbierto.set(false)"
+/>

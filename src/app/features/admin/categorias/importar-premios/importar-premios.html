@@ -1,0 +1,69 @@
+<app-modal [abierto]="abierto()" [bloqueado]="ocupado()" titulo="Importar premios desde un documento" ancho="lg" (cerrar)="reiniciar(); cerrar.emit()">
+  <div class="ip">
+    @if (leyendo() || guardando()) {
+      <div class="ip__leyendo" role="status" aria-live="polite">
+        <span class="ip__spinner" aria-hidden="true"></span>
+        <strong>{{ leyendo() || guardando() }}</strong>
+        <small>No cierres esta ventana.</small>
+      </div>
+    }
+
+    @if (paso() === 'origen') {
+      <div class="ip__subida">
+        <p>
+          Sube un <strong>Excel</strong>, <strong>CSV</strong>, <strong>Word</strong>, <strong>PDF</strong> o una <strong>foto</strong> con tus premios
+          (categoría, premio, valor y cantidad). Sirve el <em>Inventario</em> que exportas desde esta misma app. Antes de guardar nada podrás revisarlo y corregirlo.
+        </p>
+        <label class="ip__boton-archivo" [class.ip__boton-archivo--off]="ocupado()">
+          Elegir documento
+          <input type="file" accept=".xlsx,.csv,.tsv,.docx,.pdf,image/*" [disabled]="ocupado()" (change)="alElegirArchivo($event)" />
+        </label>
+        <small>Excel/CSV con encabezados se lee en tu equipo. PDF, Word y fotos los interpreta un modelo de IA (necesitan conexión).</small>
+      </div>
+      @if (error()) { <p class="ip__error" role="alert">{{ error() }}</p> }
+    } @else {
+      <p class="ip__resumen">
+        Se importarán <strong>{{ resumen().premios }}</strong> premios ({{ resumen().unidades }} unidades · RD$ {{ resumen().monto | number: '1.0-2' }})
+        @if (resumen().categoriasNuevas) { y se crearán <strong>{{ resumen().categoriasNuevas }}</strong> categorías nuevas }
+        @if (resumen().omitidas) { · {{ resumen().omitidas }} omitidos (ya existen o los desmarcaste) }
+      </p>
+      @if (resumen().invalidas) {
+        <p class="ip__error" role="alert">{{ resumen().invalidas }} filas marcadas tienen la categoría vacía o datos inválidos: corrígelas o desmárcalas.</p>
+      }
+      <datalist id="ip-categorias">
+        @for (n of nombresCategorias(); track n) { <option [value]="n"></option> }
+      </datalist>
+      <div class="ip__tabla">
+        <div class="ip__fila ip__fila--cab">
+          <span></span><span>Categoría</span><span>Premio</span><span>Valor RD$</span><span>Cant.</span><span></span>
+        </div>
+        @for (f of filas(); track f.id) {
+          <div class="ip__fila" [class.ip__fila--existe]="f.existe" [class.ip__fila--off]="!f.incluir">
+            <input type="checkbox" [checked]="f.incluir" [attr.aria-label]="'Importar ' + f.premio" (change)="cambiar(f.id, { incluir: $any($event.target).checked })" />
+            <input type="text" list="ip-categorias" class="ip__campo" [class.ip__campo--mal]="f.incluir && !f.categoria.trim()" [ngModel]="f.categoria" (ngModelChange)="cambiar(f.id, { categoria: $event })" placeholder="Categoría" aria-label="Categoría" />
+            <input type="text" class="ip__campo" [ngModel]="f.premio" (ngModelChange)="cambiar(f.id, { premio: $event })" aria-label="Premio" />
+            <input type="text" inputmode="decimal" class="ip__campo ip__campo--num" [ngModel]="f.valor" (ngModelChange)="cambiar(f.id, { valor: $event })" placeholder="—" aria-label="Valor" />
+            <input type="number" min="1" class="ip__campo ip__campo--num" [ngModel]="f.cantidad" (ngModelChange)="cambiar(f.id, { cantidad: $event })" aria-label="Cantidad" />
+            <button type="button" class="ip__quitar" aria-label="Quitar de la lista" (click)="quitar(f.id)">×</button>
+            @if (f.existe) { <small class="ip__aviso">Ya existe: se omite por defecto</small> }
+          </div>
+        }
+      </div>
+      <label class="switch ip__catalogo">
+        <input type="checkbox" [checked]="guardarCatalogo()" (change)="guardarCatalogo.set($any($event.target).checked)" />
+        <span class="switch__pista"></span> Guardar los premios nuevos en el catálogo de artículos
+      </label>
+    }
+  </div>
+
+  <ng-container modal-pie>
+    @if (paso() === 'origen') {
+      <app-boton variante="secundario" [deshabilitado]="ocupado()" (pulsado)="cerrar.emit()">Cancelar</app-boton>
+    } @else {
+      <app-boton variante="secundario" [deshabilitado]="ocupado()" (pulsado)="reiniciar()">Atrás</app-boton>
+      <app-boton variante="acento" [cargando]="!!guardando()" [deshabilitado]="resumen().premios === 0 || resumen().invalidas > 0" (pulsado)="confirmar()">
+        Importar {{ resumen().premios }} premios
+      </app-boton>
+    }
+  </ng-container>
+</app-modal>

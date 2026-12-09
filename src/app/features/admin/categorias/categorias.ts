@@ -14,6 +14,7 @@ import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { HEX_RE, PALETA_RULETA } from '../../../shared/utils/paleta';
 import { AdminContexto } from '../admin-contexto';
+import { ImportarPremios } from './importar-premios/importar-premios';
 
 // Premio dentro del formulario de la categoría (se guarda todo junto al pulsar "Guardar").
 interface PremioBorrador {
@@ -29,7 +30,7 @@ interface PremioBorrador {
 
 @Component({
   selector: 'app-admin-categorias',
-  imports: [FormsModule, DecimalPipe, Modal, Boton, SelectorColor, Skeleton],
+  imports: [FormsModule, DecimalPipe, Modal, Boton, SelectorColor, Skeleton, ImportarPremios],
   templateUrl: './categorias.html',
   styleUrl: './categorias.scss',
 })
@@ -99,6 +100,14 @@ export class AdminCategorias {
 
   private nuevoBorrador(): PremioBorrador {
     return { clave: this.claveSiguiente++, descripcion: '', valor: '', cantidad: 1, activo: true, articuloId: null, guardarEnCatalogo: false };
+  }
+
+  // ---- importar premios desde un documento (Excel/CSV, PDF, Word o foto) -----------------------------------
+  protected readonly importAbierto = signal(false);
+
+  protected async alImportarPremios(): Promise<void> {
+    await this.ctx.cargarCategorias();
+    await this.cargarPremios(this.svc.categorias().map((c) => c.id));
   }
 
   protected nueva(): void {
