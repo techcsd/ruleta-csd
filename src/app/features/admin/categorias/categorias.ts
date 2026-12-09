@@ -2,6 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CategoriasService } from '../../../core/data/categorias.service';
+import { ArticulosService } from '../../../core/data/articulos.service';
 import { PremiosService } from '../../../core/data/premios.service';
 import { Categoria } from '../../../core/models/categoria.model';
 import { Premio } from '../../../core/models/premio.model';
@@ -22,6 +23,8 @@ interface PremioBorrador {
   valor: string;
   cantidad: number;
   activo: boolean;
+  articuloId: string | null; // enlace al catálogo (la descripción y el monto son una COPIA)
+  guardarEnCatalogo: boolean;
 }
 
 @Component({
@@ -34,6 +37,7 @@ export class AdminCategorias {
   protected readonly ctx = inject(AdminContexto);
   protected readonly svc = inject(CategoriasService);
   protected readonly premiosSvc = inject(PremiosService);
+  protected readonly articulosSvc = inject(ArticulosService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
 
@@ -94,10 +98,11 @@ export class AdminCategorias {
   }
 
   private nuevoBorrador(): PremioBorrador {
-    return { clave: this.claveSiguiente++, descripcion: '', valor: '', cantidad: 1, activo: true };
+    return { clave: this.claveSiguiente++, descripcion: '', valor: '', cantidad: 1, activo: true, articuloId: null, guardarEnCatalogo: false };
   }
 
   protected nueva(): void {
+    void this.articulosSvc.cargar().catch(() => undefined);
     this.editando.set(null);
     this.nombre.set('');
     // sugiere el siguiente color de la paleta
@@ -108,6 +113,7 @@ export class AdminCategorias {
   }
 
   protected editar(c: Categoria): void {
+    void this.articulosSvc.cargar().catch(() => undefined);
     this.editando.set(c);
     this.nombre.set(c.nombre);
     this.color.set(c.color);
@@ -119,6 +125,8 @@ export class AdminCategorias {
         valor: p.valor?.toString() ?? '',
         cantidad: p.cantidad,
         activo: p.activo,
+        articuloId: p.articulo_id ?? null,
+        guardarEnCatalogo: false,
       })),
     );
     this.tocado.set(false);
@@ -133,6 +141,22 @@ export class AdminCategorias {
 
   protected cambiarPremio(clave: number, cambios: Partial<PremioBorrador>): void {
     this.borradores.update((l) => l.map((p) => (p.clave === clave ? { ...p, ...cambios } : p)));
+  }
+
+  // Al escribir/elegir un artículo del catálogo se COPIA su nombre y monto sugerido al premio (snapshot):
+  // si el monto ya estaba escrito se respeta.
+  protected alEscribirPremio(p: PremioBorrador, texto: string): void {
+    const art = this.articulosSvc.buscar(texto);
+    if (art) {
+      this.cambiarPremio(p.clave, {
+        descripcion: art.nombre,
+        articuloId: art.id,
+        guardarEnCatalogo: false,
+        ...(p.valor.trim() === '' && art.valor_sugerido !== null ? { valor: String(art.valor_sugerido) } : {}),
+      });
+    } else {
+      this.cambiarPremio(p.clave, { descripcion: texto, articuloId: null });
+    }
   }
 
   protected cambiarCantidad(p: PremioBorrador, delta: number): void {
@@ -181,7 +205,14 @@ export class AdminCategorias {
       }
       let orden = 0;
       for (const p of this.borradores()) {
+        // "Guardar este premio en el catálogo": se crea el artículo y se enlaza (si ya existe se reutiliza)
+        let articuloId = p.articuloId;
+        if (!articuloId && p.guardarEnCatalogo && p.descripcion.trim().length >= 2) {
+          const existente = this.articulosSvc.buscar(p.descripcion);
+          articuloId = (existente ?? (await this.articulosSvc.crear(p.descripcion, p.valor.trim() === '' ? null : Number(p.valor)))).id;
+        }
         const cuerpo = {
+          articulo_id: articuloId,
           descripcion: p.descripcion.trim(),
           valor: p.valor.trim() === '' ? null : Number(p.valor),
           cantidad: p.cantidad,

@@ -1,0 +1,74 @@
+<section class="pagina">
+  <header class="pagina__cab">
+    <div>
+      <h1>Respaldo</h1>
+      <p>
+        La rifa de respaldo reparte los premios que sobraron. Va al revés del sorteo principal: eliges el premio y se sortea entre los
+        <strong>presentes</strong>, sin mirar categorías ni quién ya ganó (alguien puede terminar la noche con dos premios; nadie gana dos veces en el respaldo).
+        Se activa a mano, solo cuando hace falta.
+      </p>
+    </div>
+    <div class="pagina__acciones">
+      <app-boton variante="secundario" [cargando]="cargando()" (pulsado)="cargar()">Actualizar</app-boton>
+    </div>
+  </header>
+
+  @if (!ctx.sorteoId()) {
+    <p class="vacio">No hay un sorteo seleccionado.</p>
+  } @else {
+    @if (armado()) {
+      <div class="modo" role="status">
+        <div>
+          <strong>Modo respaldo ACTIVO</strong>
+          <p>
+            La pantalla pública está rifando {{ premioArmado()?.descripcion ?? 'el premio elegido' }} y espera a que habilites la ruleta y gires.
+            El sorteo normal no puede girar mientras tanto.
+          </p>
+        </div>
+        <app-boton variante="peligro-suave" tamano="lg" [cargando]="trabajando() === 'salir'" (pulsado)="salir()">Salir del modo respaldo</app-boton>
+      </div>
+    }
+
+    <p class="resumen-resp">
+      <strong>Premios sobrantes: {{ unidades() }} {{ unidades() === 1 ? 'unidad' : 'unidades' }} · {{ dinero(monto()) }}</strong>
+      <span>Presentes en el listado de respaldo: <strong>{{ presentes() }}</strong></span>
+    </p>
+
+    @if (cargando() && !sobrantes().length) {
+      <app-skeleton forma="fila" [cantidad]="4" />
+    } @else if (!sobrantes().length) {
+      <p class="vacio">No sobra ningún premio: todas las unidades ya se entregaron.</p>
+    } @else {
+      <div class="tarjeta tabla-scroll">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Premio</th>
+              <th>Categoría</th>
+              <th class="num">Valor</th>
+              <th class="num">Quedan</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of sobrantes(); track p.premio_id) {
+              <tr [class.fila-armada]="armado() === p.premio_id">
+                <td><strong>{{ p.descripcion }}</strong></td>
+                <td>{{ p.categoria_nombre }}</td>
+                <td class="num">{{ dinero(p.valor) }}</td>
+                <td class="num">{{ p.restantes }} de {{ p.cantidad }}</td>
+                <td class="num">
+                  @if (armado() === p.premio_id) {
+                    <span class="badge badge--info">En rifa</span>
+                  } @else {
+                    <app-boton tamano="sm" variante="acento" [cargando]="trabajando() === p.premio_id" [deshabilitado]="!!armado() || !!trabajando()" (pulsado)="rifar(p)">Rifar este premio</app-boton>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>

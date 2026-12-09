@@ -59,14 +59,15 @@ describe('textos de premio', () => {
 
 describe('ganadores agrupados por premio', () => {
   const g = (nombre: string, premio_id: string | null, desc: string, idx: number | null = null): ResultadoPublico => ({
+    numero_participante: 1,
     nombre_participante: nombre,
-    categoria_nombre: 'Obra',
     premio_descripcion: desc,
     premio_valor: null,
     girado_en: '2026-12-04T00:00:00Z',
     premio_id,
     premio_cantidad_indice: idx,
     premio_cantidad: idx ? 2 : null,
+    es_respaldo: false,
   });
 
   it('agrupa por premio y conserva el orden de aparición', () => {

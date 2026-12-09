@@ -64,6 +64,12 @@ export class SorteosService {
     }
   }
 
+  // Arma (premio) o desarma (null) el modo respaldo: la pantalla pública rifa ESE premio entre los presentes.
+  async fijarRespaldo(id: string, premioId: string | null): Promise<void> {
+    const fila = await this.sb.run<Sorteo>(this.sb.client.from('sorteos').update({ respaldo_premio_id: premioId }).eq('id', id).select().single());
+    this.reemplazar(fila);
+  }
+
   // Trae solo el sorteo activo y lo mezcla en la lista (sondeo ligero del control en vivo).
   async refrescarActivo(): Promise<void> {
     const fila = await this.obtenerActivo();

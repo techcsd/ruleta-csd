@@ -89,6 +89,17 @@
       <label for="s-desc">Descripción (opcional)</label>
       <textarea id="s-desc" name="descripcion" rows="3" [ngModel]="descripcion()" (ngModelChange)="descripcion.set($event)"></textarea>
     </div>
+    @if (!editando()) {
+      <div class="campo">
+        <label class="switch">
+          <input type="checkbox" name="auto" [checked]="autoBloquear()" (change)="autoBloquear.set($any($event.target).checked)" />
+          <span class="switch__pista"></span> Bloquear después de cada giro
+        </label>
+        <span class="campo__ayuda">
+          Activado: un giro por cada desbloqueo (más seguro, pero con 100 números son 100 desbloqueos). Desactivado: se gira libremente mientras la ruleta esté habilitada.
+        </span>
+      </div>
+    }
   </form>
   <ng-container modal-pie>
     <app-boton variante="secundario" (pulsado)="modalAbierto.set(false)">Cancelar</app-boton>

@@ -40,10 +40,14 @@
     letter-spacing: -0.02em;
     overflow-wrap: anywhere;
   }
-  &__cat {
-    font-size: clamp(1rem, 2.4vw, 1.5rem);
-    color: var(--dk-muted);
-    font-weight: 500;
+  // el número, grande: es lo primero que se lee
+  &__numero {
+    font-size: clamp(3.5rem, 13vw, 9rem);
+    line-height: 1;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+    color: var(--orange-300);
   }
   &__premio {
     display: flex;

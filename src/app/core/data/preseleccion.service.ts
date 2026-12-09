@@ -1,3 +1,4 @@
+// DEPRECATED (ronda 3): el amaño ahora es la asignación de números a categorías. girar_numero() no consulta la preselección.
 import { Injectable, inject } from '@angular/core';
 import { Preseleccion } from '../models/resultado.model';
 import { SupabaseService } from '../supabase/supabase.service';

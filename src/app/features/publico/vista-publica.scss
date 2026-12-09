@@ -125,154 +125,45 @@
   }
 }
 
-.categorias {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--sp-2);
-  &__chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--sp-2);
-    min-height: 40px;
-    padding: 0 var(--sp-4);
-    border-radius: var(--r-pill);
-    border: 1px solid var(--grey-300);
-    background: var(--surface);
-    font-weight: 600;
-    font-size: 0.9375rem;
-    transition: all var(--dur-fast) var(--ease);
-    &:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-    // la categoría activa usa su color como ACENTO (la rueda tiene su propia paleta)
-    &--sel {
-      background: var(--chip, var(--navy-500));
-      border-color: var(--chip, var(--navy-500));
-      color: var(--chip-texto, #fff);
-    }
-  }
-  &__punto {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8);
-  }
-}
-
-// Zona que se desvanece al cambiar de categoría: ~250 ms de salida, ~300 ms de entrada, con un poco de escala
-.zona {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sp-4);
-  width: 100%;
-  &--saliendo {
-    opacity: 0;
-    transform: scale(0.97);
-    transition: opacity var(--dur-fade-out) var(--ease), transform var(--dur-fade-out) var(--ease);
-  }
-  &--entrando {
-    animation: zona-entra var(--dur-base) var(--ease-out) both;
-  }
-}
-@keyframes zona-entra {
-  from {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-}
-
-// Chips de premio (cada uno con lo que queda)
-.premios {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--sp-2);
-  &__chip {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    min-width: 120px;
-    padding: var(--sp-2) var(--sp-4);
-    border-radius: var(--r-lg);
-    border: 1px solid var(--grey-300);
-    background: var(--surface);
-    text-align: center;
-    transition: all var(--dur-fast) var(--ease);
-    strong {
-      font-size: 0.9375rem;
-    }
-    small {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-    }
-    &--sel {
-      border-color: var(--acento);
-      box-shadow: 0 0 0 2px var(--acento);
-    }
-    &--agotado {
-      opacity: 0.5;
-      cursor: not-allowed;
-      strong {
-        text-decoration: line-through;
-      }
-    }
-  }
-  &__monto {
-    font-size: 0.8125rem;
-    font-weight: 700;
-    color: var(--orange-700);
-  }
-}
-
-.premio {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+// Línea de estado sobre la tira: contador normal o rifa de respaldo (acento distinto)
+.franja {
+  margin: 0;
   text-align: center;
-  animation: premio-entra var(--dur-base) var(--ease-out) both;
-  &__etq {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--text-muted);
-    font-weight: 600;
-  }
-  &__nombre {
-    font-size: clamp(1.25rem, 3vw, 1.75rem);
-    // acento de la categoría, oscurecido un poco para que se lea sobre fondo claro
-    color: color-mix(in srgb, var(--acento, var(--navy-500)) 72%, #000);
-  }
-  &__monto {
-    font-weight: 700;
-    color: color-mix(in srgb, var(--acento, var(--orange-700)) 72%, #000);
-  }
-}
-@keyframes premio-entra {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
-.rueda-caja {
-  width: min(560px, 100%, 54vh);
-  padding: var(--sp-3);
-  @include m.bp(sm) {
-    width: min(100%, 92vw);
-  }
-}
-.rueda-vacia {
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  text-align: center;
-  padding: var(--sp-8);
-  border-radius: 50%;
-  border: 2px dashed var(--grey-300);
   color: var(--text-muted);
+  font-size: 1.0625rem;
+  strong {
+    color: var(--text);
+  }
+  &--respaldo {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-3);
+    padding: var(--sp-2) var(--sp-5);
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--acento) 14%, #fff);
+    border: 2px solid var(--acento);
+    color: color-mix(in srgb, var(--acento) 70%, #000);
+    small {
+      font-weight: 500;
+    }
+  }
+  &__etq {
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 0.75rem;
+    font-weight: 800;
+  }
+}
+
+// La tira va sobre un escenario oscuro: nada compite con ella
+.tira-caja {
+  width: min(1100px, 100%);
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-xl);
+  background: radial-gradient(700px 240px at 50% 50%, var(--dk-surface-2), var(--dk-bg));
+  box-shadow: var(--sh-3);
 }
 
 .ganadores {
@@ -288,36 +179,67 @@
     color: var(--text-muted);
     font-size: 0.9375rem;
   }
+  &__contador {
+    margin: calc(-1 * var(--sp-2)) 0 var(--sp-3);
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
   &__lista {
     display: flex;
     flex-direction: column;
   }
-  &__grupo + &__grupo {
-    margin-top: var(--sp-4);
-  }
-  &__premio-titulo {
-    font-size: 0.8125rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--orange-700);
-    padding-bottom: var(--sp-1);
-    border-bottom: 2px solid var(--orange-300);
-  }
   &__item {
-    display: flex;
-    flex-direction: column;
-    padding: var(--sp-3) 0;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: 'num nombre' 'premio premio';
+    align-items: baseline;
+    column-gap: var(--sp-2);
+    padding: var(--sp-2);
     border-bottom: 1px solid var(--border);
+    font-size: 0.9375rem;
     &:last-child {
       border-bottom: 0;
     }
-    strong {
-      font-size: 1rem;
-    }
-    span {
-      font-size: 0.8125rem;
-      color: var(--text-muted);
-    }
+  }
+  &__num {
+    grid-area: num;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--orange-700);
+  }
+  &__nombre {
+    grid-area: nombre;
+    font-weight: 700;
+  }
+  &__premio {
+    grid-area: premio;
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+  }
+  &__chip {
+    grid-area: premio;
+    justify-self: end;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    padding: 1px 8px;
+    border-radius: var(--r-pill);
+    background: var(--navy-100);
+    color: var(--navy-700);
+  }
+  // los 3 más recientes siempre se distinguen
+  &__item--reciente {
+    background: color-mix(in srgb, var(--orange-100) 55%, transparent);
+  }
+  &__mas {
+    margin-top: var(--sp-3);
+    width: 100%;
+    padding: var(--sp-2);
+    border-radius: var(--r-md);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-weight: 600;
+    color: var(--navy-700);
   }
   // entradas nuevas: bajan desde arriba y se resaltan ~2 s (las de la carga inicial no se animan)
   &__item--nuevo {

@@ -13,67 +13,35 @@
       <h1>No hay un sorteo activo</h1>
       <p>Activa un sorteo desde el panel de administración.</p>
     </div>
-  } @else if (!s.categorias().length) {
-    <div class="pres__estado">
-      <h1>Este sorteo aún no tiene categorías</h1>
-    </div>
   } @else {
-    <!-- Categoría y premio -->
+    <!-- Encabezado: sorteo y contador (o rifa de respaldo) -->
     <header class="pres__cab">
-      @if (s.categorias().length > 1) {
-        <button type="button" class="pres__flecha pres__oculto" aria-label="Categoría anterior" (click)="s.moverCategoria(-1)">‹</button>
-      }
-      <div class="pres__titulo" [class.pres__titulo--saliendo]="s.transicion() === 'saliendo'" [class.pres__titulo--entrando]="s.transicion() === 'entrando'">
+      <div class="pres__titulo">
         <span class="pres__sorteo">{{ s.sorteo()?.nombre }}</span>
-        <h1>{{ s.categoria()?.nombre }}</h1>
-        @if (s.premio(); as pr) {
-          @for (x of [pr]; track x.premio_id) {
+        @if (s.modoRespaldo()) {
+          <h1 class="pres__respaldo">Rifa de respaldo</h1>
+          @if (s.premioRespaldo(); as pr) {
             <p class="pres__premio">
-              {{ x.descripcion }}
-              @if (x.valor !== null) {
-                <span>· RD$ {{ x.valor | number: '1.0-2' }}</span>
+              Se sortea: {{ pr.descripcion }}
+              @if (pr.valor !== null) {
+                <span>· RD$ {{ pr.valor | number: '1.0-2' }}</span>
               }
-              @if (x.cantidad > 1) {
-                <small>· quedan {{ x.restantes }} de {{ x.cantidad }}</small>
+              @if (pr.cantidad > 1) {
+                <small>· quedan {{ pr.restantes }} de {{ pr.cantidad }}</small>
               }
             </p>
           }
-        }
-        @if (s.premios().length > 1) {
-          <div class="pres__premios" role="radiogroup" aria-label="Premio">
-            @for (p of s.premios(); track p.premio_id) {
-              <button
-                type="button"
-                role="radio"
-                class="pres__premio-chip"
-                [class.pres__premio-chip--sel]="p.premio_id === s.premioId()"
-                [attr.aria-checked]="p.premio_id === s.premioId()"
-                [disabled]="s.ocupado() || p.restantes <= 0"
-                (click)="s.elegirPremio(p.premio_id)"
-              >{{ nombreCorto({ descripcion: p.descripcion, valor: p.valor }) }} <small>{{ p.restantes > 0 ? p.restantes + '/' + p.cantidad : 'agotado' }}</small></button>
-            }
-          </div>
+        } @else {
+          <h1>Quedan {{ s.enJuego() }} de {{ s.totalNumeros() }} números</h1>
         }
       </div>
-      @if (s.categorias().length > 1) {
-        <button type="button" class="pres__flecha pres__oculto" aria-label="Categoría siguiente" (click)="s.moverCategoria(1)">›</button>
-      }
     </header>
 
-    <!-- Rueda -->
+    <!-- Tira de números -->
     <main class="pres__centro">
-      @if (s.segmentos().length) {
-        <div class="pres__rueda" [class.pres__rueda--saliendo]="s.transicion() === 'saliendo'" [class.pres__rueda--entrando]="s.transicion() === 'entrando'">
-          <app-ruleta-wheel
-            [participantes]="s.segmentos()"
-            [colores]="s.colores()"
-            [acento]="s.acento()"
-            (segmentoCruzado)="sonido.tick()"
-          />
-        </div>
-      } @else {
-        <p class="pres__estado">Esta categoría no tiene participantes disponibles.</p>
-      }
+      <div class="pres__tira">
+        <app-tira-numeros [numeros]="s.numeros()" [acento]="s.acento()" (segmentoCruzado)="sonido.tick()" />
+      </div>
       @if (s.errorGiro()) {
         <p class="pres__error" role="alert">{{ s.errorGiro() }}</p>
       }
@@ -82,10 +50,10 @@
     <!-- Ganadores (franja delgada) -->
     <footer class="pres__franja" aria-label="Ganadores">
       @if (ultimosGanadores().length) {
-        <span class="pres__franja-etq">Ganadores</span>
+        <span class="pres__franja-etq">{{ entregados() }} de {{ s.totalUnidades() }} entregados</span>
         <ol>
           @for (g of ultimosGanadores(); track s.clave(g)) {
-            <li><strong>{{ g.nombre_participante }}</strong> <span>{{ g.premio_descripcion }} {{ unidad(g.premio_cantidad_indice, g.premio_cantidad) }}</span></li>
+            <li><strong>#{{ g.numero_participante }} · {{ g.nombre_participante }}</strong> <span>{{ g.premio_descripcion }} {{ unidad(g.premio_cantidad_indice, g.premio_cantidad) }}</span></li>
           }
         </ol>
       }
@@ -95,7 +63,7 @@
   <!-- Controles discretos (se ocultan con el cursor) -->
   <div class="pres__controles pres__oculto">
     @if ((s.puedeGirar() || s.ocupado()) && !s.cargando()) {
-      <button type="button" class="pres__btn pres__btn--girar" [class.pres__btn--ocupado]="s.ocupado()" [disabled]="s.ocupado() || !s.segmentos().length" (click)="girar()">
+      <button type="button" class="pres__btn pres__btn--girar" [class.pres__btn--ocupado]="s.ocupado()" [disabled]="s.ocupado() || !s.numeros().length" (click)="girar()">
         @if (s.ocupado()) { <span class="pres__spinner" aria-hidden="true"></span> }
         Girar <kbd>Espacio</kbd>
       </button>
@@ -114,22 +82,6 @@
     <button type="button" class="pres__btn" (click)="ayudaAbierta.set(true)" title="Atajos (?)">?</button>
   </div>
 
-  <!-- Selector rápido del próximo giro (R): solo en mi pantalla, abajo a la izquierda -->
-  @if (selectorAbierto()) {
-    <div class="rig" role="dialog" aria-label="Elegir próximo giro">
-      @if (filtro()) {
-        <p class="rig__filtro">Buscar: {{ filtro() }}</p>
-      }
-      <ol class="rig__lista">
-        @for (p of candidatos(); track p.id; let i = $index) {
-          <li><kbd>{{ i + 1 }}</kbd> {{ p.nombre }}</li>
-        } @empty {
-          <li class="rig__vacio">Sin coincidencias</li>
-        }
-      </ol>
-      <p class="rig__pie"><kbd>0</kbd> / Esc aleatorio · <kbd>R</kbd> cerrar</p>
-    </div>
-  }
 </div>
 
 <!-- Revelación -->
@@ -144,11 +96,9 @@
 <app-modal [abierto]="ayudaAbierta()" [oscuro]="true" titulo="Atajos de teclado" (cerrar)="ayudaAbierta.set(false)">
   <dl class="ayuda">
     <dt><kbd>Espacio</kbd></dt><dd>Girar la ruleta</dd>
-    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Cambiar de categoría</dd>
     <dt><kbd>F</kbd></dt><dd>Pantalla completa</dd>
     <dt><kbd>M</kbd></dt><dd>Sonido sí / no</dd>
     <dt><kbd>L</kbd></dt><dd>Entrar como administrador</dd>
-    <dt><kbd>R</kbd></dt><dd>Elegir el próximo giro (solo administrador)</dd>
     <dt><kbd>Esc</kbd></dt><dd>Cerrar tarjeta o ventana</dd>
     <dt><kbd>?</kbd></dt><dd>Esta ayuda</dd>
   </dl>

@@ -1,0 +1,102 @@
+@use 'mixins' as m;
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  @include m.bp(lg) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @include m.bp(sm) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.cifra {
+  @include m.card;
+  padding: var(--sp-3) var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  span {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  strong {
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// Cobertura: rojo (faltan) / verde (exacta) / ámbar (sobran)
+.cobertura {
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  font-weight: 700;
+  &--falta {
+    background: #fde3e3;
+    color: #9c1f1f;
+    border: 1px solid #f3b4b4;
+  }
+  &--exacta {
+    background: #dff3e8;
+    color: #14633a;
+    border: 1px solid #a9dcc0;
+  }
+  &--sobra,
+  &--aviso {
+    background: #fff0d6;
+    color: #8a5300;
+    border: 1px solid #f1d29a;
+  }
+  a {
+    margin-left: var(--sp-2);
+    text-decoration: underline;
+    color: inherit;
+  }
+}
+.subcifras {
+  margin: 0 0 var(--sp-4);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.inventario {
+  th button {
+    font: inherit;
+    font-weight: 700;
+    color: inherit;
+    text-align: inherit;
+    cursor: pointer;
+  }
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .grupo th {
+    background: var(--navy-100);
+    color: var(--navy-700);
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 0.8125rem;
+  }
+  .subtotal td {
+    font-weight: 700;
+    background: var(--grey-50);
+  }
+  .total td {
+    font-weight: 800;
+    background: var(--navy-500);
+    color: #fff;
+  }
+  .agotado {
+    color: var(--c-error);
+    font-weight: 700;
+  }
+}

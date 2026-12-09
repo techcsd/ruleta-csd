@@ -77,3 +77,41 @@ confirmar. No se borra nada: los resultados anulados siguen en *Resultados → M
 | Un giro se hizo por error | Está en *Resultados*. Quita la marca “Ya ganó” a esa persona en *Participantes → Reiniciar*, o *Reiniciar resultados* si fue todo. |
 | La lectura de foto falla | Revisa que la Edge Function esté desplegada y el secreto configurado (`docs/SUPABASE.md`). Mientras, pega los nombres a mano. |
 | Hay una versión nueva | Aparece un aviso con **Actualizar**; hazlo entre giros, no durante uno. |
+
+---
+
+# Ronda 3 — la noche del evento con números
+
+> Flujo escrito a partir del diseño de la ronda 3 (`CONTEXTO-3-RULETA-CSD.md` no estaba disponible al redactarlo: revisa que coincida con tu plan).
+
+## Antes (días antes)
+
+1. **Categorías y premios.** Crea las categorías y sus premios con cantidades. Puedes elegir artículos del catálogo (se copia nombre y monto).
+2. **Números.** En *Números* importa la lista de nombres (cada persona recibe el siguiente número; la revisión muestra el rango, p. ej.
+   "números 71 a 104"). *Renumerar 1…N* reordena por categoría → participante → nombre (solo antes de que haya resultados).
+3. **Asignar categorías por rangos.** Pega `1-20, 45, 47-50`, elige la categoría destino y confirma la vista previa. Esa hoja es el secreto:
+   el público solo ve números.
+4. **Inventario.** Revisa la cobertura: *Faltan N premios* (rojo), *Cobertura exacta* (verde) o *Sobran N unidades* (ámbar). Si hay números en
+   "categorías sin premios disponibles" no entrarán al sorteo: corrígelo antes del evento (filtro *Categoría sin premios* en Números).
+5. Descarga el inventario (Excel / PDF / Word) para contabilidad.
+
+### El truco "un número, un premio" (amaño exacto)
+
+Para que un número concreto gane un premio concreto: crea una categoría con **un solo premio de una sola unidad** y mueve **solo ese número**
+a esa categoría. Como el premio sale de la categoría del ganador, ese número ganará exactamente ese premio cuando salga, y hasta entonces
+la tira se ve igual que con cualquier otro número. Nada de esto se ve en pantalla.
+
+## Durante
+
+1. Marca **Presentes** (interruptor *Presente*): quien no llegó queda fuera de la tira. La acción masiva sirve para marcar a quienes no vinieron.
+2. En *Control en vivo* (móvil) habilita la ruleta. Verás *"Quedan N números en juego"*. Con *Bloquear después de cada giro* desactivado (valor por
+   defecto en sorteos nuevos) se gira libremente mientras esté habilitada; activado, hace falta un desbloqueo por giro.
+3. **El ganador no está en la sala:** en *Control en vivo* (o *Resultados*) toca **No estaba presente** en su fila y confirma. Se anula su
+   resultado, queda fuera el resto de la noche y el premio vuelve al stock.
+
+## Rifa de respaldo (una vez al año)
+
+1. *Respaldo*: revisa los **premios sobrantes** y cuántos presentes hay en el listado de respaldo.
+2. **Rifar este premio**: la pantalla pública cambia a modo respaldo ("Rifa de respaldo — se sortea: …", acento morado).
+3. En *Control en vivo* habilita y gira. Un ganador de respaldo no repite en el respaldo (sí pudo ganar antes en el sorteo principal).
+4. **Salir del modo respaldo** devuelve la pantalla al sorteo normal (también ocurre solo al entregarse la última unidad).

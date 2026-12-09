@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Sorteo } from '../../core/models/sorteo.model';
-import { decidirRefresco, mismaLista, sorteoCambio } from './refresco';
+import { decidirRefresco, firmaGanadores, mismaLista, sorteoCambio } from './refresco';
 
 const sorteo = (id: string, extra: Partial<Sorteo> = {}): Sorteo => ({
   id,
@@ -11,6 +11,7 @@ const sorteo = (id: string, extra: Partial<Sorteo> = {}): Sorteo => ({
   permitir_giro_publico: false,
   giro_habilitado: false,
   auto_bloquear_tras_giro: true,
+  respaldo_premio_id: null,
   creado_en: '',
   actualizado_en: '',
   ...extra,
@@ -57,5 +58,22 @@ describe('mismaLista', () => {
     expect(mismaLista(a, [a[1], a[0]])).toBe(false);
     expect(mismaLista(a, [a[0]])).toBe(false);
     expect(mismaLista(a, [a[0], { id: '2', nombre: 'Luisa' }])).toBe(false);
+  });
+});
+
+describe('ronda 3: modo respaldo y huella de ganadores', () => {
+  it('armar o desarmar el modo respaldo cuenta como cambio visible', () => {
+    expect(sorteoCambio(sorteo('s1'), sorteo('s1', { respaldo_premio_id: 'p1' }))).toBe(true);
+    expect(sorteoCambio(sorteo('s1', { respaldo_premio_id: 'p1' }), sorteo('s1', { respaldo_premio_id: 'p1' }))).toBe(false);
+  });
+
+  it('firmaGanadores cambia con un ganador nuevo o al anularse el más reciente, aunque la longitud sea la misma', () => {
+    const f = (premio_id: string, girado_en: string) => ({ premio_id, premio_cantidad_indice: 1, girado_en });
+    const a = [f('p1', '2026-12-09T20:00:00Z')];
+    expect(firmaGanadores(a)).toBe(firmaGanadores([...a]));
+    expect(firmaGanadores([f('p2', '2026-12-09T20:05:00Z'), ...a])).not.toBe(firmaGanadores(a));
+    // con el límite de 100 filas la longitud no cambia, pero entra uno nuevo y sale el más antiguo
+    expect(firmaGanadores([f('p3', '2026-12-09T21:00:00Z')])).not.toBe(firmaGanadores(a));
+    expect(firmaGanadores([])).toBe('0|');
   });
 });

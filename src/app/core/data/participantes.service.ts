@@ -16,6 +16,15 @@ export class ParticipantesService {
     return data;
   }
 
+  // Todos los participantes del sorteo (hoja de asignación), ordenados por número; los sin número al final.
+  async cargarSorteo(sorteoId: string): Promise<Participante[]> {
+    const data = await this.sb.run<Participante[]>(
+      this.sb.client.from('participantes').select('*').eq('sorteo_id', sorteoId).order('numero', { nullsFirst: false }).order('nombre'),
+    );
+    this._participantes.set(data);
+    return data;
+  }
+
   // Sin tocar el signal compartido.
   async listar(categoriaId: string): Promise<Participante[]> {
     return this.sb.run<Participante[]>(
@@ -97,7 +106,8 @@ export class ParticipantesService {
 
   // Inserta en una sola llamada los nombres YA revisados por el usuario (pantalla de revisión).
   // Vuelve a descartar los que ya existen por si la lista cambió mientras se revisaba.
-  async importarNombres(categoriaId: string, nombres: string[]): Promise<{ insertados: number; omitidos: number }> {
+  // Los números se asignan al insertar: consecutivos desde `desdeNumero` (el siguiente libre del sorteo).
+  async importarNombres(categoriaId: string, nombres: string[], desdeNumero?: number): Promise<{ insertados: number; omitidos: number }> {
     const actuales = await this.listar(categoriaId);
     const vistos = new Set(actuales.map((p) => normalizarNombre(p.nombre).toLowerCase()));
     const nuevos: string[] = [];
@@ -109,7 +119,8 @@ export class ParticipantesService {
     }
     if (!nuevos.length) return { insertados: 0, omitidos: nombres.length };
     const base = actuales.length;
-    const filas = nuevos.map((nombre, i) => ({ categoria_id: categoriaId, nombre, orden: base + i }));
+    // sin `desdeNumero` el trigger de la base asigna el siguiente libre
+    const filas = nuevos.map((nombre, i) => ({ categoria_id: categoriaId, nombre, orden: base + i, ...(desdeNumero ? { numero: desdeNumero + i } : {}) }));
     const insertados = await this.sb.run<Participante[]>(this.sb.client.from('participantes').insert(filas).select());
     this._participantes.update((l) => [...l, ...insertados]);
     return { insertados: insertados.length, omitidos: nombres.length - insertados.length };

@@ -3,7 +3,7 @@ import { Component, afterNextRender, effect, input, output } from '@angular/core
 import { GanadorGiro } from '../../../core/models/resultado.model';
 import { etiquetaUnidad } from '../../utils/premios';
 
-// Tarjeta de revelación: nombre, categoría y premio. Se cierra con clic/Esc o a los 12 s.
+// Tarjeta de revelación: número, nombre y premio (nunca la categoría). Se cierra con clic/Esc o a los 12 s.
 // `entrada` se emite cuando la tarjeta ya está pintada: el confeti y la fanfarria se atan a ella.
 @Component({
   selector: 'app-tarjeta-ganador',

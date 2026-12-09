@@ -1,0 +1,123 @@
+:host {
+  display: block;
+  width: 100%;
+}
+.tira {
+  --ficha-w: 140px;
+  --ficha-gap: 14px;
+  position: relative;
+  width: 100%;
+  padding: 28px 0; // espacio para los carets del marcador
+
+  &__ventana {
+    position: relative;
+    overflow: hidden;
+    height: calc(var(--ficha-w) * 1.1);
+    // máscaras suaves a los lados: las fichas entran y salen sin "aparecer de golpe"
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%);
+  }
+
+  // deriva de reposo: oscila unos píxeles muy despacio; se detiene al empezar un giro
+  &__deriva {
+    height: 100%;
+    animation: tira-deriva 9s ease-in-out -4.5s infinite alternate;
+  }
+  &--girando &__deriva {
+    animation: none;
+  }
+
+  &__carril {
+    display: flex;
+    gap: var(--ficha-gap);
+    width: max-content;
+    height: 100%;
+    will-change: transform;
+  }
+
+  &__ficha {
+    flex: 0 0 var(--ficha-w);
+    display: grid;
+    place-items: center;
+    height: 100%;
+    border-radius: var(--r-lg, 16px);
+    background: linear-gradient(160deg, var(--dk-surface-2, #12263d), var(--dk-surface, #0c1a2b));
+    border: 1px solid var(--dk-border, rgba(255, 255, 255, 0.1));
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  }
+
+  &__num {
+    font-family: var(--font);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums; // los dígitos miden lo mismo: el ancho no "baila"
+    font-feature-settings: 'tnum' 1;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: var(--dk-text, #f4f7fb);
+    font-size: calc(var(--ficha-w) * 0.5);
+    &--medio {
+      font-size: calc(var(--ficha-w) * 0.4);
+    }
+    &--largo {
+      font-size: calc(var(--ficha-w) * 0.31);
+    }
+  }
+
+  &__vacia {
+    margin: 0;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    color: var(--dk-muted, #9fb2c8);
+    font-size: 1.1rem;
+    text-align: center;
+  }
+
+  // marcador central
+  &__marcador {
+    position: absolute;
+    inset: -28px auto -28px 50%;
+    width: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 2;
+  }
+  &__linea {
+    flex: 1;
+    width: 3px;
+    margin: 0 0 0 0;
+    background: var(--acento, var(--orange-500));
+    box-shadow: 0 0 14px var(--acento, var(--orange-500));
+    border-radius: 2px;
+  }
+  &__caret {
+    width: 0;
+    height: 0;
+    border-left: 12px solid transparent;
+    border-right: 12px solid transparent;
+    &--arriba {
+      border-top: 18px solid var(--acento, var(--orange-500));
+    }
+    &--abajo {
+      border-bottom: 18px solid var(--acento, var(--orange-500));
+    }
+  }
+}
+
+@keyframes tira-deriva {
+  from {
+    transform: translateX(-6px);
+  }
+  to {
+    transform: translateX(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tira__deriva {
+    animation: none;
+  }
+}

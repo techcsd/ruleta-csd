@@ -3,7 +3,7 @@ import { MENSAJES_GIRO, mapearErrorGiro } from './giro.service';
 
 describe('mapearErrorGiro', () => {
   it('traduce cada código conocido al español', () => {
-    for (const codigo of ['GIRO_BLOQUEADO', 'PREMIO_AGOTADO', 'PREMIO_INVALIDO', 'NO_AUTORIZADO', 'CATEGORIA_INVALIDA', 'SORTEO_NO_ACTIVO', 'SIN_PARTICIPANTES']) {
+    for (const codigo of ['GIRO_BLOQUEADO', 'PREMIO_AGOTADO', 'PREMIO_INVALIDO', 'NO_AUTORIZADO', 'CATEGORIA_INVALIDA', 'SORTEO_NO_ACTIVO', 'SIN_PARTICIPANTES', 'NUMERO_DUPLICADO', 'SORTEO_CON_RESULTADOS', 'SIN_NUMEROS_EN_JUEGO', 'MODO_RESPALDO_ACTIVO', 'RESPALDO_NO_ARMADO', 'NOMBRE_DUPLICADO', 'RESULTADO_YA_ANULADO']) {
       expect(mapearErrorGiro({ message: codigo })).toBe(MENSAJES_GIRO[codigo]);
     }
   });

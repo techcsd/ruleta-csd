@@ -1,4 +1,4 @@
-<div class="publico" [style.--acento]="s.acento()">
+<div class="publico" [class.publico--respaldo]="s.modoRespaldo()" [style.--acento]="s.acento()">
   <!-- Cabecera -->
   <header class="publico__cab">
     <div class="publico__titulo">
@@ -33,8 +33,7 @@
     <!-- Primera carga: esqueleto con forma de ruleta (nunca el "no hay sorteo" antes de que responda el servidor) -->
     <main class="publico__cuerpo" aria-busy="true">
       <section class="publico__principal" aria-label="Cargando la ruleta">
-        <app-skeleton forma="chip" [cantidad]="3" />
-        <div class="rueda-caja"><app-skeleton forma="rueda" /></div>
+        <div class="tira-caja"><app-skeleton forma="linea" [cantidad]="3" /></div>
       </section>
       <aside class="ganadores" aria-hidden="true">
         <app-skeleton forma="linea" [cantidad]="5" />
@@ -50,120 +49,61 @@
       <h2>No hay un sorteo activo</h2>
       <p>Cuando se active un sorteo, la ruleta aparecerá aquí.</p>
     </div>
-  } @else if (!s.categorias().length) {
-    <div class="publico__estado">
-      <h2>Este sorteo aún no tiene categorías</h2>
-      <p>Vuelve en unos minutos.</p>
-    </div>
   } @else {
     <main class="publico__cuerpo">
-      <!-- Ruleta -->
-      <section class="publico__principal" aria-label="Ruleta">
-        <div class="categorias" role="tablist" aria-label="Categoría">
-          @for (c of s.categorias(); track c.id) {
-            <button
-              type="button"
-              role="tab"
-              class="categorias__chip"
-              [class.categorias__chip--sel]="c.id === s.categoriaDestino()"
-              [style.--chip]="c.color"
-              [style.--chip-texto]="textoSobre(c.color)"
-              [attr.aria-selected]="c.id === s.categoriaDestino()"
-              [disabled]="s.ocupado()"
-              (click)="s.elegirCategoria(c.id)"
-            >
-              <span class="categorias__punto" [style.background]="c.color"></span>{{ c.nombre }}
-            </button>
-          }
-        </div>
-
-        <!-- Todo lo que cambia con la categoría se desvanece a la vez (transición) -->
-        <div class="zona" [class.zona--saliendo]="s.transicion() === 'saliendo'" [class.zona--entrando]="s.transicion() === 'entrando'">
-          <!-- Premios de la categoría -->
-          @if (s.premios().length) {
-            <div class="premios" role="radiogroup" aria-label="Premio">
-              @for (p of s.premios(); track p.premio_id) {
-                <button
-                  type="button"
-                  role="radio"
-                  class="premios__chip"
-                  [class.premios__chip--sel]="p.premio_id === s.premioId()"
-                  [class.premios__chip--agotado]="p.restantes <= 0"
-                  [attr.aria-checked]="p.premio_id === s.premioId()"
-                  [disabled]="s.ocupado() || p.restantes <= 0"
-                  (click)="s.elegirPremio(p.premio_id)"
-                >
-                  <strong>{{ p.descripcion }}</strong>
-                  @if (p.valor !== null) { <span class="premios__monto">RD$ {{ p.valor | number: '1.0-2' }}</span> }
-                  <small>{{ p.restantes > 0 ? 'quedan ' + p.restantes + ' de ' + p.cantidad : 'agotado' }}</small>
-                </button>
-              }
-            </div>
-          }
-
-          <!-- Premio en juego (se re-crea al cambiar para repetir la entrada) -->
-          @if (s.premio(); as pr) {
-            @for (x of [pr]; track x.premio_id) {
-              <div class="premio">
-                <span class="premio__etq">Premio en juego</span>
-                <strong class="premio__nombre">{{ x.descripcion }}</strong>
-                @if (x.valor !== null) {
-                  <span class="premio__monto">RD$ {{ x.valor | number: '1.0-2' }}</span>
-                }
-              </div>
-            }
-          }
-
-          <div class="rueda-caja">
-            @if (s.segmentos().length) {
-              <app-ruleta-wheel [participantes]="s.segmentos()" [colores]="s.colores()" [acento]="s.acento()" />
-            } @else {
-              <div class="rueda-vacia">
-                <p>Esta categoría no tiene participantes disponibles.</p>
-              </div>
+      <!-- Tira de números -->
+      <section class="publico__principal" aria-label="Sorteo">
+        @if (s.modoRespaldo()) {
+          <div class="franja franja--respaldo">
+            <span class="franja__etq">Rifa de respaldo</span>
+            @if (s.premioRespaldo(); as pr) {
+              <strong class="franja__texto">se sortea: {{ pr.descripcion }}
+                @if (pr.valor !== null) { <span>· RD$ {{ pr.valor | number: '1.0-2' }}</span> }
+                @if (pr.cantidad > 1) { <small>· quedan {{ pr.restantes }} de {{ pr.cantidad }}</small> }
+              </strong>
             }
           </div>
+        } @else {
+          <p class="franja franja--contador">Quedan <strong>{{ s.enJuego() }}</strong> de {{ s.totalNumeros() }} números</p>
+        }
+
+        <div class="tira-caja">
+          <app-tira-numeros [numeros]="s.numeros()" [acento]="s.acento()" (segmentoCruzado)="sonido.tick()" />
         </div>
 
         @if (s.errorGiro()) {
           <p class="publico__error" role="alert">{{ s.errorGiro() }}</p>
         }
 
-        <!-- Zona del botón: o hay botón, o hay un mensaje claro, o no hay nada (ruleta bloqueada) -->
-        @if (s.sinPremios()) {
-          <p class="publico__aviso">Esta categoría todavía no tiene premios.</p>
-        } @else if (s.agotadosTodos()) {
-          <p class="publico__aviso">Todos los premios de esta categoría ya se entregaron.</p>
-        } @else if (s.puedeGirar() || s.ocupado()) {
-          @if (s.premio(); as pr) {
-            <app-boton variante="acento" tamano="lg" [cargando]="s.ocupado()" [deshabilitado]="!s.segmentos().length" (pulsado)="girar()">
-              ¡Girar por {{ nombreCorto(pr) }}!
-            </app-boton>
-          }
+        <!-- Zona del botón: o hay botón, o no hay nada (ruleta bloqueada) -->
+        @if (s.puedeGirar() || s.ocupado()) {
+          <app-boton variante="acento" tamano="lg" [cargando]="s.ocupado()" [deshabilitado]="!s.numeros().length" (pulsado)="girar()">
+            ¡GIRAR!
+          </app-boton>
         }
       </section>
 
-      <!-- Ganadores, agrupados por premio -->
+      <!-- Ganadores: filas compactas, el más reciente primero -->
       <aside class="ganadores" aria-label="Ganadores">
         <h2>Ganadores</h2>
+        <p class="ganadores__contador">{{ s.ganadores().length }} de {{ s.totalUnidades() }} entregados</p>
         @if (!s.ganadores().length) {
           <p class="ganadores__vacio">Todavía no hay ganadores en este sorteo.</p>
         } @else {
-          @for (grupo of s.ganadoresPorPremio(); track grupo.clave) {
-            <section class="ganadores__grupo">
-              <h3 class="ganadores__premio-titulo">
-                {{ grupo.descripcion }}
-                @if (grupo.valor !== null) { <span>· RD$ {{ grupo.valor | number: '1.0-2' }}</span> }
-              </h3>
-              <ol class="ganadores__lista">
-                @for (g of grupo.ganadores; track s.clave(g)) {
-                  <li class="ganadores__item" [class.ganadores__item--nuevo]="s.esNuevo(g)">
-                    <strong>{{ g.nombre_participante }}</strong>
-                    <span>{{ g.categoria_nombre }} {{ unidad(g.premio_cantidad_indice, g.premio_cantidad) }}</span>
-                  </li>
-                }
-              </ol>
-            </section>
+          <ol class="ganadores__lista">
+            @for (g of filas(); track s.clave(g); let i = $index) {
+              <li class="ganadores__item" [class.ganadores__item--reciente]="i < 3" [class.ganadores__item--nuevo]="s.esNuevo(g)">
+                <span class="ganadores__num">#{{ g.numero_participante }}</span>
+                <span class="ganadores__nombre">{{ g.nombre_participante }}</span>
+                <span class="ganadores__premio">{{ g.premio_descripcion }} {{ unidad(g.premio_cantidad_indice, g.premio_cantidad) }}</span>
+                @if (g.es_respaldo) { <span class="ganadores__chip">Respaldo</span> }
+              </li>
+            }
+          </ol>
+          @if (hayMas()) {
+            <button type="button" class="ganadores__mas" (click)="verTodos.set(!verTodos())">
+              {{ verTodos() ? 'Ver menos' : 'Ver todos (' + s.ganadores().length + ')' }}
+            </button>
           }
         }
       </aside>

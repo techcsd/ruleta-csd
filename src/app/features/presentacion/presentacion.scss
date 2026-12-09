@@ -83,41 +83,12 @@
       color: var(--dk-muted);
     }
   }
-  &__premios {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--sp-2);
-    margin-top: var(--sp-2);
+  &__respaldo {
+    color: color-mix(in srgb, var(--acento) 70%, #fff);
   }
-  &__premio-chip {
-    @include m.glass(0.06);
-    padding: 4px var(--sp-3);
-    border-radius: var(--r-pill);
-    font-size: 0.8125rem;
-    color: var(--dk-text);
-    transition: all var(--dur-fast) var(--ease);
-    small {
-      color: var(--dk-muted);
-    }
-    &--sel {
-      border-color: var(--acento, var(--orange-500));
-      box-shadow: 0 0 0 1px var(--acento, var(--orange-500));
-    }
-    &:disabled {
-      opacity: 0.45;
-    }
-  }
-  // cambio de categoría: texto y rueda se desvanecen (≈250 ms) y vuelven (≈300 ms)
-  &__titulo--saliendo,
-  &__rueda--saliendo {
-    opacity: 0;
-    transform: scale(0.97);
-    transition: opacity var(--dur-fade-out) var(--ease), transform var(--dur-fade-out) var(--ease);
-  }
-  &__titulo--entrando,
-  &__rueda--entrando {
-    animation: pres-zona-entra var(--dur-base) var(--ease-out) both;
+  &__tira {
+    width: min(100%, 1500px);
+    margin: 0 auto;
   }
   &__estado--carga &__rueda {
     width: min(100%, 60vh, 80vw);
@@ -129,18 +100,6 @@
     border: 2px solid currentColor;
     border-right-color: transparent;
     animation: pres-gira var(--dur-spin) linear infinite;
-  }
-  &__flecha {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    font-size: 2rem;
-    line-height: 1;
-    color: var(--dk-muted);
-    @include m.glass(0.05);
-    &:hover {
-      color: #fff;
-    }
   }
 
   &__centro {
@@ -255,50 +214,6 @@ kbd {
   text-align: center;
 }
 
-// selector rápido (R): pequeño y discreto, abajo a la izquierda
-.rig {
-  position: fixed;
-  left: var(--sp-4);
-  bottom: var(--sp-4);
-  z-index: 30;
-  width: 230px;
-  max-height: 60vh;
-  padding: var(--sp-3);
-  border-radius: var(--r-md);
-  background: rgba(7, 15, 26, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  font-size: 0.8125rem;
-  color: var(--dk-text);
-  &__filtro {
-    margin-bottom: var(--sp-1);
-    color: var(--orange-300);
-  }
-  &__lista {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    li {
-      display: flex;
-      align-items: center;
-      gap: var(--sp-2);
-      padding: 2px 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-  }
-  &__vacio {
-    color: var(--dk-muted);
-  }
-  &__pie {
-    margin-top: var(--sp-2);
-    padding-top: var(--sp-2);
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    color: var(--dk-muted);
-    font-size: 0.6875rem;
-  }
-}
-
 .ayuda {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -313,12 +228,6 @@ kbd {
   }
 }
 
-@keyframes pres-zona-entra {
-  from {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-}
 @keyframes pres-premio-entra {
   from {
     opacity: 0;

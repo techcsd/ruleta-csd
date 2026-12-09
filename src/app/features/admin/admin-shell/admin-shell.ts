@@ -22,8 +22,9 @@ export class AdminShell implements OnInit {
     { ruta: 'control', texto: 'Control en vivo' },
     { ruta: 'sorteos', texto: 'Sorteos' },
     { ruta: 'categorias', texto: 'Categorías' },
-    { ruta: 'participantes', texto: 'Participantes' },
-    { ruta: 'preseleccion', texto: 'Preselección' },
+    { ruta: 'numeros', texto: 'Números' },
+    { ruta: 'inventario', texto: 'Inventario' },
+    { ruta: 'respaldo', texto: 'Respaldo' },
     { ruta: 'resultados', texto: 'Resultados' },
   ];
 

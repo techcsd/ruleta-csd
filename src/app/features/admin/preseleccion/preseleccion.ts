@@ -1,3 +1,4 @@
+// DEPRECATED (ronda 3): el amaño ahora es la asignación de números a categorías. Sin ruta ni entrada de menú; se conserva en el repo.
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { CategoriasService } from '../../../core/data/categorias.service';
 import { ParticipantesService } from '../../../core/data/participantes.service';

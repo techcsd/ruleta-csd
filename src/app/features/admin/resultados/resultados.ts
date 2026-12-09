@@ -2,6 +2,8 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, effect, inject, signal } from '@angular/core';
 import { CategoriasService } from '../../../core/data/categorias.service';
 import { PremiosService } from '../../../core/data/premios.service';
+import { RealtimeService } from '../../../core/data/realtime.service';
+import { ConfirmService } from '../../../shared/ui/confirm-modal/confirm.service';
 import { ResultadosService } from '../../../core/data/resultados.service';
 import { ResultadoAdmin } from '../../../core/models/resultado.model';
 import { Boton } from '../../../shared/ui/boton/boton';
@@ -21,6 +23,9 @@ export class AdminResultados {
   private readonly categoriasSvc = inject(CategoriasService);
   private readonly premiosSvc = inject(PremiosService);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly realtime = inject(RealtimeService);
+  protected readonly ausentando = signal<string | null>(null);
 
   protected readonly resultados = signal<ResultadoAdmin[]>([]);
   protected readonly cargando = signal(false);
@@ -41,6 +46,31 @@ export class AdminResultados {
       const anulados = this.verAnulados();
       if (id) void this.cargar(id, anulados);
     });
+  }
+
+  // Misma acción y confirmación que en Control en vivo.
+  protected async noEstabaPresente(r: ResultadoAdmin): Promise<void> {
+    if (this.ausentando()) return;
+    const quien = `${r.nombre_participante}${r.numero_participante !== null ? ` (Nº ${r.numero_participante})` : ''}`;
+    const ok = await this.confirm.confirmar({
+      titulo: 'No estaba presente',
+      mensaje: `¿Marcar a ${quien} como no presente? Se anula su resultado y el ${r.premio_descripcion} vuelve al stock.`,
+      textoConfirmar: 'Sí, no estaba',
+      peligro: true,
+    });
+    if (!ok) return;
+    this.ausentando.set(r.id);
+    try {
+      const f = await this.svc.marcarAusente(r.id);
+      this.toast.ok(`Premio devuelto al stock: ${f.premio_descripcion} · el número ${f.numero ?? '—'} queda fuera.`);
+      const s = this.ctx.sorteoId();
+      if (s) this.realtime.anunciarCambioNumeros(s);
+      await this.cargar();
+    } catch (e) {
+      this.toast.error((e as Error).message);
+    } finally {
+      this.ausentando.set(null);
+    }
   }
 
   protected async cargar(id = this.ctx.sorteoId(), anulados = this.verAnulados()): Promise<void> {

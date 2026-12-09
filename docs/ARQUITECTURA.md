@@ -162,3 +162,72 @@ rueda (ángulo medio entre 180° y 360°) la etiqueta se gira 180° y se inviert
 Angular standalone + signals, sin NgModules. Capas: `core/` (cliente Supabase, auth, modelos, servicios de datos,
 audio, PWA) · `features/` (vistas) · `shared/` (UI reutilizable y utilidades puras, probadas con Vitest).
 `RuletaSesion` (provista por pantalla, no global) concentra el flujo común de la vista pública y la presentación.
+
+---
+
+# Ronda 3 — motor por números
+
+> Esta sección **sustituye** el flujo "categoría → premio → participantes" descrito arriba. La ronda 2 sigue siendo válida para el
+> habilitador, el tiempo real, el reinicio y los importadores.
+
+## Número → categoría → premio
+
+```
+  pozo (numeros_en_juego)          hoja secreta                  premio
+  ┌──────────────────────┐        ┌───────────────────┐        ┌──────────────────────────┐
+  │ presentes (activo)   │  gana  │ Nº 96 → categoría │ sale de │ premios de ESA categoría │
+  │ sin ganar (o repetir)│ ─────▶ │ "Plata"           │ ──────▶ │ con unidades restantes   │
+  │ categoría con stock  │  azar  └───────────────────┘  azar   └──────────────────────────┘
+  └──────────────────────┘
+```
+
+* Un participante **es un número** dentro de un sorteo (`participantes.numero`, único por sorteo; `participantes.sorteo_id` lo rellena un
+  trigger desde la categoría). La categoría es la hoja de asignación secreta detrás del número.
+* La pantalla pública solo dibuja **números** (`ruleta.numeros_en_juego`). Nombre y categoría solo existen dentro del resultado de un
+  giro, y el nombre solo se publica al terminar la animación. `anon` ya no puede leer `participantes`.
+* `ruleta.girar_numero(sorteo)`: bloquea el sorteo (`for update`), exige `giro_habilitado`, elige un número del pozo al azar, un premio al
+  azar entre los de **su** categoría con unidades, escribe el resultado con todos los *snapshots* (`numero_participante`, nombre, categoría,
+  premio, valor) y devuelve también `numeros_restantes` para el contador público. No lee `fue_preseleccionado` ni `ruleta.preseleccion`.
+* **Condición 4 del pozo (RC13):** un número cuya categoría ya no tiene premios sale solo de la tira; nunca hay un ganador sin premio.
+  `PREMIO_AGOTADO` queda como guarda de errores.
+* **Presente** (`participantes.activo`) es el interruptor antiguo "participa": un ausente queda fuera del pozo.
+
+## Rifa de respaldo (premio primero)
+
+Al revés que el sorteo principal: el admin arma un premio sobrante (`sorteos.respaldo_premio_id`) y se sortea entre `numeros_respaldo`
+(presentes, sin mirar categoría ni `ya_gano`; se excluye a quien ya ganó un premio de respaldo). `rifa_respaldo` no toca `ya_gano`,
+marca `resultados.es_respaldo` y limpia el modo solo al entregarse la última unidad. Mientras el modo está activo `girar_numero` se
+niega (`MODO_RESPALDO_ACTIVO`) y `rifa_respaldo` solo acepta el premio armado (`RESPALDO_NO_ARMADO`).
+
+## No estaba presente
+
+`marcar_ausente(resultado)`: anula el resultado (`anulado_motivo = 'ausente'`), pone al participante `activo = false`, recalcula `ya_gano`
+y el premio vuelve al stock solo (todo conteo filtra `not anulado`). `reiniciar_sorteo` sella `anulado_motivo = 'reinicio'` y desarma el
+modo respaldo.
+
+## Inventario y cobertura
+
+`stock_premios` / `resumen_stock` (solo admin). `cobertura = unidades restantes − presentes sin premio`: negativo = gente que se quedaría
+sin nada. Catálogo de artículos (`ruleta.articulos`, solo admin): elegir uno **copia** nombre y valor al premio; el catálogo nunca
+reescribe premios ni resultados pasados.
+
+## Privacidad pública: qué ve `anon`
+
+| Objeto | anon |
+|---|---|
+| `numeros_en_juego`, `numeros_respaldo` | números + id opaco (nada de nombres/categorías) |
+| `conteos_publicos` | dos totales agregados |
+| `resultados_publicos(sorteo, límite)` | número, nombre, premio, valor, hora, unidad, `es_respaldo`; **sin categoría**; con 8 s de retraso |
+| `participantes`, `articulos`, `resultados`, `preseleccion`, `stock_premios`, `resumen_stock`, `premios_sobrantes` | **sin acceso** |
+
+Nota Realtime: Realtime aplica RLS, así que `postgres_changes` sobre `participantes` solo llega a sesiones de admin. Para que la pantalla
+pública se entere de cambios de presentes/números, el panel envía un Broadcast `numeros-cambiaron`
+(`RealtimeService.anunciarCambioNumeros`). El sondeo de 5 s sigue siendo el respaldo.
+
+## Frontend de la ronda 3
+
+* `shared/ui/tira-numeros`: la tira (mismo contrato que `RuletaWheel`, que sigue en el repo sin usarse). Matemática pura en
+  `shared/utils/tira-math.ts` (carrete con el ganador exactamente una vez en el índice 38, desfase final ±35 % de la ficha).
+* `RuletaSesion`: sorteo → números → giro. Conserva intactos el sondeo + Realtime, `decidirRefresco`, el límite de 12 s, los listeners de
+  visibilidad/red y la regla "nada se refresca durante un giro ni con la tarjeta abierta".
+* Admin: **Números** (`/admin/numeros`, antes Participantes), **Inventario**, **Respaldo**, Control en vivo y Resultados actualizados.

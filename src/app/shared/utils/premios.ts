@@ -34,7 +34,7 @@ export interface GrupoGanadores {
 export function agruparGanadoresPorPremio(ganadores: readonly ResultadoPublico[]): GrupoGanadores[] {
   const grupos = new Map<string, GrupoGanadores>();
   for (const g of ganadores) {
-    const clave = g.premio_id ?? `${g.categoria_nombre}|${g.premio_descripcion}|${g.premio_valor}`;
+    const clave = g.premio_id ?? `${g.premio_descripcion}|${g.premio_valor}`;
     let grupo = grupos.get(clave);
     if (!grupo) {
       grupo = { clave, descripcion: g.premio_descripcion, valor: g.premio_valor, ganadores: [] };

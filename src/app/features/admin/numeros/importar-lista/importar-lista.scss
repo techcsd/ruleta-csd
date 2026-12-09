@@ -241,3 +241,12 @@
     transform: rotate(360deg);
   }
 }
+
+.imp__rango {
+  margin: var(--sp-2) 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--orange-100);
+  color: var(--orange-900);
+  font-size: 0.9375rem;
+}

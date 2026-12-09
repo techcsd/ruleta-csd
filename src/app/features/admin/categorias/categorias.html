@@ -86,6 +86,11 @@
     <!-- Premios -->
     <fieldset class="premios-form">
       <legend>Premios de la categoría</legend>
+      <datalist id="catalogo-articulos">
+        @for (a of articulosSvc.articulos(); track a.id) {
+          <option [value]="a.nombre">{{ a.valor_sugerido !== null ? 'RD$ ' + a.valor_sugerido : '' }}</option>
+        }
+      </datalist>
       @for (p of borradores(); track p.clave; let i = $index; let ultimo = $last) {
         <div class="premio-form" [class.premio-form--apagado]="!p.activo">
           <div class="premio-form__campos">
@@ -99,9 +104,19 @@
                 [class.invalido]="tocado() && descripcionInvalida(p)"
                 [ngModel]="p.descripcion"
                 [ngModelOptions]="{ standalone: true }"
-                (ngModelChange)="cambiarPremio(p.clave, { descripcion: $event })"
+                list="catalogo-articulos"
+                autocomplete="off"
+                (ngModelChange)="alEscribirPremio(p, $event)"
               />
               @if (tocado() && descripcionInvalida(p)) { <span class="campo__error">Describe el premio.</span> }
+              @if (p.articuloId) {
+                <span class="campo__ayuda">Del catálogo (se copió el nombre y el monto; editarlos aquí no cambia el catálogo).</span>
+              } @else if (p.descripcion.trim().length >= 3) {
+                <label class="switch premio-form__catalogo">
+                  <input type="checkbox" [ngModel]="p.guardarEnCatalogo" [ngModelOptions]="{ standalone: true }" (ngModelChange)="cambiarPremio(p.clave, { guardarEnCatalogo: $event })" />
+                  <span class="switch__pista"></span> Guardar este premio en el catálogo
+                </label>
+              }
             </div>
             <div class="campo premio-form__valor">
               <label [for]="'pv-' + p.clave">Monto RD$ (opcional)</label>

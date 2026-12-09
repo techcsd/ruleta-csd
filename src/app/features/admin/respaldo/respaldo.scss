@@ -1,0 +1,34 @@
+.modo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-4);
+  padding: var(--sp-4);
+  border-radius: var(--r-lg);
+  background: #f1e4f7;
+  border: 2px solid #8e44ad;
+  color: #4a1a63;
+  p {
+    margin: var(--sp-1) 0 0;
+  }
+}
+.resumen-resp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-6);
+  margin: 0 0 var(--sp-3);
+  font-size: 1.0625rem;
+  span {
+    color: var(--text-muted);
+  }
+}
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fila-armada td {
+  background: #f1e4f7;
+}

@@ -230,3 +230,10 @@
     text-decoration: none;
   }
 }
+
+.campo__ayuda {
+  display: block;
+  margin-top: var(--sp-1);
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}

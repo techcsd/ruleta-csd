@@ -28,6 +28,7 @@ export class AdminSorteos {
   protected readonly nombre = signal('');
   protected readonly descripcion = signal('');
   protected readonly tocado = signal(false);
+  protected readonly autoBloquear = signal(false);
   protected readonly guardando = signal(false);
   protected readonly ocupado = signal<string | null>(null);
 
@@ -39,6 +40,7 @@ export class AdminSorteos {
     this.editando.set(null);
     this.nombre.set('');
     this.descripcion.set('');
+    this.autoBloquear.set(false); // RC25: por defecto se gira libremente mientras esté habilitada
     this.tocado.set(false);
     this.modalAbierto.set(true);
   }
@@ -63,7 +65,7 @@ export class AdminSorteos {
         await this.svc.actualizar(e.id, datos);
         this.toast.ok('Sorteo actualizado.');
       } else {
-        const creado = await this.svc.crear(datos);
+        const creado = await this.svc.crear({ ...datos, auto_bloquear_tras_giro: this.autoBloquear() });
         if (!this.ctx.sorteoId()) await this.ctx.elegirSorteo(creado.id);
         this.toast.ok('Sorteo creado.');
       }

@@ -139,3 +139,28 @@ Deja activada la verificación de JWT (por defecto). Para probar: inicia sesión
 Una foto reducida a 2000 px son del orden de 2–3 mil tokens de entrada más unos cientos de salida (una lista de ~50 nombres): con un
 modelo pequeño de visión es del orden de **céntimos de dólar o menos por foto**. Un PDF escaneado envía una imagen por página (máx. 5).
 Consulta el precio vigente del modelo configurado antes del evento; el coste está acotado por el límite de tamaño y por exigir admin.
+
+---
+
+## 8. Migraciones de la ronda 3 (08–13)
+
+Se ejecutan **en este orden**, después de `01`–`07`. Todas son aditivas y repetibles (no se borra ninguna columna ni función).
+
+| # | Archivo | Qué hace |
+|---|---|---|
+| 08 | `20261209_08_numeros.sql` | `participantes.numero` + `sorteo_id` (trigger), backfill, índice único por sorteo, quita el acceso público a `participantes`, `renumerar_sorteo`, `mover_numeros`, `asignar_numero`, `resultados.numero_participante` |
+| 09 | `20261209_09_articulos.sql` | Catálogo `articulos` (solo admin) + `premios.articulo_id` + backfill |
+| 10 | `20261209_10_giro_por_numero.sql` | `numeros_en_juego`, `girar_numero`, `conteos_publicos`, `resultados_publicos(sorteo, límite)` sin categoría (la de 1 argumento queda como envoltorio deprecado con `categoria_nombre` = null); añade `resultados.es_respaldo` y `sorteos.respaldo_premio_id` |
+| 11 | `20261209_11_ausente.sql` | `anulado_motivo`, `marcar_ausente`, `reiniciar_sorteo` actualizado, default `auto_bloquear_tras_giro = false` (solo sorteos nuevos), comentarios DEPRECATED de la preselección |
+| 12 | `20261209_12_respaldo.sql` | `premios_sobrantes`, `numeros_respaldo`, `rifa_respaldo` |
+| 13 | `20261209_13_stock.sql` | `stock_premios`, `resumen_stock` (solo admin) |
+
+**Despliegue:** primero el SQL (08→13), después el frontend. El frontend nuevo no funciona sin 08–13, y el antiguo (ronda 2) deja de ver
+`participantes` en la pantalla pública en cuanto se ejecuta la 08.
+
+**Pruebas:** `npm run test:sql` ejecuta todas las migraciones dos veces en PGlite (Postgres en memoria con roles `anon`/`authenticated`) y
+comprueba backfills, permisos de `anon`, el pozo, el giro, la ausencia, el respaldo, la numeración y el inventario.
+(La migración `01` no se repite en la segunda pasada: su `create or replace` de `resultados_publicos` ya no cabe tras la `04`.)
+
+**Deprecado, no borrado:** `girar_premio(uuid)`, `girar(uuid)`, `resultados_publicos(uuid)`, la tabla `preseleccion` y `fijar_preseleccion`.
+Recomendación futura: `revoke execute … from anon` sobre `girar_premio`/`girar` cuando ya no queden clientes antiguos.

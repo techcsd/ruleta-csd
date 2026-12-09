@@ -14,6 +14,7 @@ export function sorteoCambio(a: Sorteo | null, b: Sorteo | null): boolean {
     a.nombre !== b.nombre ||
     a.giro_habilitado !== b.giro_habilitado ||
     a.auto_bloquear_tras_giro !== b.auto_bloquear_tras_giro ||
+    (a.respaldo_premio_id ?? null) !== (b.respaldo_premio_id ?? null) ||
     a.permitir_repetidos !== b.permitir_repetidos
   );
 }
@@ -27,6 +28,13 @@ export function decidirRefresco(actual: Sorteo | null, nuevo: Sorteo | null, hay
   if (!actual && !nuevo) return 'nada';
   if (!actual || !nuevo || actual.id !== nuevo.id) return 'recarga-total';
   return 'actualizar';
+}
+
+// Huella del listado público de ganadores: cambia al entrar uno nuevo, al anularse uno o al salir el más
+// antiguo del límite (la longitud sola no lo detectaría con 100 filas).
+export function firmaGanadores(lista: readonly { premio_id: string | null; premio_cantidad_indice: number | null; girado_en: string }[]): string {
+  const f = lista[0];
+  return `${lista.length}|${f ? `${f.premio_id}|${f.premio_cantidad_indice}|${f.girado_en}` : ''}`;
 }
 
 // ¿Mismo contenido de rueda? Evita reiniciar la rotación cuando nada cambió.

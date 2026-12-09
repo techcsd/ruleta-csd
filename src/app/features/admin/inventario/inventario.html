@@ -1,0 +1,102 @@
+<section class="pagina">
+  <header class="pagina__cab">
+    <div>
+      <h1>Inventario</h1>
+      <p>Stock global de premios del sorteo, cuánto dinero hay en juego y si alcanza para todos.</p>
+    </div>
+    <div class="pagina__acciones">
+      <app-boton variante="secundario" [cargando]="exportando() === 'xlsx'" [deshabilitado]="!resumen() || !!exportando()" (pulsado)="exportar('xlsx')">Excel</app-boton>
+      <app-boton variante="secundario" [cargando]="exportando() === 'pdf'" [deshabilitado]="!resumen() || !!exportando()" (pulsado)="exportar('pdf')">PDF</app-boton>
+      <app-boton variante="secundario" [cargando]="exportando() === 'docx'" [deshabilitado]="!resumen() || !!exportando()" (pulsado)="exportar('docx')">Word</app-boton>
+    </div>
+  </header>
+
+  @if (cargando() && !resumen()) {
+    <app-skeleton forma="fila" [cantidad]="6" />
+  } @else if (resumen(); as r) {
+    <!-- Tarjetas -->
+    <div class="cifras">
+      <div class="cifra"><span>Unidades totales</span><strong>{{ r.unidades }}</strong></div>
+      <div class="cifra"><span>Entregadas</span><strong>{{ r.entregadas }}</strong></div>
+      <div class="cifra"><span>Restantes</span><strong>{{ r.restantes }}</strong></div>
+      <div class="cifra"><span>Monto total</span><strong>{{ dinero(r.monto_total) }}</strong></div>
+      <div class="cifra"><span>Monto entregado</span><strong>{{ dinero(r.monto_entregado) }}</strong></div>
+      <div class="cifra"><span>Monto restante</span><strong>{{ dinero(r.monto_restante) }}</strong></div>
+    </div>
+
+    <!-- Cobertura (RC24) -->
+    @if (cobertura(); as c) {
+      <p class="cobertura cobertura--{{ c.nivel }}" role="status">{{ c.texto }}</p>
+    }
+    @if (sinPremios() > 0) {
+      <p class="cobertura cobertura--aviso" role="status">
+        Hay {{ sinPremios() }} {{ sinPremios() === 1 ? 'número' : 'números' }} en categorías sin premios disponibles: no entrarán al sorteo.
+        <a routerLink="/admin/numeros" [queryParams]="{ estado: 'sin-premios' }">Verlos en Números</a>
+      </p>
+    }
+    <p class="subcifras">{{ r.numeros }} números · {{ r.presentes }} presentes · {{ r.en_juego }} en juego · {{ r.sin_premio }} presentes sin premio todavía</p>
+
+    <!-- Tabla -->
+    @if (!filas().length) {
+      <p class="vacio">Este sorteo todavía no tiene premios activos.</p>
+    } @else {
+      <div class="tarjeta tabla-scroll">
+        <table class="tabla inventario">
+          <thead>
+            <tr>
+              <th><button type="button" (click)="ordenar('premio')">Premio {{ flecha('premio') }}</button></th>
+              <th><button type="button" (click)="ordenar('articulo')">Artículo {{ flecha('articulo') }}</button></th>
+              <th class="num"><button type="button" (click)="ordenar('valor')">Valor unit. {{ flecha('valor') }}</button></th>
+              <th class="num"><button type="button" (click)="ordenar('cantidad')">Cantidad {{ flecha('cantidad') }}</button></th>
+              <th class="num"><button type="button" (click)="ordenar('entregados')">Entregados {{ flecha('entregados') }}</button></th>
+              <th class="num"><button type="button" (click)="ordenar('restantes')">Restantes {{ flecha('restantes') }}</button></th>
+              <th class="num"><button type="button" (click)="ordenar('montoTotal')">Monto total {{ flecha('montoTotal') }}</button></th>
+              <th class="num"><button type="button" (click)="ordenar('montoEntregado')">Monto entregado {{ flecha('montoEntregado') }}</button></th>
+              <th class="num"><button type="button" (click)="ordenar('montoRestante')">Monto restante {{ flecha('montoRestante') }}</button></th>
+            </tr>
+          </thead>
+          @for (g of vista().grupos; track g.categoria) {
+            <tbody>
+              <tr class="grupo"><th colspan="9">{{ g.categoria }}</th></tr>
+              @for (f of g.filas; track $index) {
+                <tr>
+                  <td>{{ f.premio }}</td>
+                  <td>{{ f.articulo || '—' }}</td>
+                  <td class="num">{{ dinero(f.valor) }}</td>
+                  <td class="num">{{ f.cantidad }}</td>
+                  <td class="num">{{ f.entregados }}</td>
+                  <td class="num" [class.agotado]="f.restantes === 0">{{ f.restantes }}</td>
+                  <td class="num">{{ dinero(f.montoTotal) }}</td>
+                  <td class="num">{{ dinero(f.montoEntregado) }}</td>
+                  <td class="num">{{ dinero(f.montoRestante) }}</td>
+                </tr>
+              }
+              <tr class="subtotal">
+                <td colspan="3">Subtotal {{ g.categoria }}</td>
+                <td class="num">{{ g.subtotal.cantidad }}</td>
+                <td class="num">{{ g.subtotal.entregados }}</td>
+                <td class="num">{{ g.subtotal.restantes }}</td>
+                <td class="num">{{ dinero(g.subtotal.montoTotal) }}</td>
+                <td class="num">{{ dinero(g.subtotal.montoEntregado) }}</td>
+                <td class="num">{{ dinero(g.subtotal.montoRestante) }}</td>
+              </tr>
+            </tbody>
+          }
+          <tfoot>
+            <tr class="total">
+              <td colspan="3">TOTALES</td>
+              <td class="num">{{ vista().totales.cantidad }}</td>
+              <td class="num">{{ vista().totales.entregados }}</td>
+              <td class="num">{{ vista().totales.restantes }}</td>
+              <td class="num">{{ dinero(vista().totales.montoTotal) }}</td>
+              <td class="num">{{ dinero(vista().totales.montoEntregado) }}</td>
+              <td class="num">{{ dinero(vista().totales.montoRestante) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    }
+  } @else {
+    <p class="vacio">Elige un sorteo para ver su inventario.</p>
+  }
+</section>

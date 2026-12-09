@@ -26,6 +26,8 @@ export class ImportarLista {
   readonly categoriaId = input<string | null>(null);
   readonly categoriaNombre = input('');
   readonly existentes = input<string[]>([]);
+  // siguiente número libre del sorteo: los nombres nuevos se numeran desde aquí
+  readonly desdeNumero = input(1);
   readonly cerrar = output<void>();
   readonly importado = output<number>();
 
@@ -236,7 +238,7 @@ export class ImportarLista {
     if (!cid || !nombres.length || this.importando()) return;
     this.importando.set(true);
     try {
-      const r = await this.participantesSvc.importarNombres(cid, nombres);
+      const r = await this.participantesSvc.importarNombres(cid, nombres, this.desdeNumero());
       this.toast.ok(`${r.insertados} participantes importados${r.omitidos ? ` (${r.omitidos} omitidos por ya existir)` : ''}.`);
       this.importado.emit(r.insertados);
       this.cerrar.emit();

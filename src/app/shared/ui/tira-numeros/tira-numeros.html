@@ -1,0 +1,28 @@
+<div class="tira" [class.tira--girando]="girando()" [style.--acento]="acento()" [style.--ficha-w.px]="ancho()" [style.--ficha-gap.px]="gap()">
+  <div class="tira__ventana" #ventana role="img" [attr.aria-label]="etiqueta()">
+    @if (total()) {
+      <!-- Deriva lenta en reposo (se detiene al girar) -->
+      <div class="tira__deriva" #deriva>
+        <!-- Carril de fichas: solo números -->
+        <div class="tira__carril" #carril [style.transform]="'translate3d(' + xReposo() + 'px, 0, 0)'">
+          @for (f of carrete(); track f.clave) {
+            <div class="tira__ficha">
+              <span class="tira__num" [class.tira__num--medio]="f.numero > 99" [class.tira__num--largo]="f.numero > 999">{{ f.numero }}</span>
+            </div>
+          }
+        </div>
+      </div>
+    } @else {
+      <p class="tira__vacia">No quedan números en juego</p>
+    }
+
+    <!-- Marcador fijo: línea vertical con un caret arriba y otro abajo (color del sorteo) -->
+    @if (total()) {
+      <div class="tira__marcador" aria-hidden="true">
+        <span class="tira__caret tira__caret--arriba"></span>
+        <span class="tira__linea"></span>
+        <span class="tira__caret tira__caret--abajo"></span>
+      </div>
+    }
+  </div>
+</div>

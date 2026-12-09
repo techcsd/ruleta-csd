@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ResultadoAdmin, ResultadoPublico } from '../models/resultado.model';
 import { SupabaseService } from '../supabase/supabase.service';
+import { mapearErrorGiro } from './giro.service';
 
 @Injectable({ providedIn: 'root' })
 export class ResultadosService {
@@ -14,11 +15,11 @@ export class ResultadosService {
   }
 
   // Último giro vigente de un premio (para el panel de control en vivo).
-  async ultimoDePremio(premioId: string): Promise<Pick<ResultadoAdmin, 'id' | 'nombre_participante' | 'girado_en'> | null> {
+  async ultimoDePremio(premioId: string): Promise<Pick<ResultadoAdmin, 'id' | 'nombre_participante' | 'numero_participante' | 'premio_descripcion' | 'girado_en'> | null> {
     return this.sb.run(
       this.sb.client
         .from('resultados')
-        .select('id,nombre_participante,girado_en')
+        .select('id,nombre_participante,numero_participante,premio_descripcion,girado_en')
         .eq('premio_id', premioId)
         .eq('anulado', false)
         .order('girado_en', { ascending: false })
@@ -38,9 +39,17 @@ export class ResultadosService {
     return count ?? 0;
   }
 
-  // Ganadores visibles al público (RPC; sin fue_preseleccionado ni anulados).
-  async resultadosPublicos(sorteoId: string): Promise<ResultadoPublico[]> {
-    const data = await this.sb.run<ResultadoPublico[]>(this.sb.client.rpc('resultados_publicos', { p_sorteo_id: sorteoId }));
+  // Ganadores visibles al público (RPC; sin categoría, sin anulados; 8 s de retraso).
+  // La RPC de 2 argumentos no tiene `default`: siempre se pasa el límite.
+  async resultadosPublicos(sorteoId: string, limite = 100): Promise<ResultadoPublico[]> {
+    const data = await this.sb.run<ResultadoPublico[]>(this.sb.client.rpc('resultados_publicos', { p_sorteo_id: sorteoId, p_limite: limite }));
     return data ?? [];
+  }
+
+  // "No estaba presente": anula el resultado, saca al participante del bote y devuelve el premio al stock.
+  async marcarAusente(resultadoId: string): Promise<{ premio_descripcion: string; numero: number | null; nombre: string }> {
+    const { data, error } = await this.sb.client.rpc('marcar_ausente', { p_resultado_id: resultadoId });
+    if (error) throw new Error(mapearErrorGiro(error));
+    return (Array.isArray(data) ? data[0] : data) as { premio_descripcion: string; numero: number | null; nombre: string };
   }
 }
