@@ -189,7 +189,7 @@ export class ImportarPremios {
         await this.premSvc.crear({ categoria_id: cid, descripcion: f.premio.trim(), valor, cantidad: Number(f.cantidad), orden, articulo_id: articulo?.id ?? null });
         premiosCreados++;
       }
-      this.toast.ok(`${premiosCreados} premios importados${creadas ? ` y ${creadas} categorías nuevas` : ''}.`);
+      this.toast.ok(`${premiosCreados} ${premiosCreados === 1 ? 'premio importado' : 'premios importados'}${creadas ? ` y ${creadas} ${creadas === 1 ? 'categoría nueva' : 'categorías nuevas'}` : ''}.`);
       this.importado.emit();
       this.reiniciar();
       this.cerrar.emit();

@@ -24,7 +24,7 @@
     } @else {
       <p class="ip__resumen">
         Se importarán <strong>{{ resumen().premios }}</strong> premios ({{ resumen().unidades }} unidades · RD$ {{ resumen().monto | number: '1.0-2' }})
-        @if (resumen().categoriasNuevas) { y se crearán <strong>{{ resumen().categoriasNuevas }}</strong> categorías nuevas }
+        @if (resumen().categoriasNuevas) { y se {{ resumen().categoriasNuevas === 1 ? 'creará' : 'crearán' }} <strong>{{ resumen().categoriasNuevas }}</strong> {{ resumen().categoriasNuevas === 1 ? 'categoría nueva' : 'categorías nuevas' }} }
         @if (resumen().omitidas) { · {{ resumen().omitidas }} omitidos (ya existen o los desmarcaste) }
       </p>
       @if (resumen().invalidas) {

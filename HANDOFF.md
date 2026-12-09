@@ -52,6 +52,12 @@ Respaldo → *Rifar este premio* (confirmación) → banner morado en Control en
 "quedan N de M") → giros con Espacio → resultados `es_respaldo` con `ya_gano` intacto, ganadores de respaldo excluidos del pozo de respaldo
 (24 → 23 → 21 presentes), el modo se desarma solo con la última unidad, y *Salir del modo respaldo* manual vuelve a la pantalla normal.
 
+## Importar premios desde un documento — HECHO
+*Categorías → Importar premios (documento)*: Excel/CSV con encabezados (incluido el Excel exportado del Inventario) se lee en el navegador sin IA; PDF, Word y fotos
+pasan por la Edge Function `leer-premios` (Claude, misma clave; solo admins, 401 sin sesión) → revisión editable → crea categorías y premios (enlazados al catálogo).
+Probado en producción con el PDF real `inventario-premios-…pdf` (17 premios / 75 unidades / RD$ 112,500, igual que el documento), con el mismo PDF otra vez
+(los 17 salen "Ya existe" y se omiten), con un Excel sin categoría (obliga a escribirla) y con una tabla de Word. Datos de prueba borrados.
+
 ## Girar desde el móvil — HECHO (SQL 14–15)
 Botón **GIRAR** en Control en vivo (app Android o web): un toque habilita y ordena el giro; la presentación lo ejecuta al instante (Broadcast directo +
 `solicitar_giro` autenticado en paralelo + `girar_remoto` en un solo viaje; 0 filas si no hay petición de admin ⇒ un Broadcast falso no gira). Probado con toques
