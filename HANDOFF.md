@@ -1,16 +1,15 @@
 # HANDOFF — Ruleta CSD
 
-**Estado (2026-12-09): ronda 3 TERMINADA EN LOCAL, SIN COMMIT NI DESPLIEGUE.** Producción (`ruleta.constructorasd.com`) sigue en la ronda 2
-(commit `fc31add`). Nada de la ronda 3 está aplicado a `csd-core` ni subido a GitHub/Vercel.
+**Estado (2026-12-09): ronda 3 DESPLEGADA en producción** (commit `dfd805b`; SQL 08–13 aplicadas a `csd-core`; deploy Vercel
+`dpl_FoPPZY7AkeDe77vPCRhsvjfumVhy`). https://ruleta.constructorasd.com — nadie la usa aún: sigue en desarrollo, se puede probar y reiniciar sin riesgo.
+Producción se despliega a mano (`npx vercel@latest deploy --prod --yes`); el push a GitHub NO dispara deploy (`vercel git connect` lo activaría).
 
 ## Pendiente de Xaviel
-1. **Revisar y dar luz verde** para: aplicar el SQL `20261209_08` → `_13` en `csd-core` (en ese orden, uno por uno en el SQL editor) y
-   **después** commit + push (Vercel). El frontend nuevo no funciona sin el SQL; y en cuanto se ejecute la 08 la pantalla pública de la
-   ronda 2 deja de ver `participantes`.
-2. `supabase secrets set ANTHROPIC_API_KEY=…` (RC21: sin él la lectura de fotos devuelve `SERVICIO_NO_CONFIGURADO`).
-3. Pasar a mano la lista de `COBERTURA-NOTAS.md` (no estaba en el repo; ver "Faltaba" abajo).
+1. `supabase secrets set ANTHROPIC_API_KEY=…` (RC21: sin él la lectura de fotos devuelve `SERVICIO_NO_CONFIGURADO`).
+2. Prueba a mano en producción (ver "NO verificado"). Los 4 resultados de prueba siguen en el sorteo activo: *Sorteos → Reiniciar resultados*.
+3. Opcional: conectar git → Vercel para que cada push despliegue solo.
 
-## Ronda 3 (en el árbol de trabajo)
+## Ronda 3
 Motor por números (número → categoría → premio) · catálogo de artículos · tira de números · "No estaba presente" · rifa de respaldo ·
 inventario con cobertura y exportaciones (Excel/PDF/Word) · pantalla **Números** con asignación por rangos. Diseño en
 `docs/ARQUITECTURA.md` (sección "Ronda 3"), operación en `docs/OPERACION.md`, migraciones en `docs/SUPABASE.md` §8.
@@ -21,10 +20,12 @@ inventario con cobertura y exportaciones (Excel/PDF/Word) · pantalla **Números
 - `RuletaWheel` sigue en el repo, sin usar. La preselección (pantalla, servicio, tabla, `fijar_preseleccion`) sigue en el repo marcada
   DEPRECATED, sin ruta ni menú (`/admin/preseleccion` redirige a Números). El selector "R" de la presentación se eliminó.
 
-## Verificado en local (ronda 3)
+## Verificado (ronda 3)
 - `npm run build` (producción) OK. `npm test`: 118 pruebas unitarias + 14 de SQL, todas OK (tira, rangos, números, exportaciones,
   refresco, giro; SQL: idempotencia y backfill, pozo, `girar_numero`, `marcar_ausente`, respaldo, renumerar/mover/asignar, stock/cobertura,
   permisos de `anon`).
+- Producción (comprobado desde fuera): sitio 200; `anon` NO lee `participantes`/`articulos`/stock; `numeros_en_juego` devuelve solo números;
+  `resultados_publicos(sorteo, 100)` responde; los 24 participantes quedaron numerados 1–24 y los premios enlazados al catálogo (4 artículos).
 - Bundle: `main` 572.4 → 573.7 kB; `vista-publica` 18.2 → 14.5 kB; `presentacion` 21.5 → 14.7 kB. exceljs/jspdf/docx solo en chunks lazy.
 
 ## NO verificado (hacer en persona)
