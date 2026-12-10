@@ -8,6 +8,7 @@ import { SorteosService } from '../../../core/data/sorteos.service';
 import { ResultadoAdmin } from '../../../core/models/resultado.model';
 import { SupabaseService } from '../../../core/supabase/supabase.service';
 import { ConfirmService } from '../../../shared/ui/confirm-modal/confirm.service';
+import { IconoPremio } from '../../../shared/ui/icono-premio/icono-premio';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { AdminContexto } from '../admin-contexto';
@@ -16,7 +17,7 @@ import { AdminContexto } from '../admin-contexto';
 // cuyo ganador no está en la sala ("No estaba presente"). Nada de esto se pinta en la pantalla proyectada.
 @Component({
   selector: 'app-admin-control',
-  imports: [RouterLink, Skeleton],
+  imports: [RouterLink, Skeleton, IconoPremio],
   templateUrl: './control.html',
   styleUrl: './control.scss',
 })

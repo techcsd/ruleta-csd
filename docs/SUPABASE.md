@@ -166,3 +166,35 @@ comprueba backfills, permisos de `anon`, el pozo, el giro, la ausencia, el respa
 
 **Deprecado, no borrado:** `girar_premio(uuid)`, `girar(uuid)`, `resultados_publicos(uuid)`, la tabla `preseleccion` y `fijar_preseleccion`.
 Recomendación futura: `revoke execute … from anon` sobre `girar_premio`/`girar` cuando ya no queden clientes antiguos.
+
+---
+
+## 9. Migraciones de la ronda 4 (16–19)
+
+Se ejecutan **en este orden**, después de `08`–`15`, en el SQL editor de `csd-core`. Aditivas y repetibles. **Despliega primero el SQL y después el frontend**
+(el frontend nuevo lee `estado_publico` y los campos `icono`; si la RPC `estado_publico` aún no existe cae solo al camino antiguo, pero el resto de pantallas nuevas
+necesita 16–19).
+
+| # | Archivo | Qué hace |
+|---|---|---|
+| 16 | `20261210_16_es_prueba.sql` | `participantes.es_prueba` (+ índice parcial). `numeros_en_juego`, `numeros_respaldo`, `conteos_publicos` y `resumen_stock` filtran `not es_prueba`. `marcar_prueba(uuid[], boolean)` y `borrar_participantes(uuid[])` (se niegan los que tienen un resultado vigente y devuelven sus números) |
+| 17 | `20261210_17_iconos.sql` | `articulos.icono` y `premios.icono` (texto libre, sin `check`: una clave desconocida cae al genérico en el frontend). `girar_numero`, `rifa_respaldo`, `girar_remoto`, `resultados_publicos(uuid, integer)`, `stock_premios` y `premios_sobrantes` devuelven `icono` **al final** de su `returns table`. El valor es el del **premio** (copia), no el del catálogo |
+| 18 | `20261210_18_premios_admin.sql` | `mover_premio`, `borrar_premio`, `borrar_premios` (se niegan con `PREMIO_CON_RESULTADOS` si hay resultados vigentes), `borrar_articulo` (desactiva si algún premio lo usa). `articulos` ya tenía RLS de admin para todo (migración 09): no hace falta ninguna policy nueva |
+| 19 | `20261210_19_estado_publico.sql` | `estado_publico(uuid default null) returns jsonb`: sorteo + `numeros` + `conteos` + `ganadores` + `premio_respaldo` + `servidor_en` en **un solo viaje**. Reutiliza las funciones públicas (hereda `es_prueba` y el retraso de 8 s); concedida a `anon` |
+
+**Códigos de error nuevos** (traducidos en `giro.service.ts`): `PREMIO_CON_RESULTADOS`, `CATEGORIA_OTRO_SORTEO`, `CATEGORIA_IGUAL`.
+
+**Funciones con la firma de retorno ampliada (17).** Postgres no permite cambiar el tipo de retorno con `create or replace`, así que la 17 hace `drop function if exists`
++ `create function` (misma firma de argumentos, mismos permisos) para `girar_numero`, `rifa_respaldo`, `girar_remoto`, `resultados_publicos(uuid, integer)`,
+`stock_premios` y `premios_sobrantes`. No es un borrado: la función sigue existiendo con una columna más. Consecuencia práctica: **las migraciones 04, 10, 12, 13 y 15
+no se pueden volver a ejecutar después de la 17** (recrearían las firmas antiguas). En producción nadie las vuelve a ejecutar; en `npm run test:sql` la segunda pasada
+las salta (junto con la 01). Las nuevas (16–19) sí se repiten siempre.
+
+**Privacidad de `estado_publico`.** La llama `anon`. `numeros` lleva solo `participante_id` y `numero`; `ganadores` lleva lo mismo que `resultados_publicos` (nombre sí,
+categoría no, 8 s por detrás). El sorteo viaja con los mismos campos que el `select *` de hoy. Hay una prueba que compara campo por campo contra las llamadas separadas.
+
+**Pruebas.** `npm run test:sql` (21 pruebas): `es_prueba` en las cuatro funciones por separado, `marcar_prueba`, `borrar_participantes` con un ganador dentro, el `icono` en
+el giro/respaldo/remoto/público (y que la de 1 argumento sigue igual), `mover_premio`/`borrar_premio(s)`/`borrar_articulo` con y sin entregados, y `estado_publico`
+(identidad con las llamadas separadas, modo respaldo, sin sorteo activo, retraso de 8 s y que no contiene nombres ni categorías).
+
+**Deprecado, no borrado:** nada nuevo. Las funciones y columnas de rondas anteriores siguen en su sitio.

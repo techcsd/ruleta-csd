@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, effect, inject, OnInit, signal, untracked, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { SonidoService } from '../../core/audio/sonido.service';
@@ -7,6 +7,7 @@ import { RuletaSesion } from '../../core/data/ruleta-sesion.service';
 import { Confeti } from '../../shared/ui/confeti/confeti';
 import { LoginModal } from '../../shared/ui/login-modal/login-modal';
 import { Modal } from '../../shared/ui/modal/modal';
+import { IconoPremio } from '../../shared/ui/icono-premio/icono-premio';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 import { TarjetaGanador } from '../../shared/ui/tarjeta-ganador/tarjeta-ganador';
 import { TiraNumeros } from '../../shared/ui/tira-numeros/tira-numeros';
@@ -18,7 +19,7 @@ import { etiquetaUnidad } from '../../shared/utils/premios';
 // el "amaño" es la asignación de números a categorías, que se hace en el panel (Números).
 @Component({
   selector: 'app-presentacion',
-  imports: [DecimalPipe, RouterLink, TiraNumeros, TarjetaGanador, Confeti, LoginModal, Modal, Skeleton],
+  imports: [DecimalPipe, RouterLink, IconoPremio, TiraNumeros, TarjetaGanador, Confeti, LoginModal, Modal, Skeleton],
   providers: [RuletaSesion],
   templateUrl: './presentacion.html',
   styleUrl: './presentacion.scss',
@@ -26,6 +27,7 @@ import { etiquetaUnidad } from '../../shared/utils/premios';
     '(document:keydown)': 'tecla($event)',
     '(document:mousemove)': 'actividadRaton()',
     '(document:pointerdown)': 'actividadRaton()',
+    '(document:click)': 'clicFuera($event)',
     '(document:fullscreenchange)': 'sincronizarPantallaCompleta()',
   },
 })
@@ -35,12 +37,16 @@ export class Presentacion implements OnInit {
   protected readonly sonido = inject(SonidoService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly tira = viewChild(TiraNumeros);
   protected readonly confeti = viewChild(Confeti);
+  private readonly botonMenu = viewChild<ElementRef<HTMLButtonElement>>('botonMenu');
 
   protected readonly loginAbierto = signal(false);
   protected readonly ayudaAbierta = signal(false);
+  // menú "···" de la esquina (RD-01): con él abierto, Espacio lo cierra y NO gira
+  protected readonly menuAbierto = signal(false);
   protected readonly pantallaCompleta = signal(false);
   protected readonly cursorOculto = signal(false);
   // "Continuar sin sonido": oculta el aviso de arranque sin silenciar nada de forma permanente
@@ -62,6 +68,10 @@ export class Presentacion implements OnInit {
     // Giro remoto: un admin (el móvil) pidió girar. Esta pantalla lo ejecuta con su animación, sonido y revelación.
     effect(() => {
       if (this.s.solicitudGiro() > 0) untracked(() => this.atenderSolicitud());
+    });
+    // un giro (por teclado, botón o móvil) cierra el menú
+    effect(() => {
+      if (this.s.ocupado()) untracked(() => this.menuAbierto.set(false));
     });
     this.destroyRef.onDestroy(() => {
       clearTimeout(this.temporizadorCursor);
@@ -138,6 +148,70 @@ export class Presentacion implements OnInit {
     if (!this.auth.esAdmin()) this.loginAbierto.set(true);
   }
 
+  // ---- menú "···" ------------------------------------------------------------------
+
+  private itemsMenu(): HTMLElement[] {
+    return Array.from(this.anfitrion.nativeElement.querySelectorAll<HTMLElement>('.pres__menu [role="menuitem"]'));
+  }
+
+  protected alternarMenu(): void {
+    if (this.menuAbierto()) this.cerrarMenu();
+    else {
+      this.menuAbierto.set(true);
+      // el foco entra al menú en cuanto se pinta
+      setTimeout(() => this.itemsMenu()[0]?.focus());
+    }
+  }
+
+  protected cerrarMenu(devolverFoco = true): void {
+    if (!this.menuAbierto()) return;
+    this.menuAbierto.set(false);
+    if (devolverFoco) this.botonMenu()?.nativeElement.focus();
+  }
+
+  // clic fuera del menú (y fuera de su botón) lo cierra
+  protected clicFuera(ev: MouseEvent): void {
+    if (!this.menuAbierto()) return;
+    const destino = ev.target as HTMLElement | null;
+    if (destino?.closest('.pres__menu-ancla')) return;
+    this.cerrarMenu(false);
+  }
+
+  // Elegir una opción: se ejecuta y el menú se cierra.
+  protected elegir(accion: 'sonido' | 'pantalla' | 'atajos' | 'entrar' | 'panel'): void {
+    this.cerrarMenu(accion === 'sonido' || accion === 'pantalla');
+    if (accion === 'sonido') this.sonido.alternarSilencio();
+    else if (accion === 'pantalla') void this.alternarPantallaCompleta();
+    else if (accion === 'atajos') this.ayudaAbierta.set(true);
+    else if (accion === 'entrar') this.abrirLogin();
+  }
+
+  // Teclado con el menú abierto: Esc cierra, Espacio cierra (NO gira), flechas y Tab circulan dentro.
+  private teclaConMenu(ev: KeyboardEvent): void {
+    const items = this.itemsMenu();
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    switch (ev.key) {
+      case 'Escape':
+      case ' ':
+        ev.preventDefault();
+        this.cerrarMenu();
+        break;
+      case 'ArrowDown':
+        ev.preventDefault();
+        items[(i + 1) % items.length]?.focus();
+        break;
+      case 'ArrowUp':
+        ev.preventDefault();
+        items[(i <= 0 ? items.length : i) - 1]?.focus();
+        break;
+      case 'Tab':
+        // foco atrapado: el Tab recorre solo las opciones del menú
+        ev.preventDefault();
+        items[ev.shiftKey ? (i <= 0 ? items.length : i) - 1 : (i + 1) % items.length]?.focus();
+        break;
+    }
+  }
+
   // ---- teclado -------------------------------------------------------------------
 
   protected tecla(ev: KeyboardEvent): void {
@@ -147,6 +221,12 @@ export class Presentacion implements OnInit {
     if (this.loginAbierto()) return;
     if (this.ayudaAbierta()) {
       if (ev.key === '?' || ev.key === 'Escape') this.ayudaAbierta.set(false);
+      return;
+    }
+
+    // con el menú abierto, ninguna tecla gira: Espacio lo cierra (nadie debe girar por accidente buscando el sonido)
+    if (this.menuAbierto() && !this.s.ganadorRevelado()) {
+      this.teclaConMenu(ev);
       return;
     }
 

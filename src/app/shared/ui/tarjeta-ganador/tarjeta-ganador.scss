@@ -51,8 +51,9 @@
   }
   &__premio {
     display: flex;
-    flex-direction: column;
-    gap: var(--sp-1);
+    flex-direction: row;
+    align-items: center;
+    gap: var(--sp-4);
     margin-top: var(--sp-3);
     padding: var(--sp-4) var(--sp-8);
     border-radius: var(--r-lg);
@@ -60,6 +61,28 @@
     border: 1px solid rgba(245, 124, 0, 0.5);
     strong {
       font-size: clamp(1.25rem, 3.4vw, 2rem);
+    }
+  }
+  // columna de texto del premio (igual que antes del ícono: etiqueta, nombre, monto)
+  &__premio-txt {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-1);
+    min-width: 0;
+  }
+  // cuadro redondeado con el acento al 14 %: el ícono hereda --acento (morado en modo respaldo)
+  &__ico {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: clamp(52px, 9vw, 72px);
+    height: clamp(52px, 9vw, 72px);
+    border-radius: 16px;
+    color: color-mix(in srgb, var(--acento, #f57c00) 70%, #fff);
+    background: color-mix(in srgb, var(--acento, #f57c00) 14%, transparent);
+    app-icono-premio {
+      width: 58%;
+      height: 58%;
     }
   }
   &__premio-etq {

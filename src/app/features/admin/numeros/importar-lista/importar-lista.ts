@@ -43,6 +43,8 @@ export class ImportarLista {
   protected readonly importando = signal(false);
   protected readonly error = signal('');
   protected readonly ofrecerPegar = signal(false);
+  // RD-11: meter nombres de ensayo y borrarlos después de un clic. Por defecto desmarcada.
+  protected readonly comoPrueba = signal(false);
 
   // hoja con varias columnas
   protected readonly tabla = signal<Fila[]>([]);
@@ -74,6 +76,7 @@ export class ImportarLista {
     this.importando.set(false);
     this.error.set('');
     this.ofrecerPegar.set(false);
+    this.comoPrueba.set(false);
     this.tabla.set([]);
     this.filas.set([]);
     this.colapsados.set(0);
@@ -238,8 +241,8 @@ export class ImportarLista {
     if (!cid || !nombres.length || this.importando()) return;
     this.importando.set(true);
     try {
-      const r = await this.participantesSvc.importarNombres(cid, nombres, this.desdeNumero());
-      this.toast.ok(`${r.insertados} participantes importados${r.omitidos ? ` (${r.omitidos} omitidos por ya existir)` : ''}.`);
+      const r = await this.participantesSvc.importarNombres(cid, nombres, this.desdeNumero(), this.comoPrueba());
+      this.toast.ok(`${r.insertados} participantes importados${this.comoPrueba() ? ' como de prueba' : ''}${r.omitidos ? ` (${r.omitidos} omitidos por ya existir)` : ''}.`);
       this.importado.emit(r.insertados);
       this.cerrar.emit();
     } catch (e) {

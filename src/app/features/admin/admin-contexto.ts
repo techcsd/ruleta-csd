@@ -23,12 +23,15 @@ export class AdminContexto {
   }
 
   private async arrancar(): Promise<void> {
-    await this.sorteosSvc.cargar();
-    if (!this.sorteoId()) {
+    // con el sorteo ya elegido (navegación entre pantallas) sorteos y categorías no dependen el uno del otro
+    if (this.sorteoId()) {
+      await Promise.all([this.sorteosSvc.cargar(), this.cargarCategorias()]);
+    } else {
+      await this.sorteosSvc.cargar();
       const lista = this.sorteosSvc.sorteos();
       this.sorteoId.set((this.sorteosSvc.activo() ?? lista[0])?.id ?? null);
+      await this.cargarCategorias();
     }
-    await this.cargarCategorias();
     this.listo.set(true);
   }
 

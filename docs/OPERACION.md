@@ -150,3 +150,23 @@ Si el ganador anterior sigue en pantalla, la nueva orden cierra la tarjeta y gir
 **Protección opcional:** el interruptor "Proteger: mantener pulsado para girar" (debajo del botón) exige mantener ~0,6 s, para que un toque accidental no gire. Por defecto está apagado (un toque).
 Si la ventana de la presentación está minimizada o tapada, el giro igualmente se ejecuta y termina a su hora (el ganador sale al volver a verla).
 La presentación arranca con una pantalla "Pulsa cualquier tecla o toca la pantalla" para activar el sonido (el navegador lo exige una vez); "Continuar sin sonido" la omite.
+
+---
+
+## Ronda 4: números de prueba, imprimir y el menú `···`
+
+**Ensayar sin contaminar.** En *Participantes*, selecciona filas (o usa "Marcar estos como de prueba" al importar una lista) → **Marcar como prueba**. Salen de la tira, del "Quedan N de M" y de la cobertura,
+pero siguen en la hoja en gris con la etiqueta "De prueba". Al terminar el ensayo: **Borrar los N de prueba** (pide confirmación nombrando los números). Quien ya ganó un premio no se borra: anula su resultado
+desde *Resultados* primero.
+
+**Borrado y selección masivos.** Al seleccionar aparece una barra fija arriba: presentes, ausentes, prueba, eliminar. Si el filtro oculta parte de la selección lo dice ("3 seleccionados (1 fuera del filtro)").
+
+**Premios.** *Premios* (después de Categorías): ver los 17 premios juntos, añadir, editar, **mover** de categoría y borrar. Un premio que ya entregó unidades no se mueve ni se borra: desactívalo.
+La pestaña **Catálogo** edita los artículos y fija su ícono (editar un artículo no cambia los premios ya creados).
+
+**Imprimir los números.** *Participantes → Imprimir números*: 10 tarjetas por hoja A4 (número grande, nombre, nombre del sorteo), sin categoría. Por defecto incluye ausentes y no incluye los de prueba.
+Imprime una hoja de prueba antes del evento y comprueba el corte.
+
+**El proyector (`/presentacion`).** Arriba a la derecha solo hay un chip (Habilitada/Bloqueada) y el botón `···`; se desvanecen a los 3 s sin ratón. El menú: Sonido (`M`), Pantalla completa (`F`),
+Atajos (`?`) y, en gris, Entrar como admin (`L`) / Ir al panel. Se cierra con `Esc`, clic fuera, al elegir o al empezar un giro. Con el menú abierto `Espacio` solo lo cierra. Si aparece "Sin conexión" en rojo apagado,
+la pantalla está mostrando datos viejos: revisa el WiFi.

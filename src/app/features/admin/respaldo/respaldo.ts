@@ -5,6 +5,7 @@ import { StockService } from '../../../core/data/stock.service';
 import { PremioSobrante } from '../../../core/models/stock.model';
 import { Boton } from '../../../shared/ui/boton/boton';
 import { ConfirmService } from '../../../shared/ui/confirm-modal/confirm.service';
+import { IconoPremio } from '../../../shared/ui/icono-premio/icono-premio';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { formatoMoneda } from '../../../shared/utils/moneda';
@@ -13,7 +14,7 @@ import { AdminContexto } from '../admin-contexto';
 // Rifa de respaldo: se elige un premio SOBRANTE y se sortea entre los PRESENTES (sin mirar categorías).
 @Component({
   selector: 'app-admin-respaldo',
-  imports: [Boton, Skeleton],
+  imports: [Boton, Skeleton, IconoPremio],
   templateUrl: './respaldo.html',
   styleUrl: './respaldo.scss',
 })

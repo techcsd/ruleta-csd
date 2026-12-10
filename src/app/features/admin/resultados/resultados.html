@@ -45,7 +45,7 @@
               <td><strong>{{ r.nombre_participante }}</strong></td>
               <td>{{ r.categoria_nombre }}</td>
               <td>
-                {{ r.premio_descripcion }} {{ unidad(r.premio_cantidad_indice, r.premio_cantidad_indice ? maxCantidad(r) : null) }}
+                <app-icono-premio class="ico-premio" [nombre]="r.premio_descripcion" />{{ r.premio_descripcion }} {{ unidad(r.premio_cantidad_indice, r.premio_cantidad_indice ? maxCantidad(r) : null) }}
                 @if (r.es_respaldo) { <span class="badge badge--info">Respaldo</span> }
               </td>
               <td>{{ r.premio_valor !== null ? 'RD$ ' + (r.premio_valor | number: '1.0-2') : '—' }}</td>

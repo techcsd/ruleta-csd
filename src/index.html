@@ -7,6 +7,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0E2A47" />
     <meta name="description" content="Ruleta de premios para eventos de Constructora SD" />
+    <!-- RD-07: DNS + TLS hacia Supabase arrancan antes que el JS. Host literal (index.html no pasa por set-env.mjs):
+         si cambia el proyecto de Supabase, hay que cambiarlo aquí también. -->
+    <link rel="preconnect" href="https://jeeqhgccqefbqilntcpu.supabase.co" crossorigin />
+    <link rel="dns-prefetch" href="https://jeeqhgccqefbqilntcpu.supabase.co" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <!-- iPhone / iPad: "Compartir → Añadir a pantalla de inicio" la instala como app a pantalla completa -->
     <meta name="mobile-web-app-capable" content="yes" />

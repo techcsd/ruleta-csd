@@ -1,18 +1,17 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CategoriasService } from '../../../core/data/categorias.service';
 import { NumerosService } from '../../../core/data/numeros.service';
 import { ParticipantesService } from '../../../core/data/participantes.service';
 import { RealtimeService } from '../../../core/data/realtime.service';
-import { ResultadosService } from '../../../core/data/resultados.service';
 import { Participante } from '../../../core/models/participante.model';
 import { Boton } from '../../../shared/ui/boton/boton';
 import { ConfirmService } from '../../../shared/ui/confirm-modal/confirm.service';
 import { Modal } from '../../../shared/ui/modal/modal';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
-import { ETIQUETA_ESTADO, EstadoNumero, coincideBusqueda, contarNumeros, estadoNumero, siguienteNumero } from '../../../shared/utils/numeros';
+import { ETIQUETA_ESTADO, EstadoNumero, coincideBusqueda, contarNumeros, estadoNumero, listaDeNumeros, mensajeEliminar, siguienteNumero } from '../../../shared/utils/numeros';
 import { listarNumeros, parsearRangos } from '../../../shared/utils/rangos';
 import { AdminContexto } from '../admin-contexto';
 import { ImportarLista } from './importar-lista/importar-lista';
@@ -32,11 +31,11 @@ export class AdminNumeros {
   protected readonly categorias = inject(CategoriasService);
   protected readonly svc = inject(ParticipantesService);
   private readonly numerosSvc = inject(NumerosService);
-  private readonly resultadosSvc = inject(ResultadosService);
   private readonly realtime = inject(RealtimeService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   private readonly ruta = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   // en el móvil los formularios arrancan plegados: lo que se usa durante el evento es la hoja
   protected readonly movil = typeof matchMedia === 'function' && matchMedia('(max-width: 768px)').matches;
@@ -93,6 +92,21 @@ export class AdminNumeros {
   protected readonly sinPremios = computed(() => this.filas().filter((f) => f.estado === 'sin-premios').length);
   protected readonly siguiente = computed(() => siguienteNumero(this.svc.participantes()));
   protected readonly nSeleccion = computed(() => this.seleccion().size);
+  // seleccionados que el filtro actual oculta: borrar algo que no se ve es justo lo que no queremos (RD-12)
+  protected readonly fueraDelFiltro = computed(() => {
+    const vis = new Set(this.visibles().map((f) => f.p.id));
+    let n = 0;
+    for (const id of this.seleccion()) if (!vis.has(id)) n++;
+    return n;
+  });
+  // casilla de la cabecera: marca/desmarca lo VISIBLE; indeterminada con selección parcial
+  protected readonly visiblesSeleccionados = computed(() => {
+    const sel = this.seleccion();
+    return this.visibles().filter((f) => sel.has(f.p.id)).length;
+  });
+  protected readonly todosVisiblesSel = computed(() => this.visibles().length > 0 && this.visiblesSeleccionados() === this.visibles().length);
+  protected readonly algunosVisiblesSel = computed(() => this.visiblesSeleccionados() > 0 && !this.todosVisiblesSel());
+  protected readonly pruebas = computed(() => this.svc.participantes().filter((p) => p.es_prueba));
   protected readonly existentesImport = computed(() => {
     const cid = this.nuevaCategoria();
     return this.svc.participantes().filter((p) => p.categoria_id === cid).map((p) => p.nombre);
@@ -122,8 +136,8 @@ export class AdminNumeros {
     try {
       // las categorías las carga el shell: sin esperarlas, "categoría sin premios" saldría para todos
       await this.ctx.iniciar();
-      await this.svc.cargarSorteo(sorteoId);
-      await this.refrescarPremiosYResultados(sorteoId);
+      // participantes, premios y resultados no dependen entre sí: un solo viaje en paralelo
+      await Promise.all([this.svc.cargarSorteo(sorteoId), this.refrescarPremiosYResultados(sorteoId)]);
     } catch (e) {
       this.toast.error((e as Error).message);
     } finally {
@@ -132,10 +146,7 @@ export class AdminNumeros {
   }
 
   private async refrescarPremiosYResultados(sorteoId: string): Promise<void> {
-    const [con, vigentes] = await Promise.all([
-      this.numerosSvc.categoriasConPremios(sorteoId, this.categorias.categorias()),
-      this.resultadosSvc.contarVigentes(sorteoId),
-    ]);
+    const { con, vigentes } = await this.numerosSvc.categoriasConPremiosYVigentes(sorteoId, this.categorias.categorias());
     this.conPremios.set(con);
     this.vigentes.set(vigentes);
   }
@@ -143,8 +154,7 @@ export class AdminNumeros {
   private async recargar(): Promise<void> {
     const sid = this.ctx.sorteoId();
     if (!sid) return;
-    await this.svc.cargarSorteo(sid);
-    await this.refrescarPremiosYResultados(sid);
+    await Promise.all([this.svc.cargarSorteo(sid), this.refrescarPremiosYResultados(sid)]);
   }
 
   // Avisa a las pantallas públicas (anon no recibe Realtime de participantes).
@@ -272,6 +282,92 @@ export class AdminNumeros {
   protected limpiarSeleccion(): void {
     this.seleccion.set(new Set());
   }
+  protected alternarTodosVisibles(): void {
+    if (this.todosVisiblesSel()) {
+      const vis = new Set(this.visibles().map((f) => f.p.id));
+      this.seleccion.update((s) => new Set([...s].filter((id) => !vis.has(id))));
+    } else {
+      this.seleccion.update((s) => new Set([...s, ...this.visibles().map((f) => f.p.id)]));
+    }
+  }
+
+  private seleccionados(): Participante[] {
+    const sel = this.seleccion();
+    return this.svc.participantes().filter((p) => sel.has(p.id));
+  }
+
+  // ---- borrado masivo (RD-10) y marca de prueba (RD-11) ----------------------------------------------------
+
+  protected async eliminarSeleccion(): Promise<void> {
+    await this.borrar(this.seleccionados());
+  }
+
+  protected async borrarPruebas(): Promise<void> {
+    await this.borrar(this.pruebas(), true);
+  }
+
+  // Confirma nombrando los números y borra con la RPC: los que ya ganaron un premio vigente NO se borran (E10).
+  private async borrar(lista: Participante[], soloPruebas = false): Promise<void> {
+    if (!lista.length || this.masivo()) return;
+    const numeros = lista.map((p) => p.numero).filter((n): n is number => n !== null);
+    const ok = await this.confirm.confirmar({
+      titulo: soloPruebas ? 'Borrar los números de prueba' : 'Eliminar números',
+      mensaje: mensajeEliminar(numeros, lista.length - numeros.length),
+      textoConfirmar: 'Eliminar',
+      peligro: true,
+    });
+    if (!ok) return;
+    this.masivo.set(true);
+    try {
+      const r = await this.svc.eliminarVarios(lista.map((p) => p.id));
+      if (r.omitidos > 0) {
+        // aviso, no error: el resto del lote sí se borró
+        const cuales = listaDeNumeros(r.omitidosNumeros);
+        const frase = r.omitidos === 1 ? `El número ${cuales} no se eliminó` : `Los números ${cuales} no se eliminaron`;
+        this.toast.info(`Se eliminaron ${r.borrados}. ${frase} porque ya ganaron un premio.`);
+      } else {
+        this.toast.ok(`${r.borrados} ${r.borrados === 1 ? 'número eliminado' : 'números eliminados'}.`);
+      }
+      this.limpiarSeleccion();
+      await this.recargar();
+      this.anunciar();
+    } catch (e) {
+      this.toast.error((e as Error).message);
+    } finally {
+      this.masivo.set(false);
+    }
+  }
+
+  protected async marcarPrueba(esPrueba: boolean): Promise<void> {
+    const lista = this.seleccionados();
+    if (!lista.length || this.masivo()) return;
+    // E12: se puede marcar a quien ya ganó, pero su resultado sigue contando
+    const ganadores = esPrueba ? lista.filter((p) => p.ya_gano).length : 0;
+    if (ganadores > 0) {
+      const ok = await this.confirm.confirmar({
+        titulo: 'Marcar como de prueba',
+        mensaje: `${ganadores} de los seleccionados ya ganaron un premio. Su resultado sigue contando; anúlalo desde Resultados si hace falta.`,
+        textoConfirmar: 'Marcar igualmente',
+        peligro: false,
+      });
+      if (!ok) return;
+    }
+    this.masivo.set(true);
+    try {
+      const n = await this.svc.marcarPrueba(lista.map((p) => p.id), esPrueba);
+      this.toast.ok(esPrueba ? `${n} ${n === 1 ? 'número marcado' : 'números marcados'} como de prueba.` : `${n} ${n === 1 ? 'número vuelve' : 'números vuelven'} al sorteo.`);
+      this.limpiarSeleccion();
+      this.anunciar();
+    } catch (e) {
+      this.toast.error((e as Error).message);
+    } finally {
+      this.masivo.set(false);
+    }
+  }
+
+  protected imprimir(): void {
+    void this.router.navigate(['/admin/numeros/imprimir']);
+  }
 
   protected async cambiarSeleccionados(presente: boolean): Promise<void> {
     const ids = [...this.seleccion()];
@@ -375,7 +471,7 @@ export class AdminNumeros {
   }
 
   protected claseEstado(e: EstadoNumero): string {
-    return e === 'en-juego' ? 'badge--ok' : e === 'ya-gano' ? 'badge--info' : e === 'ausente' ? '' : 'badge--warn';
+    return e === 'en-juego' ? 'badge--ok' : e === 'ya-gano' ? 'badge--info' : e === 'ausente' || e === 'prueba' ? '' : 'badge--warn';
   }
 
   // abre y muestra la sección de asignación por rangos

@@ -1,0 +1,41 @@
+<div class="imp">
+  <!-- Controles (no se imprimen) -->
+  <header class="imp__barra">
+    <div>
+      <h1>Imprimir números</h1>
+      <p>Tarjetas de 2 × 5 por hoja A4 (10 por hoja), en blanco y negro. Lleva solo el número y el nombre.</p>
+    </div>
+    <div class="imp__opciones">
+      <label class="switch">
+        <input type="checkbox" [checked]="incluirAusentes()" (change)="incluirAusentes.set($any($event.target).checked)" />
+        <span class="switch__pista"></span> Incluir ausentes
+      </label>
+      <label class="switch">
+        <input type="checkbox" [checked]="incluirPrueba()" (change)="incluirPrueba.set($any($event.target).checked)" />
+        <span class="switch__pista"></span> Incluir los de prueba
+      </label>
+    </div>
+    <div class="imp__acciones">
+      <a routerLink="/admin/numeros" class="imp__volver">← Volver a Participantes</a>
+      <app-boton variante="acento" [deshabilitado]="!total() || cargando()" (pulsado)="imprimir()">Imprimir {{ total() }} {{ total() === 1 ? 'tarjeta' : 'tarjetas' }} ({{ hojas().length }} {{ hojas().length === 1 ? 'hoja' : 'hojas' }})</app-boton>
+    </div>
+  </header>
+
+  @if (cargando()) {
+    <p class="imp__vacio">Cargando números…</p>
+  } @else if (!total()) {
+    <p class="imp__vacio">No hay números para imprimir con estas opciones.</p>
+  } @else {
+    @for (hoja of hojas(); track $index) {
+      <section class="hoja" [style.--filas]="filasPorHoja" [attr.aria-label]="'Hoja ' + ($index + 1)">
+        @for (t of hoja; track t.numero) {
+          <article class="tarjeta-imp">
+            <span class="tarjeta-imp__sorteo">{{ ctx.sorteo()?.nombre }}</span>
+            <strong class="tarjeta-imp__numero">{{ t.numero }}</strong>
+            <span class="tarjeta-imp__nombre">{{ t.nombre }}</span>
+          </article>
+        }
+      </section>
+    }
+  }
+</div>

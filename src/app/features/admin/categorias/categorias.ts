@@ -9,6 +9,7 @@ import { Premio } from '../../../core/models/premio.model';
 import { Boton } from '../../../shared/ui/boton/boton';
 import { ConfirmService } from '../../../shared/ui/confirm-modal/confirm.service';
 import { Modal } from '../../../shared/ui/modal/modal';
+import { SelectorIcono } from '../../../shared/ui/selector-icono/selector-icono';
 import { SelectorColor } from '../../../shared/ui/selector-color/selector-color';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
@@ -26,11 +27,12 @@ interface PremioBorrador {
   activo: boolean;
   articuloId: string | null; // enlace al catálogo (la descripción y el monto son una COPIA)
   guardarEnCatalogo: boolean;
+  icono: string | null; // clave del set de íconos; null = automático (se adivina por el nombre)
 }
 
 @Component({
   selector: 'app-admin-categorias',
-  imports: [FormsModule, DecimalPipe, Modal, Boton, SelectorColor, Skeleton, ImportarPremios],
+  imports: [FormsModule, DecimalPipe, Modal, Boton, SelectorColor, SelectorIcono, Skeleton, ImportarPremios],
   templateUrl: './categorias.html',
   styleUrl: './categorias.scss',
 })
@@ -99,7 +101,7 @@ export class AdminCategorias {
   }
 
   private nuevoBorrador(): PremioBorrador {
-    return { clave: this.claveSiguiente++, descripcion: '', valor: '', cantidad: 1, activo: true, articuloId: null, guardarEnCatalogo: false };
+    return { clave: this.claveSiguiente++, descripcion: '', valor: '', cantidad: 1, activo: true, articuloId: null, guardarEnCatalogo: false, icono: null };
   }
 
   // ---- importar premios desde un documento (Excel/CSV, PDF, Word o foto) -----------------------------------
@@ -136,6 +138,7 @@ export class AdminCategorias {
         activo: p.activo,
         articuloId: p.articulo_id ?? null,
         guardarEnCatalogo: false,
+        icono: p.icono ?? null,
       })),
     );
     this.tocado.set(false);
@@ -161,6 +164,8 @@ export class AdminCategorias {
         descripcion: art.nombre,
         articuloId: art.id,
         guardarEnCatalogo: false,
+        // el ícono se COPIA igual que la descripción y el monto (si el artículo no tiene, se conserva el del premio)
+        icono: art.icono ?? p.icono,
         ...(p.valor.trim() === '' && art.valor_sugerido !== null ? { valor: String(art.valor_sugerido) } : {}),
       });
     } else {
@@ -218,7 +223,7 @@ export class AdminCategorias {
         let articuloId = p.articuloId;
         if (!articuloId && p.guardarEnCatalogo && p.descripcion.trim().length >= 2) {
           const existente = this.articulosSvc.buscar(p.descripcion);
-          articuloId = (existente ?? (await this.articulosSvc.crear(p.descripcion, p.valor.trim() === '' ? null : Number(p.valor)))).id;
+          articuloId = (existente ?? (await this.articulosSvc.crear(p.descripcion, p.valor.trim() === '' ? null : Number(p.valor), p.icono))).id;
         }
         const cuerpo = {
           articulo_id: articuloId,
@@ -226,6 +231,7 @@ export class AdminCategorias {
           valor: p.valor.trim() === '' ? null : Number(p.valor),
           cantidad: p.cantidad,
           activo: p.activo,
+          icono: p.icono,
           orden: orden++,
         };
         if (p.id) await this.premiosSvc.actualizar(p.id, cuerpo);

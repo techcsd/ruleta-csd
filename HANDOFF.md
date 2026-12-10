@@ -1,6 +1,6 @@
 # HANDOFF — Ruleta CSD
 
-**Estado (2026-12-09): ronda 3 DESPLEGADA en producción** (commit `3d3b208`; SQL 08–13 aplicadas a `csd-core`; último deploy Vercel en `ruleta-csd.vercel.app`). https://ruleta.constructorasd.com — nadie la usa aún: sigue en desarrollo, se puede probar y reiniciar sin riesgo.
+**Estado (2026-12-10): ronda 4 HECHA EN LOCAL, SIN COMMIT NI DEPLOY (ver sección "Ronda 4"). Ronda 3 DESPLEGADA en producción** (commit `3d3b208`; SQL 08–13 aplicadas a `csd-core`; último deploy Vercel en `ruleta-csd.vercel.app`). https://ruleta.constructorasd.com — nadie la usa aún: sigue en desarrollo, se puede probar y reiniciar sin riesgo.
 Producción se despliega a mano (`npx vercel@latest deploy --prod --yes`); el push a GitHub NO dispara deploy (`vercel git connect` lo activaría).
 
 ## Pendiente de Xaviel
@@ -106,3 +106,20 @@ son del proyecto SGC). Se construyó contra el texto del prompt; el flujo de `do
 - Combo del catálogo en el editor de premios: hoy es un `<datalist>` + casilla "Guardar este premio en el catálogo" (sin pantalla propia
   para editar el catálogo).
 - Aviso de “nueva versión” solo se ve en producción (el service worker está desactivado en dev).
+
+## Ronda 4 (2026-12-10) — en el árbol de trabajo, sin commit, sin deploy
+Qué entró: menú `···` en la presentación (RD-01..03), arranque público en un viaje con `estado_publico` + sondeo sin duplicar + reintento + chip "Sin conexión" (RD-04,05,07,08,09),
+arranque del panel con menos viajes (RD-06), borrado masivo / marca de prueba / barra de acciones (RD-10..12), 20 íconos SVG + adivinador + íconos en pantallas (RD-13..15),
+pantalla Premios con mover/borrar y catálogo (RD-16..19), imprimir números (RD-20). SQL `20261210_16`–`_19`. Detalle en `docs/ARQUITECTURA.md` ("Ronda 4"), `docs/SUPABASE.md` §9, `docs/OPERACION.md`.
+
+Verificado: `npm test` = 155 unitarias + 21 SQL, verdes; `npm run build` OK. `main` 573.99 → 581.30 kB, `presentacion` 19.96 → 24.15 kB; `premios` (30.9 kB) y `numeros` son chunks lazy.
+Capturas de `/presentacion` (1024×768 y 1920×1080, menú cerrado/abierto, nombre largo) sin solape con los controles cerrados.
+NO verificado: `estado_publico` contra la BD real (solo PGlite + mocks; producción cae al camino viejo hasta aplicar la 19), flujos de borrar/mover/marcar prueba/imprimir con datos reales,
+vista de impresión en papel, ícono en la tarjeta con un ganador real, foco con teclado real.
+
+Pasos manuales de Xaviel:
+1. Correr `sql/20261210_16` … `_19` en el SQL editor de `csd-core`, en orden.
+2. Desplegar el frontend (`npx vercel@latest deploy --prod --yes`) cuando quieras.
+3. Abrir **Premios → Catálogo** y fijar el ícono de los artículos que el adivinador no acierte.
+4. Probar la presentación proyectada con el menú `···` y un giro real (tarjeta con ícono).
+5. Imprimir una hoja de prueba de números; marcar/borrar los participantes de ensayo antes del día.

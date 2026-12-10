@@ -9,6 +9,8 @@ export interface Premio {
   creado_en: string;
   // enlace de conveniencia al catálogo (el premio guarda su propia copia de nombre y valor)
   articulo_id: string | null;
+  // clave del set de íconos; null = se adivina por el nombre (copia del artículo al enlazarlo)
+  icono: string | null;
 }
 
 // Premio que se rifa en modo respaldo, tal como lo ve la pantalla pública (sin categoría).
@@ -19,9 +21,10 @@ export interface PremioRespaldo {
   cantidad: number;
   entregados: number;
   restantes: number;
+  icono: string | null;
 }
 
-export type PremioNuevo = Pick<Premio, 'categoria_id' | 'descripcion'> & Partial<Pick<Premio, 'valor' | 'cantidad' | 'orden' | 'activo' | 'articulo_id'>>;
+export type PremioNuevo = Pick<Premio, 'categoria_id' | 'descripcion'> & Partial<Pick<Premio, 'valor' | 'cantidad' | 'orden' | 'activo' | 'articulo_id' | 'icono'>>;
 
 // Respuesta de ruleta.premios_disponibles(): cuántas unidades quedan de cada premio.
 export interface PremioDisponible {

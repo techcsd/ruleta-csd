@@ -231,3 +231,28 @@ pública se entere de cambios de presentes/números, el panel envía un Broadcas
 * `RuletaSesion`: sorteo → números → giro. Conserva intactos el sondeo + Realtime, `decidirRefresco`, el límite de 12 s, los listeners de
   visibilidad/red y la regla "nada se refresca durante un giro ni con la tarjeta abierta".
 * Admin: **Números** (`/admin/numeros`, antes Participantes), **Inventario**, **Respaldo**, Control en vivo y Resultados actualizados.
+
+---
+
+## Ronda 4
+
+**Íconos de premio.** Set propio de 20 SVG de trazo (`shared/ui/icono-premio/iconos.ts`, solo el contenido interno del `<svg>`; heredan `currentColor`). `<app-icono-premio [clave] [nombre]>`
+los dibuja inline y decorativos (`aria-hidden`). La clave vive en `articulos.icono` (catálogo) **y** en `premios.icono` (copia al enlazar, igual que `descripcion`/`valor`: editar el catálogo
+no reescribe un sorteo pasado). `null` o una clave que ya no exista → `adivinarIcono(nombre)` (`shared/utils/iconos.ts`, español dominicano, frases largas antes que cortas) → genérico `regalo`.
+El ícono viaja **dentro** de la respuesta del giro (`girar_numero`, `rifa_respaldo`, `girar_remoto`) y de `resultados_publicos`; nunca en una consulta aparte (su momento delataría el giro).
+
+**Números de prueba.** `participantes.es_prueba`: sale del pozo, del respaldo, de `conteos_publicos` y de la cobertura de `resumen_stock`, pero sigue en la hoja (gris, badge "De prueba").
+No es `activo` (presente/ausente). `marcar_prueba` no anula nada; `borrar_participantes` se niega con quien tiene un resultado vigente y devuelve sus números.
+
+**Arranque público en un viaje.** `estado_publico()` (anon) devuelve sorteo + pozo + conteos + ganadores + premio de respaldo reutilizando las funciones existentes. `RuletaSesion.cargarTodo`
+la usa (`EstadoPublicoService`) y, si falla por lo que sea, cae en silencio al camino antiguo. `auth.inicializar()` ya no bloquea el arranque. El sondeo pide el sorteo **una vez** por ciclo y lo
+comparte con `refrescar` y `revisarSolicitud` (guardas distintas a propósito: la solicitud remota llega con la tarjeta abierta). Un refresco fallido reintenta a 800 ms y 2 s; tres fallos →
+chip discreto "Sin conexión" en la presentación.
+
+**Panel.** Arranque con menos viajes en serie (`Promise.all` en `admin-contexto` y `numeros`; `categoriasConPremiosYVigentes` evita una consulta duplicada a `resultados`).
+Pantalla **Premios** (`features/admin/premios`, lazy; ruta junto a Categorías): todos los premios del sorteo agrupados por categoría, editar, mover (`mover_premio`), borrar (`borrar_premio(s)`),
+y pestaña **Catálogo** (editar/desactivar artículos, fijar íconos). Un premio con unidades entregadas no se mueve ni se borra (lo impone la base). El modal de categoría sigue igual salvo el selector de ícono.
+**Imprimir números** (`/admin/numeros/imprimir`, fuera del shell): 2×5 por hoja A4, blanco y negro, **sin categoría**; el armado es una función pura (`shared/utils/imprimir-numeros.ts`).
+
+**Presentación.** La barra son dos elementos (chip Habilitada/Bloqueada + `···`); el menú de 208 px agrupa Sonido, Pantalla completa, Atajos y "Entrar como admin"/"Ir al panel" (tenue).
+Con el menú abierto `Espacio` lo cierra y no gira.

@@ -4,6 +4,8 @@ import { formatoMoneda } from '../../../../shared/utils/moneda';
 export interface FilaInventario {
   categoria: string;
   premio: string;
+  // clave del set de íconos (solo pantalla; las exportaciones no lo usan)
+  icono: string | null;
   articulo: string;
   valor: number | null;
   cantidad: number;
@@ -60,6 +62,7 @@ export function construirFilas(filas: StockFila[]): {
     const fila: FilaInventario = {
       categoria: s.categoria_nombre,
       premio: s.descripcion,
+      icono: s.icono ?? null,
       articulo: s.articulo_nombre ?? '',
       valor: s.valor,
       cantidad: s.cantidad,

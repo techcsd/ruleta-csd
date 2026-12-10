@@ -1,0 +1,129 @@
+@use 'mixins' as m;
+
+// A4 con 10 mm de margen: 190 × 277 mm de área útil, 2 columnas × 5 filas de tarjetas de 95 × 55,4 mm.
+@page {
+  size: A4;
+  margin: 10mm;
+}
+
+.imp {
+  min-height: 100vh;
+  padding: var(--sp-4);
+  background: var(--grey-100);
+  color: #000;
+
+  &__barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    max-width: 190mm;
+    margin: 0 auto var(--sp-4);
+    h1 {
+      font-size: 1.25rem;
+      margin: 0;
+    }
+    p {
+      margin: 2px 0 0;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+    }
+  }
+  &__opciones,
+  &__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-3);
+  }
+  &__volver {
+    color: var(--text-muted);
+    text-decoration: underline;
+  }
+  &__vacio {
+    text-align: center;
+    color: var(--text-muted);
+  }
+}
+
+// Una hoja = 10 tarjetas. En pantalla se ve como una hoja; al imprimir, una por página.
+.hoja {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(var(--filas, 5), 1fr);
+  width: 190mm;
+  height: 277mm;
+  margin: 0 auto var(--sp-4);
+  background: #fff;
+  box-shadow: var(--sh-1);
+  break-after: page;
+  page-break-after: always;
+}
+
+// el borde punteado de cada tarjeta ES la línea de corte
+.tarjeta-imp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1mm;
+  padding: 3mm;
+  border: 0.3mm dashed #000;
+  margin: -0.15mm;
+  text-align: center;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  overflow: hidden;
+
+  &__sorteo {
+    font-size: 7pt;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #333;
+    max-width: 100%;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  &__numero {
+    font-size: 64pt;
+    line-height: 1;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  &__nombre {
+    font-size: 14pt;
+    font-weight: 600;
+    line-height: 1.2;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media print {
+  :host {
+    display: block;
+  }
+  .imp {
+    min-height: 0;
+    padding: 0;
+    background: #fff;
+    &__barra {
+      display: none;
+    }
+  }
+  .hoja {
+    width: auto;
+    height: 277mm;
+    margin: 0;
+    box-shadow: none;
+    &:last-of-type {
+      break-after: auto;
+      page-break-after: auto;
+    }
+  }
+  .tarjeta-imp {
+    print-color-adjust: economy;
+  }
+}

@@ -32,6 +32,8 @@ export interface ResultadoPublico {
   premio_cantidad_indice: number | null;
   premio_cantidad: number | null;
   es_respaldo: boolean;
+  // clave del set de íconos (copia del premio); null = se adivina por el nombre
+  icono: string | null;
 }
 
 // Respuesta de ruleta.girar_numero() / ruleta.rifa_respaldo().
@@ -47,6 +49,8 @@ export interface GanadorGiro {
   restantes: number;
   // cuántos números siguen en juego DESPUÉS de este giro
   numeros_restantes: number;
+  // viaja DENTRO de la respuesta del giro (nunca en una consulta aparte): ver E7
+  icono: string | null;
 }
 
 export interface Preseleccion {

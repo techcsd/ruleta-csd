@@ -119,6 +119,10 @@
                 </label>
               }
             </div>
+            <div class="campo premio-form__icono">
+              <span class="campo__label">Ícono</span>
+              <app-selector-icono [clave]="p.icono" [nombre]="p.descripcion" (cambio)="cambiarPremio(p.clave, { icono: $event })" />
+            </div>
             <div class="campo premio-form__valor">
               <label [for]="'pv-' + p.clave">Monto RD$ (opcional)</label>
               <input

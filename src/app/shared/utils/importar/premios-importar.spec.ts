@@ -6,6 +6,7 @@ import { desdeTabla, marcarExistentes, parsearCantidad, parsearDinero, sanearPre
 
 const fila = (categoria: string, descripcion: string, valor: number | null, cantidad: number): StockFila => ({
   premio_id: crypto.randomUUID(),
+  icono: null,
   categoria_nombre: categoria,
   articulo_nombre: descripcion,
   descripcion,

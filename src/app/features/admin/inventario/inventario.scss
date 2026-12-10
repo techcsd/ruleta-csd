@@ -66,6 +66,15 @@
 }
 
 .inventario {
+  .ico-col {
+    width: 32px;
+    padding-right: 0;
+    app-icono-premio {
+      width: 20px;
+      height: 20px;
+      color: var(--text-muted);
+    }
+  }
   th button {
     font: inherit;
     font-weight: 700;

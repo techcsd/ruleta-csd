@@ -219,3 +219,48 @@
   gap: var(--sp-2);
   margin-top: var(--sp-3);
 }
+
+// Barra de acciones de la selección (RD-12): pegajosa arriba
+.masiva--barra {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  box-shadow: var(--sh-1);
+}
+.masiva__fuera {
+  margin-left: var(--sp-2);
+  font-style: normal;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+// Números de prueba (RD-11): en gris
+.numeros tr.fila--prueba {
+  opacity: 0.55;
+  background: var(--grey-100);
+}
+
+.pie-hoja {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin: var(--sp-3) 0 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  strong {
+    color: var(--text);
+  }
+  &__borrar {
+    font: inherit;
+    font-size: 0.8125rem;
+    color: var(--c-error);
+    text-decoration: underline;
+    cursor: pointer;
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+}

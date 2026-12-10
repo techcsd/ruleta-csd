@@ -7,6 +7,7 @@ import { ConfirmService } from '../../../shared/ui/confirm-modal/confirm.service
 import { ResultadosService } from '../../../core/data/resultados.service';
 import { ResultadoAdmin } from '../../../core/models/resultado.model';
 import { Boton } from '../../../shared/ui/boton/boton';
+import { IconoPremio } from '../../../shared/ui/icono-premio/icono-premio';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { etiquetaUnidad } from '../../../shared/utils/premios';
@@ -14,7 +15,7 @@ import { AdminContexto } from '../admin-contexto';
 
 @Component({
   selector: 'app-admin-resultados',
-  imports: [DatePipe, DecimalPipe, Boton, Skeleton],
+  imports: [DatePipe, DecimalPipe, Boton, Skeleton, IconoPremio],
   templateUrl: './resultados.html',
 })
 export class AdminResultados {

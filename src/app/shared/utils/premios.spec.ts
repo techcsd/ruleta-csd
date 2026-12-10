@@ -68,6 +68,7 @@ describe('ganadores agrupados por premio', () => {
     premio_cantidad_indice: idx,
     premio_cantidad: idx ? 2 : null,
     es_respaldo: false,
+    icono: null,
   });
 
   it('agrupa por premio y conserva el orden de aparición', () => {

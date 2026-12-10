@@ -22,6 +22,10 @@ export const MENSAJES_GIRO: Record<string, string> = {
   RESULTADO_YA_ANULADO: 'Ese resultado ya estaba anulado.',
   RESULTADO_NO_ENCONTRADO: 'No se encontró ese resultado.',
   SORTEO_NO_ENCONTRADO: 'No se encontró el sorteo.',
+  // ronda 4
+  PREMIO_CON_RESULTADOS: 'Este premio ya entregó unidades: no se puede mover ni borrar. Desactívalo si no quieres que siga saliendo.',
+  CATEGORIA_OTRO_SORTEO: 'Esa categoría es de otro sorteo.',
+  CATEGORIA_IGUAL: 'El premio ya está en esa categoría.',
 };
 
 // Traduce el error de PostgREST/Postgres a un mensaje en español.

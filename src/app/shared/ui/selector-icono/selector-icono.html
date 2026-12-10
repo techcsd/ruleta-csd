@@ -1,0 +1,36 @@
+<div class="sel-ico">
+  <button
+    type="button"
+    class="sel-ico__btn"
+    [attr.aria-expanded]="abierto()"
+    aria-haspopup="true"
+    [attr.title]="clave() ? 'Ícono fijado: cambiar' : 'Ícono automático: cambiar'"
+    (click)="abierto.set(!abierto())"
+  >
+    <app-icono-premio [clave]="clave()" [nombre]="nombre()" />
+    <span class="sel-ico__txt">{{ clave() ? 'Ícono' : 'Auto' }}</span>
+  </button>
+  @if (abierto()) {
+    <div class="sel-ico__fondo" (click)="abierto.set(false)"></div>
+    <div class="sel-ico__panel" role="group" aria-label="Elegir ícono">
+      <button type="button" class="sel-ico__auto" [class.sel-ico__item--activo]="!clave()" (click)="elegir(null)">
+        Automático <small>(según el nombre)</small>
+      </button>
+      <div class="sel-ico__rejilla">
+        @for (i of lista; track i.clave) {
+          <button
+            type="button"
+            class="sel-ico__item"
+            [class.sel-ico__item--activo]="clave() === i.clave"
+            [attr.title]="i.nombre"
+            [attr.aria-label]="i.nombre"
+            [attr.aria-pressed]="clave() === i.clave"
+            (click)="elegir(i.clave)"
+          >
+            <app-icono-premio [clave]="i.clave" />
+          </button>
+        }
+      </div>
+    </div>
+  }
+</div>

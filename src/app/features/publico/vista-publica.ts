@@ -6,6 +6,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { RuletaSesion } from '../../core/data/ruleta-sesion.service';
 import { Boton } from '../../shared/ui/boton/boton';
 import { Confeti } from '../../shared/ui/confeti/confeti';
+import { IconoPremio } from '../../shared/ui/icono-premio/icono-premio';
 import { LoginModal } from '../../shared/ui/login-modal/login-modal';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 import { TarjetaGanador } from '../../shared/ui/tarjeta-ganador/tarjeta-ganador';
@@ -17,7 +18,7 @@ const FILAS_VISIBLES = 12;
 
 @Component({
   selector: 'app-vista-publica',
-  imports: [DecimalPipe, RouterLink, TiraNumeros, TarjetaGanador, Confeti, LoginModal, Boton, Skeleton],
+  imports: [DecimalPipe, RouterLink, IconoPremio, TiraNumeros, TarjetaGanador, Confeti, LoginModal, Boton, Skeleton],
   providers: [RuletaSesion],
   templateUrl: './vista-publica.html',
   styleUrl: './vista-publica.scss',

@@ -11,6 +11,7 @@ export interface StockFila {
   monto_total: number;
   monto_entregado: number;
   monto_restante: number;
+  icono: string | null;
 }
 
 // Respuesta de ruleta.resumen_stock() (solo admin).
@@ -40,6 +41,7 @@ export interface PremioSobrante {
   cantidad: number;
   entregados: number;
   restantes: number;
+  icono: string | null;
 }
 
 // Catálogo global de artículos (ruleta.articulos, solo admin).
@@ -50,4 +52,5 @@ export interface Articulo {
   nota: string | null;
   activo: boolean;
   creado_en: string;
+  icono: string | null;
 }

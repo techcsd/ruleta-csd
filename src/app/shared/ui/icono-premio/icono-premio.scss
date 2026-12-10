@@ -1,0 +1,14 @@
+// El tamaño lo decide quien lo usa (width/height sobre app-icono-premio); por defecto 1em.
+:host {
+  display: inline-flex;
+  width: 1em;
+  height: 1em;
+  flex: none;
+  line-height: 0;
+}
+
+svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}

@@ -53,7 +53,7 @@
           <tbody>
             @for (p of sobrantes(); track p.premio_id) {
               <tr [class.fila-armada]="armado() === p.premio_id">
-                <td><strong>{{ p.descripcion }}</strong></td>
+                <td><app-icono-premio class="ico-premio" [clave]="p.icono" [nombre]="p.descripcion" /><strong>{{ p.descripcion }}</strong></td>
                 <td>{{ p.categoria_nombre }}</td>
                 <td class="num">{{ dinero(p.valor) }}</td>
                 <td class="num">{{ p.restantes }} de {{ p.cantidad }}</td>

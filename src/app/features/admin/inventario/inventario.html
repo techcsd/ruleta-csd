@@ -44,6 +44,7 @@
         <table class="tabla inventario">
           <thead>
             <tr>
+              <th class="ico-col"></th>
               <th><button type="button" (click)="ordenar('premio')">Premio {{ flecha('premio') }}</button></th>
               <th><button type="button" (click)="ordenar('articulo')">Artículo {{ flecha('articulo') }}</button></th>
               <th class="num"><button type="button" (click)="ordenar('valor')">Valor unit. {{ flecha('valor') }}</button></th>
@@ -57,9 +58,10 @@
           </thead>
           @for (g of vista().grupos; track g.categoria) {
             <tbody>
-              <tr class="grupo"><th colspan="9">{{ g.categoria }}</th></tr>
+              <tr class="grupo"><th colspan="10">{{ g.categoria }}</th></tr>
               @for (f of g.filas; track $index) {
                 <tr>
+                  <td class="ico-col"><app-icono-premio [clave]="f.icono" [nombre]="f.premio" /></td>
                   <td>{{ f.premio }}</td>
                   <td>{{ f.articulo || '—' }}</td>
                   <td class="num">{{ dinero(f.valor) }}</td>
@@ -72,7 +74,7 @@
                 </tr>
               }
               <tr class="subtotal">
-                <td colspan="3">Subtotal {{ g.categoria }}</td>
+                <td colspan="4">Subtotal {{ g.categoria }}</td>
                 <td class="num">{{ g.subtotal.cantidad }}</td>
                 <td class="num">{{ g.subtotal.entregados }}</td>
                 <td class="num">{{ g.subtotal.restantes }}</td>
@@ -84,7 +86,7 @@
           }
           <tfoot>
             <tr class="total">
-              <td colspan="3">TOTALES</td>
+              <td colspan="4">TOTALES</td>
               <td class="num">{{ vista().totales.cantidad }}</td>
               <td class="num">{{ vista().totales.entregados }}</td>
               <td class="num">{{ vista().totales.restantes }}</td>

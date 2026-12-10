@@ -44,8 +44,8 @@ export class NumerosService {
 
   // Premio que se rifa en modo respaldo: descripción, valor y unidades que quedan (sin categoría).
   async premioRespaldo(premioId: string): Promise<PremioRespaldo | null> {
-    const fila = await this.sb.run<{ id: string; categoria_id: string; descripcion: string; valor: number | null; cantidad: number } | null>(
-      this.sb.client.from('premios').select('id,categoria_id,descripcion,valor,cantidad').eq('id', premioId).maybeSingle(),
+    const fila = await this.sb.run<{ id: string; categoria_id: string; descripcion: string; valor: number | null; cantidad: number; icono: string | null } | null>(
+      this.sb.client.from('premios').select('id,categoria_id,descripcion,valor,cantidad,icono').eq('id', premioId).maybeSingle(),
     );
     if (!fila) return null;
     const disp = (await this.premiosSvc.disponibles(fila.categoria_id)).find((p) => p.premio_id === premioId);
@@ -56,6 +56,7 @@ export class NumerosService {
       cantidad: fila.cantidad,
       entregados: disp?.entregados ?? 0,
       restantes: disp?.restantes ?? fila.cantidad,
+      icono: fila.icono ?? null,
     };
   }
 
@@ -64,21 +65,30 @@ export class NumerosService {
   // Ids de las categorías (activas) que aún tienen algún premio con unidades por entregar.
   // Una categoría que no esté aquí deja sus números fuera de la tira (RC13): se ve en la hoja antes del evento.
   async categoriasConPremios(sorteoId: string, categorias: { id: string; activa: boolean }[]): Promise<Set<string>> {
+    return (await this.categoriasConPremiosYVigentes(sorteoId, categorias)).con;
+  }
+
+  // Lo mismo, y además cuántos resultados vigentes (no anulados) tiene el sorteo. Una sola consulta a `resultados`
+  // (antes categoriasConPremios y contarVigentes consultaban la misma tabla a la vez): se traen TODAS las filas vigentes
+  // (con o sin premio_id) y el conteo es su largo; solo las que tienen premio cuentan como unidades entregadas.
+  async categoriasConPremiosYVigentes(
+    sorteoId: string,
+    categorias: { id: string; activa: boolean }[],
+  ): Promise<{ con: Set<string>; vigentes: number }> {
     const activas = categorias.filter((c) => c.activa).map((c) => c.id);
-    if (!activas.length) return new Set();
     const [premios, entregados] = await Promise.all([
-      this.sb.run<{ id: string; categoria_id: string; cantidad: number }[]>(
-        this.sb.client.from('premios').select('id,categoria_id,cantidad').in('categoria_id', activas).eq('activo', true),
-      ),
-      this.sb.run<{ premio_id: string }[]>(
-        this.sb.client.from('resultados').select('premio_id').eq('sorteo_id', sorteoId).eq('anulado', false).not('premio_id', 'is', null),
-      ),
+      activas.length
+        ? this.sb.run<{ id: string; categoria_id: string; cantidad: number }[]>(
+            this.sb.client.from('premios').select('id,categoria_id,cantidad').in('categoria_id', activas).eq('activo', true),
+          )
+        : Promise.resolve([] as { id: string; categoria_id: string; cantidad: number }[]),
+      this.sb.run<{ premio_id: string | null }[]>(this.sb.client.from('resultados').select('premio_id').eq('sorteo_id', sorteoId).eq('anulado', false)),
     ]);
     const usados = new Map<string, number>();
-    for (const r of entregados ?? []) usados.set(r.premio_id, (usados.get(r.premio_id) ?? 0) + 1);
+    for (const r of entregados ?? []) if (r.premio_id) usados.set(r.premio_id, (usados.get(r.premio_id) ?? 0) + 1);
     const con = new Set<string>();
     for (const p of premios ?? []) if (p.cantidad > (usados.get(p.id) ?? 0)) con.add(p.categoria_id);
-    return con;
+    return { con, vigentes: (entregados ?? []).length };
   }
 
   private async rpc<T>(nombre: string, args: Record<string, unknown>): Promise<T> {

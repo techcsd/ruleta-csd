@@ -10,6 +10,7 @@ import {
 
 const fila = (p: Partial<StockFila>): StockFila => ({
   premio_id: 'p',
+  icono: null,
   categoria_nombre: 'Electrodomésticos',
   articulo_nombre: null,
   descripcion: 'Premio',
@@ -45,7 +46,7 @@ describe('construirFilas', () => {
   it('mapea la fila de despliegue', () => {
     const f = construirFilas(FILAS).grupos[0].filas[0];
     expect(f).toEqual({
-      categoria: 'Electrodomésticos', premio: 'Nevera', articulo: 'Nevera 14p', valor: 25000.5,
+      categoria: 'Electrodomésticos', premio: 'Nevera', icono: null, articulo: 'Nevera 14p', valor: 25000.5,
       cantidad: 2, entregados: 1, restantes: 1,
       montoTotal: 50001, montoEntregado: 25000.5, montoRestante: 25000.5,
     });

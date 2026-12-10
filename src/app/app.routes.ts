@@ -18,6 +18,13 @@ export const routes: Routes = [
     path: 'admin/login',
     loadComponent: () => import('./features/admin/login/login').then((m) => m.Login),
   },
+  // Hoja imprimible de números: FUERA del shell del panel (sin menú), pero tras el guardia de admin.
+  // Va antes de 'admin' para que no la capture el hijo `numeros`.
+  {
+    path: 'admin/numeros/imprimir',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./features/admin/numeros-imprimir/numeros-imprimir').then((m) => m.NumerosImprimir),
+  },
   {
     path: 'admin',
     canActivate: [adminGuard],
@@ -27,6 +34,7 @@ export const routes: Routes = [
       { path: 'control', loadComponent: () => import('./features/admin/control/control').then((m) => m.AdminControl) },
       { path: 'sorteos', loadComponent: () => import('./features/admin/sorteos/sorteos').then((m) => m.AdminSorteos) },
       { path: 'categorias', loadComponent: () => import('./features/admin/categorias/categorias').then((m) => m.AdminCategorias) },
+      { path: 'premios', loadComponent: () => import('./features/admin/premios/premios').then((m) => m.AdminPremios) },
       { path: 'numeros', loadComponent: () => import('./features/admin/numeros/numeros').then((m) => m.AdminNumeros) },
       // los marcadores de la ronda 2 siguen funcionando
       { path: 'participantes', pathMatch: 'full', redirectTo: 'numeros' },

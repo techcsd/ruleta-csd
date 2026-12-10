@@ -8,6 +8,7 @@
       <div class="pagina__acciones">
         <app-boton variante="acento" (pulsado)="abrirImport()">Importar lista de participantes</app-boton>
         <app-boton variante="secundario" (pulsado)="irARangos()">Asignar números a una categoría</app-boton>
+        <app-boton variante="secundario" (pulsado)="imprimir()">Imprimir números</app-boton>
       </div>
     }
   </header>
@@ -56,19 +57,30 @@
         </div>
       </div>
 
-      <!-- Acción masiva: marcar presentes / no presentes -->
+      <!-- Barra de acciones de la selección: pegajosa arriba para no perderla con 100 filas -->
       @if (svc.participantes().length && !cargando()) {
-        <div class="masiva" [class.masiva--activa]="nSeleccion() > 0">
-          <span>{{ nSeleccion() ? nSeleccion() + ' seleccionados' : 'Marca casillas para cambiar a varios a la vez' }}</span>
-          <div class="masiva__acciones">
-            <app-boton tamano="sm" variante="fantasma" (pulsado)="seleccionarVisibles()">Seleccionar los visibles ({{ visibles().length }})</app-boton>
-            @if (nSeleccion()) {
-              <app-boton tamano="sm" variante="secundario" [cargando]="masivo()" (pulsado)="cambiarSeleccionados(false)">Marcar como no presentes</app-boton>
-              <app-boton tamano="sm" variante="secundario" [cargando]="masivo()" (pulsado)="cambiarSeleccionados(true)">Marcar como presentes</app-boton>
+        @if (nSeleccion() > 0) {
+          <div class="masiva masiva--activa masiva--barra" role="toolbar" aria-label="Acciones sobre la selección">
+            <span class="masiva__cuenta">
+              {{ nSeleccion() }} {{ nSeleccion() === 1 ? 'seleccionado' : 'seleccionados' }}@if (fueraDelFiltro() > 0) { <em class="masiva__fuera">({{ fueraDelFiltro() }} fuera del filtro)</em> }
+            </span>
+            <div class="masiva__acciones">
+              <app-boton tamano="sm" variante="secundario" [deshabilitado]="masivo()" (pulsado)="cambiarSeleccionados(true)">Marcar presentes</app-boton>
+              <app-boton tamano="sm" variante="secundario" [deshabilitado]="masivo()" (pulsado)="cambiarSeleccionados(false)">Marcar ausentes</app-boton>
+              <app-boton tamano="sm" variante="secundario" [deshabilitado]="masivo()" (pulsado)="marcarPrueba(true)">Marcar como prueba</app-boton>
+              <app-boton tamano="sm" variante="secundario" [deshabilitado]="masivo()" (pulsado)="marcarPrueba(false)">Quitar la marca de prueba</app-boton>
+              <app-boton tamano="sm" variante="peligro" [cargando]="masivo()" (pulsado)="eliminarSeleccion()">Eliminar</app-boton>
               <app-boton tamano="sm" variante="fantasma" (pulsado)="limpiarSeleccion()">Quitar selección</app-boton>
-            }
+            </div>
           </div>
-        </div>
+        } @else {
+          <div class="masiva">
+            <span>Marca casillas para actuar sobre varios a la vez</span>
+            <div class="masiva__acciones">
+              <app-boton tamano="sm" variante="fantasma" (pulsado)="seleccionarVisibles()">Seleccionar los visibles ({{ visibles().length }})</app-boton>
+            </div>
+          </div>
+        }
       }
 
       @if (cargando()) {
@@ -82,7 +94,9 @@
           <table class="tabla numeros">
             <thead>
               <tr>
-                <th class="col-check"></th>
+                <th class="col-check">
+                  <input type="checkbox" class="fila__check" aria-label="Seleccionar o quitar los números visibles" [checked]="todosVisiblesSel()" [indeterminate]="algunosVisiblesSel()" (change)="alternarTodosVisibles()" />
+                </th>
                 <th class="col-num">Nº</th>
                 <th>Nombre</th>
                 <th>Categoría</th>
@@ -93,7 +107,7 @@
             </thead>
             <tbody>
               @for (f of visibles(); track f.p.id) {
-                <tr [class.fila--apagada]="!f.p.activo" [class.fila--sel]="seleccion().has(f.p.id)">
+                <tr [class.fila--apagada]="!f.p.activo" [class.fila--prueba]="f.p.es_prueba" [class.fila--sel]="seleccion().has(f.p.id)">
                   <td class="col-check c-sel">
                     <input type="checkbox" class="fila__check" [checked]="seleccion().has(f.p.id)" [attr.aria-label]="'Seleccionar Nº ' + f.p.numero" (change)="alternarSeleccion(f.p.id)" />
                   </td>
@@ -134,6 +148,18 @@
             </tbody>
           </table>
         </div>
+      }
+
+      <!-- Pie de la hoja: números en juego y de prueba -->
+      @if (svc.participantes().length && !cargando()) {
+        <p class="pie-hoja" aria-live="polite">
+          <span>
+            {{ contadores().numeros }} números · {{ contadores().enJuego }} en juego@if (contadores().pruebas > 0) { · <strong>{{ contadores().pruebas }} de prueba</strong> }
+          </span>
+          @if (contadores().pruebas > 0) {
+            <button type="button" class="pie-hoja__borrar" [disabled]="masivo()" (click)="borrarPruebas()">Borrar los {{ contadores().pruebas }} de prueba</button>
+          }
+        </p>
       }
     </div>
 

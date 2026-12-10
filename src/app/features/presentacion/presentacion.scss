@@ -28,6 +28,15 @@
     opacity: 0;
     pointer-events: none;
   }
+  // con el menú abierto los controles no se desvanecen
+  &--menu &__oculto {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+  &--menu,
+  &--menu * {
+    cursor: auto !important;
+  }
   &__oculto {
     transition: opacity var(--dur-base) var(--ease);
   }
@@ -59,7 +68,8 @@
     display: flex;
     justify-content: center;
     min-width: 0;
-    padding: clamp(14px, 3.4vh, 44px) var(--sp-6) 0;
+    // la banda de arriba (56 px) es de los controles fijos: el título nunca se pone debajo de ellos
+    padding: max(clamp(14px, 3.4vh, 44px), 56px) var(--sp-6) 0;
   }
   &__titulo {
     display: flex;
@@ -196,6 +206,14 @@
         color: var(--dk-muted);
         margin-left: var(--sp-1);
       }
+      // ícono pequeño antes del nombre
+      .pres__ico {
+        width: 1.25em;
+        height: 1.25em;
+        margin-right: 0.5em;
+        vertical-align: -0.2em;
+        color: color-mix(in srgb, var(--acento, #f57c00) 70%, #fff);
+      }
     }
   }
   &__tag {
@@ -219,17 +237,78 @@
     font-weight: 700;
   }
 
+  // Dos elementos y un ancho que no crece: sin flex-wrap, el bloque no puede bajar ni taparse con el título
   &__controles {
     position: fixed;
     top: var(--sp-4);
     right: var(--sp-4);
     z-index: 20;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: flex-end;
     gap: var(--sp-2);
-    max-width: 60vw;
+  }
+  &__menu-ancla {
+    position: relative;
+  }
+  // menú desplegable: ancho fijo de 208 px, anclado a la esquina derecha
+  &__menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 30;
+    width: 208px;
+    padding: 5px;
+    border-radius: 14px;
+    background: rgba(12, 26, 44, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+    button,
+    a {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--dk-text);
+      text-align: left;
+      text-decoration: none;
+      &:hover,
+      &:focus-visible {
+        background: rgba(255, 255, 255, 0.1);
+        outline: none;
+      }
+      &:focus-visible {
+        box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5);
+      }
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      margin: 5px 2px;
+    }
+    kbd {
+      font-size: 0.64rem;
+      min-width: 0;
+      color: var(--dk-muted);
+    }
+  }
+  // "Entrar" ya no es un botón con nombre: última línea, mismo tamaño, tenue
+  &__menu-tenue {
+    opacity: 0.6;
+  }
+  &__btn--mas {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
   }
   &__arranque {
     position: fixed;
@@ -282,6 +361,11 @@
         background: #38c172;
       }
     }
+  }
+  // aviso de red: discreto, rojo apagado, sin tapar nada ni sonar
+  &__chip--offline {
+    color: #e8b4b4;
+    background: rgba(214, 69, 69, 0.16);
   }
   &__chip--aviso {
     color: #ffd9a0;

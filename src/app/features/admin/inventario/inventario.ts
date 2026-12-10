@@ -6,6 +6,7 @@ import { ParticipantesService } from '../../../core/data/participantes.service';
 import { StockService } from '../../../core/data/stock.service';
 import { ResumenStock, StockFila } from '../../../core/models/stock.model';
 import { Boton } from '../../../shared/ui/boton/boton';
+import { IconoPremio } from '../../../shared/ui/icono-premio/icono-premio';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { formatoMoneda } from '../../../shared/utils/moneda';
@@ -31,7 +32,7 @@ export function textoCobertura(c: number): { nivel: NivelCobertura; texto: strin
 
 @Component({
   selector: 'app-admin-inventario',
-  imports: [RouterLink, Boton, Skeleton],
+  imports: [RouterLink, Boton, Skeleton, IconoPremio],
   templateUrl: './inventario.html',
   styleUrl: './inventario.scss',
 })
@@ -84,15 +85,15 @@ export class AdminInventario {
     this.cargando.set(true);
     try {
       await this.ctx.iniciar(); // categorías cargadas antes de calcular "categoría sin premios"
-      const [resumen, filas, participantes] = await Promise.all([
+      // números en categorías sin premios disponibles (no entrarán al sorteo): las categorías ya están, todo en paralelo
+      const [resumen, filas, participantes, conPremios] = await Promise.all([
         this.stockSvc.resumen(sorteoId),
         this.stockSvc.stockPremios(sorteoId),
         this.participantesSvc.cargarSorteo(sorteoId),
+        this.numerosSvc.categoriasConPremios(sorteoId, this.categoriasSvc.categorias()),
       ]);
       this.resumen.set(resumen);
       this.filas.set(filas);
-      // números en categorías sin premios disponibles (no entrarán al sorteo)
-      const conPremios = await this.numerosSvc.categoriasConPremios(sorteoId, this.categoriasSvc.categorias());
       const rep = this.ctx.sorteo()?.permitir_repetidos ?? false;
       this.sinPremios.set(participantes.filter((p) => estadoNumero(p, rep, conPremios) === 'sin-premios').length);
     } catch (e) {

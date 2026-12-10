@@ -1,0 +1,94 @@
+.sel-ico {
+  position: relative;
+  display: inline-block;
+
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.8125rem;
+    app-icono-premio {
+      width: 22px;
+      height: 22px;
+    }
+    &:hover {
+      border-color: var(--primary);
+    }
+  }
+
+  &__txt {
+    color: var(--text-muted);
+  }
+
+  // clic fuera: capa transparente que cierra el panel
+  &__fondo {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+  }
+
+  &__panel {
+    position: absolute;
+    z-index: 21;
+    top: calc(100% + 4px);
+    left: 0;
+    width: 260px;
+    padding: var(--sp-3);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--sh-2, 0 8px 24px rgba(0, 0, 0, 0.18));
+  }
+
+  &__auto {
+    width: 100%;
+    margin-bottom: var(--sp-2);
+    padding: 6px 10px;
+    border: 1px dashed var(--border);
+    border-radius: var(--r-md);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.8125rem;
+    text-align: left;
+    small {
+      color: var(--text-muted);
+    }
+  }
+
+  &__rejilla {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+
+  &__item {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    app-icono-premio {
+      width: 24px;
+      height: 24px;
+    }
+    &:hover {
+      border-color: var(--primary);
+    }
+    &--activo {
+      border-color: var(--accent);
+      background: rgba(245, 124, 0, 0.12);
+    }
+  }
+}

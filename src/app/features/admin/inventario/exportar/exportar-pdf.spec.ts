@@ -5,7 +5,7 @@ import { exportarPdf } from './exportar-pdf';
 const fila = (p: Partial<StockFila>): StockFila => ({
   premio_id: 'p', categoria_nombre: 'Electrodomésticos', articulo_nombre: null, descripcion: 'Premio',
   valor: 1000, cantidad: 1, entregados: 0, restantes: 1,
-  monto_total: 1000, monto_entregado: 0, monto_restante: 1000, ...p,
+  monto_total: 1000, monto_entregado: 0, monto_restante: 1000, icono: null, ...p,
 });
 
 const FILAS: StockFila[] = [

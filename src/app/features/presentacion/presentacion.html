@@ -1,4 +1,4 @@
-<div class="pres" [class.pres--sin-cursor]="cursorOculto()" [style.--acento]="s.acento()">
+<div class="pres" [class.pres--sin-cursor]="cursorOculto()" [class.pres--menu]="menuAbierto()" [style.--acento]="s.acento()">
   @if (s.cargando()) {
     <div class="pres__estado pres__estado--carga" aria-busy="true">
       <div class="pres__tira"><app-skeleton forma="linea" [cantidad]="3" /></div>
@@ -63,7 +63,7 @@
         <span class="pres__franja-etq">{{ entregados() }} de {{ s.totalUnidades() }} entregados</span>
         <ol>
           @for (g of ultimosGanadores(); track s.clave(g)) {
-            <li><strong>#{{ g.numero_participante }} · {{ g.nombre_participante }}</strong> <span>{{ g.premio_descripcion }} {{ unidad(g.premio_cantidad_indice, g.premio_cantidad) }}</span>@if (g.es_respaldo) { <em class="pres__tag">Respaldo</em> }</li>
+            <li><app-icono-premio class="pres__ico" [clave]="g.icono" [nombre]="g.premio_descripcion" /><strong>#{{ g.numero_participante }} · {{ g.nombre_participante }}</strong> <span>{{ g.premio_descripcion }} {{ unidad(g.premio_cantidad_indice, g.premio_cantidad) }}</span>@if (g.es_respaldo) { <em class="pres__tag">Respaldo</em> }</li>
           }
         </ol>
       }
@@ -79,33 +79,45 @@
     </div>
   }
 
-  <!-- Controles discretos (se ocultan con el cursor) -->
+  <!-- Controles discretos (se ocultan con el cursor): chip de estado, aviso de red y menú "···" -->
   <div class="pres__controles pres__oculto">
     @if (s.sorteo()) {
-      <span class="pres__chip" [class.pres__chip--on]="s.giroHabilitado()">{{ s.giroHabilitado() ? 'Ruleta habilitada' : 'Ruleta bloqueada' }}</span>
+      <span class="pres__chip" [class.pres__chip--on]="s.giroHabilitado()">{{ s.giroHabilitado() ? 'Habilitada' : 'Bloqueada' }}</span>
     }
-    @if (!sonido.listo() && !sonido.silenciado()) {
-      <span class="pres__chip pres__chip--aviso" title="Pulsa cualquier tecla o toca la pantalla una vez">Sonido: toca la pantalla una vez</span>
+    @if (s.sinConexion()) {
+      <span class="pres__chip pres__chip--offline" role="status">Sin conexión</span>
     }
-    <button type="button" class="pres__btn" [attr.aria-pressed]="!sonido.silenciado()" (click)="sonido.alternarSilencio()" title="Sonido (M)">
-      {{ sonido.silenciado() ? 'Sonido: no' : 'Sonido: sí' }}
-    </button>
-    <button type="button" class="pres__btn" (click)="alternarPantallaCompleta()" title="Pantalla completa (F)">
-      {{ pantallaCompleta() ? 'Salir de pantalla completa' : 'Pantalla completa' }}
-    </button>
-    @if (!auth.esAdmin()) {
-      <button type="button" class="pres__btn" (click)="abrirLogin()" title="Entrar (L)">Entrar</button>
-    } @else {
-      <a class="pres__btn" routerLink="/admin">Admin</a>
-    }
-    <button type="button" class="pres__btn" (click)="ayudaAbierta.set(true)" title="Atajos (?)">?</button>
+    <div class="pres__menu-ancla">
+      <button
+        #botonMenu
+        type="button"
+        class="pres__btn pres__btn--mas"
+        aria-label="Opciones"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="menuAbierto()"
+        (click)="alternarMenu()"
+      >···</button>
+      @if (menuAbierto()) {
+        <div class="pres__menu" role="menu" aria-label="Opciones">
+          <button type="button" role="menuitem" (click)="elegir('sonido')">{{ sonido.silenciado() ? 'Sonido: no' : 'Sonido: sí' }} <kbd>M</kbd></button>
+          <button type="button" role="menuitem" (click)="elegir('pantalla')">{{ pantallaCompleta() ? 'Salir de pantalla completa' : 'Pantalla completa' }} <kbd>F</kbd></button>
+          <button type="button" role="menuitem" (click)="elegir('atajos')">Atajos de teclado <kbd>?</kbd></button>
+          <hr />
+          @if (!auth.esAdmin()) {
+            <button type="button" role="menuitem" class="pres__menu-tenue" (click)="elegir('entrar')">Entrar como admin <kbd>L</kbd></button>
+          } @else {
+            <a role="menuitem" class="pres__menu-tenue" routerLink="/admin" (click)="elegir('panel')">Ir al panel <kbd>L</kbd></a>
+          }
+        </div>
+      }
+    </div>
   </div>
 </div>
 
 <!-- Revelación: en presentación la tarjeta dura más (Espacio / Enter / clic la cierran) -->
 <app-confeti />
 @if (s.ganadorRevelado(); as g) {
-  <app-tarjeta-ganador [ganador]="g" [autoCerrarMs]="25000" (entrada)="alEntrarTarjeta()" (cerrar)="s.descartarGanador()" />
+  <app-tarjeta-ganador [style.--acento]="s.acento()" [ganador]="g" [autoCerrarMs]="25000" (entrada)="alEntrarTarjeta()" (cerrar)="s.descartarGanador()" />
 }
 
 <app-login-modal [abierto]="loginAbierto()" [oscuro]="true" (cerrar)="loginAbierto.set(false)" />

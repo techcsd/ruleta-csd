@@ -10,6 +10,8 @@ export interface Participante {
   // ronda 3: el participante ES un número dentro del sorteo
   numero: number | null;
   sorteo_id: string;
+  // ronda 4: número de prueba (fuera del sorteo; sigue en la hoja)
+  es_prueba: boolean;
 }
 
 // Lo mínimo que necesita la rueda para dibujar un segmento.

@@ -66,6 +66,34 @@ export class ParticipantesService {
     this._participantes.update((l) => l.filter((p) => p.id !== id));
   }
 
+  // Borrado en bloque (RPC borrar_participantes): los que ya tienen un resultado vigente NO se borran (E10) y vuelven en
+  // `omitidosNumeros` para que la pantalla diga cuáles y por qué. El resto del lote sí se borra.
+  async eliminarVarios(ids: string[]): Promise<{ borrados: number; omitidos: number; omitidosNumeros: number[] }> {
+    if (!ids.length) return { borrados: 0, omitidos: 0, omitidosNumeros: [] };
+    const filas = await this.sb.run<{ borrados: number; omitidos: number; omitidos_numeros: number[] | null }[]>(
+      this.sb.client.rpc('borrar_participantes', { p_ids: ids }),
+    );
+    const r = filas?.[0] ?? { borrados: 0, omitidos: 0, omitidos_numeros: [] };
+    // fuera de la lista local solo los que de verdad se borraron: los omitidos siguen en la hoja
+    const omitidos = new Set(this._participantes().filter((p) => ids.includes(p.id) && p.numero !== null && (r.omitidos_numeros ?? []).includes(p.numero)).map((p) => p.id));
+    if (r.borrados > 0) this._participantes.update((l) => l.filter((p) => !ids.includes(p.id) || omitidos.has(p.id)));
+    return { borrados: r.borrados, omitidos: r.omitidos, omitidosNumeros: r.omitidos_numeros ?? [] };
+  }
+
+  // Marca / desmarca como "de prueba" (RPC marcar_prueba): fuera del sorteo, pero sigue en la hoja. No toca presente ni ya_gano.
+  async marcarPrueba(ids: string[], esPrueba: boolean): Promise<number> {
+    if (!ids.length) return 0;
+    const previo = this._participantes();
+    const set = new Set(ids);
+    this._participantes.update((l) => l.map((p) => (set.has(p.id) ? { ...p, es_prueba: esPrueba } : p)));
+    try {
+      return Number((await this.sb.run<number>(this.sb.client.rpc('marcar_prueba', { p_ids: ids, p_es_prueba: esPrueba }))) ?? 0);
+    } catch (e) {
+      this._participantes.set(previo);
+      throw e;
+    }
+  }
+
   async reordenar(ids: string[]): Promise<void> {
     const previo = this._participantes();
     const mapa = new Map(previo.map((p) => [p.id, p]));
@@ -107,7 +135,7 @@ export class ParticipantesService {
   // Inserta en una sola llamada los nombres YA revisados por el usuario (pantalla de revisión).
   // Vuelve a descartar los que ya existen por si la lista cambió mientras se revisaba.
   // Los números se asignan al insertar: consecutivos desde `desdeNumero` (el siguiente libre del sorteo).
-  async importarNombres(categoriaId: string, nombres: string[], desdeNumero?: number): Promise<{ insertados: number; omitidos: number }> {
+  async importarNombres(categoriaId: string, nombres: string[], desdeNumero?: number, esPrueba = false): Promise<{ insertados: number; omitidos: number }> {
     const actuales = await this.listar(categoriaId);
     const vistos = new Set(actuales.map((p) => normalizarNombre(p.nombre).toLowerCase()));
     const nuevos: string[] = [];
@@ -120,7 +148,7 @@ export class ParticipantesService {
     if (!nuevos.length) return { insertados: 0, omitidos: nombres.length };
     const base = actuales.length;
     // sin `desdeNumero` el trigger de la base asigna el siguiente libre
-    const filas = nuevos.map((nombre, i) => ({ categoria_id: categoriaId, nombre, orden: base + i, ...(desdeNumero ? { numero: desdeNumero + i } : {}) }));
+    const filas = nuevos.map((nombre, i) => ({ categoria_id: categoriaId, nombre, orden: base + i, ...(desdeNumero ? { numero: desdeNumero + i } : {}), ...(esPrueba ? { es_prueba: true } : {}) }));
     const insertados = await this.sb.run<Participante[]>(this.sb.client.from('participantes').insert(filas).select());
     this._participantes.update((l) => [...l, ...insertados]);
     return { insertados: insertados.length, omitidos: nombres.length - insertados.length };

@@ -8,6 +8,7 @@ import { TiraNumeros } from '../../shared/ui/tira-numeros/tira-numeros';
 import { INTERVALO_SONDEO_MS, decidirRefresco, firmaGanadores, sorteoCambio } from '../../shared/utils/refresco';
 import { mismoPozo } from '../../shared/utils/tira-math';
 import { GiroError, GiroService } from './giro.service';
+import { EstadoPublico, EstadoPublicoService } from './estado-publico.service';
 import { NumerosService } from './numeros.service';
 import { RealtimeService, SuscripcionCambios, SuscripcionGiros } from './realtime.service';
 import { ResultadosService } from './resultados.service';
@@ -19,6 +20,9 @@ const LIMITE_GANADORES = 100;
 export const ACENTO_NORMAL = '#F57C00';
 // el modo respaldo lleva otro acento para que nadie confunda las dos rifas
 export const ACENTO_RESPALDO = '#8E44AD';
+// RD-09: tras un fallo se reintenta a los 800 ms y a los 2 s; el tercer fallo seguido marca "sin conexión"
+const REINTENTOS_MS = [800, 2000];
+const FALLOS_SIN_CONEXION = 3;
 const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const claveGanador = (g: Pick<ResultadoPublico, 'premio_id' | 'premio_cantidad_indice' | 'nombre_participante' | 'girado_en'>): string =>
   g.premio_id ? `${g.premio_id}|${g.premio_cantidad_indice}|${g.nombre_participante}` : `${g.girado_en}|${g.nombre_participante}`;
@@ -37,6 +41,7 @@ const claveGanador = (g: Pick<ResultadoPublico, 'premio_id' | 'premio_cantidad_i
 export class RuletaSesion {
   private readonly auth = inject(AuthService);
   private readonly sorteosSvc = inject(SorteosService);
+  private readonly estadoSvc = inject(EstadoPublicoService);
   private readonly numerosSvc = inject(NumerosService);
   private readonly resultadosSvc = inject(ResultadosService);
   private readonly giroSvc = inject(GiroService);
@@ -94,6 +99,8 @@ export class RuletaSesion {
   private iniciada = false;
   private turnoRefresco = 0;
   private enVueloSolicitud = false;
+  private fallosSeguidos = 0;
+  private temporizadorReintento?: ReturnType<typeof setTimeout>;
 
   private readonly alVolverVisible = () => {
     if (!document.hidden) void this.refrescar();
@@ -106,6 +113,7 @@ export class RuletaSesion {
       this.suscripcionCambios?.cerrar();
       clearInterval(this.temporizador);
       clearTimeout(this.debounce);
+      clearTimeout(this.temporizadorReintento);
       document.removeEventListener('visibilitychange', this.alVolverVisible);
       window.removeEventListener('online', this.alVolverLaRed);
     });
@@ -119,7 +127,8 @@ export class RuletaSesion {
   async iniciar(): Promise<void> {
     if (this.iniciada) return;
     this.iniciada = true;
-    await this.auth.inicializar();
+    // RD-05: la sesión se restaura en paralelo (solo decide el texto del menú); el giro lo valida el servidor.
+    void this.auth.inicializar();
     // Dos mecanismos independientes (si falla uno, el otro cubre):
     //  1) Realtime sobre sorteos / categorias / premios (los cambios de presentes/números llegan por Broadcast);
     //  2) sondeo cada 5 s que corre SIEMPRE, incluso sin sorteo activo, en pausa durante un giro o con la pestaña oculta.
@@ -127,10 +136,7 @@ export class RuletaSesion {
       this.programarRefresco();
       void this.revisarSolicitud();
     });
-    this.temporizador = setInterval(() => {
-      void this.refrescar();
-      void this.revisarSolicitud();
-    }, INTERVALO_SONDEO_MS);
+    this.temporizador = setInterval(() => void this.cicloSondeo(), INTERVALO_SONDEO_MS);
     document.addEventListener('visibilitychange', this.alVolverVisible);
     window.addEventListener('online', this.alVolverLaRed);
     await this.cargarTodo(false);
@@ -144,25 +150,52 @@ export class RuletaSesion {
 
   // Sondeo / Realtime: nunca durante un giro, con la tarjeta del ganador abierta ni con la pestaña
   // oculta (al volver a verse se refresca al instante).
-  async refrescar(): Promise<void> {
-    if (document.hidden || this.enVuelo || this.ocupado() || this.ganadorRevelado() || this.cargando()) return;
+  // RD-08: un ciclo pide el sorteo UNA vez y lo reparte. Las guardas de cada rama siguen siendo distintas:
+  // refrescar() calla con la tarjeta abierta; revisarSolicitud() NO (el giro remoto debe llegar aunque el TV
+  // enseñe al ganador anterior).
+  private async cicloSondeo(): Promise<void> {
+    if (!this.puedeRefrescar() && !this.puedeRevisarSolicitud()) return;
+    const fuente = this.sorteosSvc.obtenerActivo();
+    await Promise.all([this.refrescar(fuente), this.revisarSolicitud(fuente)]);
+  }
+
+  private puedeRefrescar(): boolean {
+    return !(document.hidden || this.enVuelo || this.ocupado() || this.ganadorRevelado() || this.cargando());
+  }
+
+  private puedeRevisarSolicitud(): boolean {
+    return this.atiendeSolicitudes && !this.cargando() && !this.enVueloSolicitud;
+  }
+
+  // `fuente`: consulta del sorteo ya lanzada por el ciclo del sondeo (si no, pide la suya).
+  async refrescar(fuente?: Promise<Sorteo | null>): Promise<void> {
+    if (!this.puedeRefrescar()) {
+      void fuente?.catch(() => undefined); // la consulta compartida no debe quedar sin atender
+      return;
+    }
+    clearTimeout(this.temporizadorReintento); // los reintentos no se encolan: un ciclo nuevo los cancela
     this.enVuelo = true;
     const turno = ++this.turnoRefresco;
     try {
       // Con la red caída una consulta puede quedarse colgada mucho rato: si pasa del límite se
       // abandona (su resultado tardío se ignora) para que el siguiente ciclo del sondeo pueda recuperarse.
-      await this.conLimite(this.ejecutarRefresco(turno), LIMITE_REFRESCO_MS);
+      await this.conLimite(this.ejecutarRefresco(turno, fuente), LIMITE_REFRESCO_MS);
+      this.fallosSeguidos = 0;
       this.sinConexion.set(false);
     } catch {
       this.turnoRefresco++; // invalida la consulta abandonada
-      this.sinConexion.set(true); // se conserva lo que había; el siguiente ciclo reintenta
+      // se conserva lo que había en pantalla; reintento rápido y, tras 3 fallos seguidos, aviso discreto
+      this.fallosSeguidos++;
+      if (this.fallosSeguidos >= FALLOS_SIN_CONEXION) this.sinConexion.set(true);
+      const espera = REINTENTOS_MS[this.fallosSeguidos - 1];
+      if (espera !== undefined) this.temporizadorReintento = setTimeout(() => void this.refrescar(), espera);
     } finally {
       this.enVuelo = false;
     }
   }
 
-  private async ejecutarRefresco(turno: number): Promise<void> {
-    const nuevo = await this.sorteosSvc.obtenerActivo();
+  private async ejecutarRefresco(turno: number, fuente?: Promise<Sorteo | null>): Promise<void> {
+    const nuevo = await (fuente ?? this.sorteosSvc.obtenerActivo());
     if (turno !== this.turnoRefresco) return;
     const accion = decidirRefresco(this.sorteo(), nuevo, !!this.errorCarga());
     if (accion === 'recarga-total') await this.cargarTodo(true);
@@ -188,7 +221,10 @@ export class RuletaSesion {
   private async cargarTodo(silencioso: boolean): Promise<void> {
     if (!silencioso) this.cargando.set(true);
     try {
-      const sorteo = await this.sorteosSvc.obtenerActivo();
+      // RD-04: un solo viaje. Si la RPC falla por lo que sea (incluido "no existe" si el SQL 19 aún no está
+      // aplicado) se cae, sin avisar, al camino de siempre (más abajo): sorteo + pozo + conteos + ganadores.
+      const estado = await this.intentarEstadoPublico();
+      const sorteo = estado ? estado.sorteo : await this.sorteosSvc.obtenerActivo();
       if (!sorteo) {
         this.sorteo.set(null);
         this.numeros.set([]);
@@ -205,10 +241,17 @@ export class RuletaSesion {
       // lo que ya estaba pedido antes de abrir esta pantalla no cuenta (solo las peticiones nuevas)
       this.solicitudVista = Math.max(this.solicitudVista, sorteo.giro_solicitud ?? 0);
       // sorteo, pozo y ganadores entran juntos: sin parpadeo
-      await Promise.all([this.cargarPozo(sorteo), this.refrescarGanadores(sorteo.id)]);
+      if (estado) {
+        this.aplicarPozo(estado.numeros, estado.conteos, estado.premioRespaldo);
+        this.aplicarGanadores(estado.ganadores);
+      } else {
+        // RESPALDO (camino anterior a la ronda 4): tres consultas en paralelo una vez conocido el sorteo
+        await Promise.all([this.cargarPozo(sorteo), this.refrescarGanadores(sorteo.id)]);
+      }
       this.sorteo.set(sorteo);
       this.abrirCanalGiros(sorteo.id);
       this.errorCarga.set('');
+      this.fallosSeguidos = 0;
       this.sinConexion.set(false);
     } catch (e) {
       // con datos ya mostrados se conservan; sin datos se muestra el error (el sondeo reintenta)
@@ -219,6 +262,22 @@ export class RuletaSesion {
     }
   }
 
+  private async intentarEstadoPublico(): Promise<EstadoPublico | null> {
+    try {
+      return await this.estadoSvc.estadoPublico();
+    } catch {
+      return null;
+    }
+  }
+
+  private aplicarPozo(numeros: SegmentoNumero[], conteos: { numeros: number; unidades: number }, premio: PremioRespaldo | null): void {
+    if (!mismoPozo(numeros, this.numeros())) this.numeros.set(numeros);
+    this.totalNumeros.set(conteos.numeros);
+    this.totalUnidades.set(conteos.unidades);
+    this.premioRespaldo.set(premio);
+    this.restantesRevelados.set(null);
+  }
+
   // Pozo (normal o de respaldo), totales y premio de respaldo del sorteo dado.
   private async cargarPozo(sorteo: Sorteo): Promise<void> {
     const respaldoId = sorteo.respaldo_premio_id;
@@ -227,20 +286,19 @@ export class RuletaSesion {
       this.numerosSvc.conteos(sorteo.id),
       respaldoId ? this.numerosSvc.premioRespaldo(respaldoId) : Promise.resolve(null),
     ]);
-    if (!mismoPozo(numeros, this.numeros())) this.numeros.set(numeros);
-    this.totalNumeros.set(conteos.numeros);
-    this.totalUnidades.set(conteos.unidades);
-    this.premioRespaldo.set(premio);
-    this.restantesRevelados.set(null);
+    this.aplicarPozo(numeros, conteos, premio);
   }
 
   // ¿Un admin pidió un giro? Se consulta aparte de refrescar(): debe atenderse aunque haya una tarjeta abierta.
   // Solo la presentación lo hace. Una petición nueva sube `solicitudGiro` y el componente gira.
-  private async revisarSolicitud(): Promise<void> {
-    if (!this.atiendeSolicitudes || this.cargando() || this.enVueloSolicitud) return;
+  private async revisarSolicitud(fuente?: Promise<Sorteo | null>): Promise<void> {
+    if (!this.puedeRevisarSolicitud()) {
+      void fuente?.catch(() => undefined);
+      return;
+    }
     this.enVueloSolicitud = true;
     try {
-      const s = await this.sorteosSvc.obtenerActivo();
+      const s = await (fuente ?? this.sorteosSvc.obtenerActivo());
       // solo peticiones nuevas y aún sin reclamar (si el Broadcast directo ya lo atendió, no se repite)
       if (!s || (s.giro_solicitud ?? 0) <= this.solicitudVista || (s.giro_atendido ?? 0) >= (s.giro_solicitud ?? 0)) return;
       this.solicitudVista = s.giro_solicitud;
@@ -307,18 +365,22 @@ export class RuletaSesion {
     if (!sorteoId) return;
     try {
       const lista = await this.resultadosSvc.resultadosPublicos(sorteoId, LIMITE_GANADORES);
-      if (this.ganadoresCargados) {
-        const previas = new Set([...this.ganadoresServidor(), ...this.ganadoresLocales()].map(claveGanador));
-        for (const g of lista) if (!previas.has(claveGanador(g))) this.clavesNuevas.add(claveGanador(g));
-      }
-      this.ganadoresCargados = true;
-      this.ganadoresServidor.set(lista);
-      // los locales ya confirmados salen solos de `ganadores`; los que el servidor no confirma
-      // (p. ej. un reinicio o un "no estaba presente" los anuló) se descartan pasado el retraso de 8 s + margen
-      this.ganadoresLocales.update((l) => l.filter((x) => Date.now() - Date.parse(x.girado_en) < 12_000));
+      this.aplicarGanadores(lista);
     } catch {
       // silencioso: se reintenta en el siguiente sondeo
     }
+  }
+
+  private aplicarGanadores(lista: ResultadoPublico[]): void {
+    if (this.ganadoresCargados) {
+      const previas = new Set([...this.ganadoresServidor(), ...this.ganadoresLocales()].map(claveGanador));
+      for (const g of lista) if (!previas.has(claveGanador(g))) this.clavesNuevas.add(claveGanador(g));
+    }
+    this.ganadoresCargados = true;
+    this.ganadoresServidor.set(lista);
+    // los locales ya confirmados salen solos de `ganadores`; los que el servidor no confirma
+    // (p. ej. un reinicio o un "no estaba presente" los anuló) se descartan pasado el retraso de 8 s + margen
+    this.ganadoresLocales.update((l) => l.filter((x) => Date.now() - Date.parse(x.girado_en) < 12_000));
   }
 
   // Para resaltar solo los ganadores que llegan después de la carga inicial.
@@ -367,6 +429,7 @@ export class RuletaSesion {
         premio_cantidad_indice: ganador.premio_cantidad_indice,
         premio_cantidad: ganador.premio_cantidad,
         es_respaldo: enRespaldo,
+        icono: ganador.icono ?? null,
       };
       this.clavesNuevas.add(claveGanador(publico));
       this.ganadoresLocales.update((l) => [publico, ...l]);

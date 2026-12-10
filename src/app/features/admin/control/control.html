@@ -84,7 +84,7 @@
           <li class="ultimos__fila" [class.ultimos__fila--primero]="i === 0">
             <div class="ultimos__datos">
               <strong>Nº {{ r.numero_participante ?? '—' }} · {{ r.nombre_participante }}</strong>
-              <span>{{ r.premio_descripcion }}@if (r.es_respaldo) { · respaldo }</span>
+              <span><app-icono-premio class="ico-premio" [nombre]="r.premio_descripcion" />{{ r.premio_descripcion }}@if (r.es_respaldo) { · respaldo }</span>
             </div>
             <button type="button" class="ultimos__ausente" [disabled]="!!ausentando()" (click)="noEstabaPresente(r)">
               {{ ausentando() === r.id ? 'Anulando…' : 'No estaba presente' }}

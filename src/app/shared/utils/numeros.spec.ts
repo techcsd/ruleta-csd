@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { coincideBusqueda, contarNumeros, estadoNumero, rangoNuevo, siguienteNumero } from './numeros';
+import { coincideBusqueda, contarNumeros, estadoNumero, listaDeNumeros, mensajeEliminar, rangoNuevo, siguienteNumero } from './numeros';
 
-const p = (o: Partial<{ numero: number | null; activo: boolean; ya_gano: boolean; categoria_id: string; nombre: string }> = {}) => ({
+const p = (o: Partial<{ numero: number | null; activo: boolean; ya_gano: boolean; categoria_id: string; nombre: string; es_prueba: boolean }> = {}) => ({
   numero: 1,
   activo: true,
   ya_gano: false,
@@ -29,7 +29,35 @@ describe('estadoNumero', () => {
 describe('contarNumeros', () => {
   it('cuenta números, presentes, en juego y ya ganaron (ignora los sin número)', () => {
     const lista = [p(), p({ numero: 2, activo: false }), p({ numero: 3, ya_gano: true }), p({ numero: 4, categoria_id: 'x' }), p({ numero: null })];
-    expect(contarNumeros(lista, false, CON)).toEqual({ numeros: 4, presentes: 3, enJuego: 1, yaGanaron: 1 });
+    expect(contarNumeros(lista, false, CON)).toEqual({ numeros: 4, presentes: 3, enJuego: 1, yaGanaron: 1, pruebas: 0 });
+  });
+  it('RD-11: los de prueba cuentan como número pero no en presentes, en juego ni ya ganaron', () => {
+    const lista = [p(), p({ numero: 2, es_prueba: true }), p({ numero: 3, es_prueba: true, ya_gano: true })];
+    expect(contarNumeros(lista, false, CON)).toEqual({ numeros: 3, presentes: 1, enJuego: 1, yaGanaron: 0, pruebas: 2 });
+  });
+});
+
+describe('RD-11: estado de prueba', () => {
+  it('va por encima de ya ganó, ausente, sin número y sin premios', () => {
+    expect(estadoNumero(p({ es_prueba: true }), false, CON)).toBe('prueba');
+    expect(estadoNumero(p({ es_prueba: true, ya_gano: true }), false, CON)).toBe('prueba');
+    expect(estadoNumero(p({ es_prueba: true, activo: false }), false, CON)).toBe('prueba');
+    expect(estadoNumero(p({ es_prueba: true, numero: null }), false, CON)).toBe('prueba');
+    expect(estadoNumero(p({ es_prueba: true, categoria_id: 'x' }), false, CON)).toBe('prueba');
+    expect(estadoNumero(p({ es_prueba: false }), false, CON)).toBe('en-juego');
+  });
+});
+
+describe('RD-10: mensaje de confirmación del borrado masivo', () => {
+  it('con pocos números los nombra todos', () => {
+    expect(mensajeEliminar([22, 4, 5, 9, 12, 18, 21])).toBe('Se eliminarán 7 números: 4, 5, 9, 12, 18, 21, 22. Esta acción no se puede deshacer.');
+    expect(mensajeEliminar([7])).toBe('Se eliminará 1 número: 7. Esta acción no se puede deshacer.');
+  });
+  it('con 20 números lista 15 y dice "…y 5 más"', () => {
+    const veinte = Array.from({ length: 20 }, (_, i) => i + 1);
+    expect(listaDeNumeros(veinte)).toBe('1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 …y 5 más');
+    expect(mensajeEliminar(veinte)).toContain('…y 5 más');
+    expect(listaDeNumeros(veinte.slice(0, 15))).not.toContain('más');
   });
 });
 

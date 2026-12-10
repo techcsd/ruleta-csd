@@ -237,3 +237,12 @@
   font-size: 0.8125rem;
   color: var(--text-muted);
 }
+
+// ícono de premio en las tablas y listas del panel: 20 px, hereda el color del texto
+.ico-premio {
+  width: 20px;
+  height: 20px;
+  color: var(--text-muted);
+  vertical-align: middle;
+  margin-right: var(--sp-2);
+}

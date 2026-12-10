@@ -1,0 +1,286 @@
+<section class="pagina">
+  <header class="pagina__cab">
+    <div>
+      <h1>Premios</h1>
+      <p>Todos los premios del sorteo, agrupados por categoría. Aquí puedes añadir, editar, mover de categoría y borrar premios, y fijar el ícono de cada artículo del catálogo.</p>
+    </div>
+    @if (pestana() === 'premios' && categoriasSvc.categorias().length) {
+      <div class="pagina__acciones">
+        <app-boton variante="acento" (pulsado)="nuevo()">+ Nuevo premio</app-boton>
+        <app-boton variante="secundario" (pulsado)="importAbierto.set(true)">Importar documento</app-boton>
+      </div>
+    }
+  </header>
+
+  <div class="pestanas" role="tablist">
+    <button type="button" role="tab" class="pestana" [class.pestana--activa]="pestana() === 'premios'" [attr.aria-selected]="pestana() === 'premios'" (click)="pestana.set('premios')">Premios</button>
+    <button type="button" role="tab" class="pestana" [class.pestana--activa]="pestana() === 'catalogo'" [attr.aria-selected]="pestana() === 'catalogo'" (click)="abrirCatalogo()">Catálogo de artículos</button>
+  </div>
+
+  @if (!ctx.sorteoId()) {
+    <p class="vacio">No hay un sorteo seleccionado.</p>
+  } @else if (pestana() === 'premios') {
+    <!-- Totales del sorteo (los calcula la base, no el navegador) -->
+    @if (resumen(); as r) {
+      <p class="totales" aria-live="polite">
+        <strong>{{ r.premios }}</strong> {{ r.premios === 1 ? 'premio' : 'premios' }} ·
+        <strong>{{ r.unidades }}</strong> {{ r.unidades === 1 ? 'unidad' : 'unidades' }} ·
+        <strong>{{ dinero(r.monto_total) }}</strong>
+      </p>
+    }
+
+    @if (!categoriasSvc.categorias().length) {
+      <p class="vacio">Primero crea una categoría en la sección “Categorías”.</p>
+    } @else {
+      <div class="tarjeta">
+        <div class="filtros">
+          <div class="campo">
+            <label for="p-q">Buscar premio</label>
+            <input id="p-q" type="text" autocomplete="off" placeholder="Airfryer, televisor…" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" name="q" />
+          </div>
+          <div class="campo">
+            <label for="p-cat">Categoría</label>
+            <select id="p-cat" [ngModel]="filtroCategoria()" (ngModelChange)="filtroCategoria.set($event)" name="cat">
+              <option value="">Todas</option>
+              @for (c of categoriasSvc.categorias(); track c.id) {
+                <option [value]="c.id">{{ c.nombre }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        @if (nSeleccion() > 0) {
+          <div class="barra" role="toolbar" aria-label="Acciones sobre la selección">
+            <span>{{ nSeleccion() }} {{ nSeleccion() === 1 ? 'seleccionado' : 'seleccionados' }}</span>
+            <div class="barra__acciones">
+              <app-boton tamano="sm" variante="peligro" [cargando]="masivo()" (pulsado)="borrarSeleccion()">Borrar</app-boton>
+              <app-boton tamano="sm" variante="fantasma" (pulsado)="limpiarSeleccion()">Quitar selección</app-boton>
+            </div>
+          </div>
+        }
+
+        @if (cargando() && !hayPremios()) {
+          <app-skeleton forma="fila" [cantidad]="6" />
+        } @else if (!hayPremios()) {
+          <p class="vacio">Este sorteo todavía no tiene premios. Añade uno o importa un documento.</p>
+        } @else if (!visibles().length) {
+          <p class="vacio">Ningún premio coincide con los filtros.</p>
+        } @else {
+          <div class="tabla-scroll">
+            <table class="tabla premios">
+              <thead>
+                <tr>
+                  <th class="col-check">
+                    <input type="checkbox" class="fila__check" aria-label="Seleccionar o quitar los premios visibles" [checked]="todosSel()" [indeterminate]="algunosSel()" (change)="alternarTodos()" />
+                  </th>
+                  <th class="col-ico"></th>
+                  <th>Premio</th>
+                  <th>Categoría</th>
+                  <th class="num">Valor unit.</th>
+                  <th class="num">Cantidad</th>
+                  <th class="num">Entregados</th>
+                  <th></th>
+                </tr>
+              </thead>
+              @for (g of grupos(); track g.categoria.id) {
+                <tbody>
+                  <tr class="grupo">
+                    <th colspan="8" [style.border-left-color]="g.categoria.color">{{ g.categoria.nombre }}</th>
+                  </tr>
+                  @for (f of g.filas; track f.p.id) {
+                    <tr [class.fila--apagada]="!f.p.activo" [class.fila--sel]="seleccion().has(f.p.id)" [class.fila--entregado]="f.entregados > 0">
+                      <td class="col-check">
+                        <input type="checkbox" class="fila__check" [checked]="seleccion().has(f.p.id)" [attr.aria-label]="'Seleccionar ' + f.p.descripcion" (change)="alternar(f.p.id)" />
+                      </td>
+                      <td class="col-ico"><app-icono-premio class="ico-premio" [clave]="f.p.icono" [nombre]="f.p.descripcion" /></td>
+                      <td>
+                        <strong>{{ f.p.descripcion }}</strong>
+                        @if (!f.p.activo) { <span class="badge">Desactivado</span> }
+                      </td>
+                      <td>{{ g.categoria.nombre }}</td>
+                      <td class="num">{{ dinero(f.p.valor) }}</td>
+                      <td class="num">{{ f.p.cantidad }}</td>
+                      <td class="num">{{ f.entregados }}</td>
+                      <td class="col-acciones">
+                        <app-boton tamano="sm" variante="fantasma" (pulsado)="editar(f.p)">Editar</app-boton>
+                        <span [attr.title]="motivoBloqueo(f.entregados) || null">
+                          <app-boton tamano="sm" variante="fantasma" [deshabilitado]="f.entregados > 0 || categoriasSvc.categorias().length < 2" [etiqueta]="motivoBloqueo(f.entregados) || 'Mover a otra categoría'" (pulsado)="abrirMover(f.p)">Mover</app-boton>
+                        </span>
+                        <span [attr.title]="motivoBloqueo(f.entregados) || null">
+                          <app-boton tamano="sm" variante="fantasma" [deshabilitado]="f.entregados > 0" [etiqueta]="motivoBloqueo(f.entregados) || 'Borrar premio'" (pulsado)="borrar(f.p)">Borrar</app-boton>
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              }
+            </table>
+          </div>
+        }
+      </div>
+    }
+  } @else {
+    <!-- Catálogo de artículos (E23) -->
+    <p class="ayuda-catalogo" role="note">
+      Editar un artículo <strong>no cambia los premios ya creados</strong>: cada premio guarda su propia copia del nombre, el monto y el ícono.
+      Los cambios solo afectan a los premios que crees de aquí en adelante.
+    </p>
+    @if (cargandoCatalogo()) {
+      <app-skeleton forma="fila" [cantidad]="5" />
+    } @else if (!catalogo().length) {
+      <p class="vacio">El catálogo está vacío. Se llena al guardar premios “en el catálogo”.</p>
+    } @else {
+      <div class="tarjeta tabla-scroll">
+        <table class="tabla premios">
+          <thead>
+            <tr>
+              <th>Ícono</th>
+              <th>Nombre</th>
+              <th class="num">Valor sugerido</th>
+              <th>Nota</th>
+              <th>Activo</th>
+              <th class="num">En premios</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of catalogo(); track a.id) {
+              <tr [class.fila--apagada]="!a.activo">
+                <td><app-selector-icono [clave]="a.icono" [nombre]="a.nombre" (cambio)="fijarIcono(a, $event)" /></td>
+                <td><strong>{{ a.nombre }}</strong></td>
+                <td class="num">{{ dinero(a.valor_sugerido) }}</td>
+                <td>{{ a.nota || '—' }}</td>
+                <td>{{ a.activo ? 'Sí' : 'No' }}</td>
+                <td class="num">{{ usos().get(a.id) ?? 0 }}</td>
+                <td class="col-acciones">
+                  <app-boton tamano="sm" variante="fantasma" (pulsado)="editarArticulo(a)">Editar</app-boton>
+                  <app-boton tamano="sm" variante="fantasma" (pulsado)="eliminarArticulo(a)">{{ (usos().get(a.id) ?? 0) > 0 ? 'Desactivar' : 'Borrar' }}</app-boton>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>
+
+<!-- Crear / editar un premio -->
+<app-modal [abierto]="modalPremio()" [bloqueado]="guardando()" [titulo]="borrador()?.id ? 'Editar premio' : 'Nuevo premio'" (cerrar)="modalPremio.set(false)">
+  @if (borrador(); as b) {
+    <form class="form-col" (submit)="guardar($event)" novalidate>
+      <datalist id="catalogo-premios">
+        @for (a of articulosSvc.articulos(); track a.id) {
+          <option [value]="a.nombre">{{ a.valor_sugerido !== null ? 'RD$ ' + a.valor_sugerido : '' }}</option>
+        }
+      </datalist>
+      @if (!b.id) {
+        <div class="campo">
+          <label for="np-cat">Categoría</label>
+          <select id="np-cat" name="cat" [ngModel]="b.categoriaId" (ngModelChange)="cambiarBorrador({ categoriaId: $event })">
+            @for (c of categoriasSvc.categorias(); track c.id) {
+              <option [value]="c.id">{{ c.nombre }}</option>
+            }
+          </select>
+        </div>
+      }
+      <div class="campo">
+        <label for="np-nombre">Premio</label>
+        <input id="np-nombre" name="nombre" type="text" autofocus maxlength="140" placeholder="Televisor 55 pulgadas" list="catalogo-premios" autocomplete="off" [class.invalido]="tocado() && descripcionInvalida" [ngModel]="b.descripcion" (ngModelChange)="alEscribir($event)" />
+        @if (tocado() && descripcionInvalida) { <span class="campo__error">Describe el premio.</span> }
+      </div>
+      <div class="fila-campos">
+        <div class="campo">
+          <label for="np-valor">Monto RD$ (opcional)</label>
+          <input id="np-valor" name="valor" type="text" inputmode="decimal" placeholder="5000" [class.invalido]="tocado() && valorInvalido" [ngModel]="b.valor" (ngModelChange)="cambiarBorrador({ valor: $event })" />
+          @if (tocado() && valorInvalido) { <span class="campo__error">Número válido.</span> }
+        </div>
+        <div class="campo">
+          <label for="np-cant">Cantidad</label>
+          <input id="np-cant" name="cantidad" type="number" min="1" step="1" [class.invalido]="tocado() && cantidadInvalida" [ngModel]="b.cantidad" (ngModelChange)="cambiarBorrador({ cantidad: +$event })" />
+          @if (tocado() && cantidadInvalida) { <span class="campo__error">Entero mayor que cero.</span> }
+        </div>
+      </div>
+      <div class="fila-campos">
+        <div class="campo">
+          <span class="campo__label">Ícono</span>
+          <app-selector-icono [clave]="b.icono" [nombre]="b.descripcion" (cambio)="cambiarBorrador({ icono: $event })" />
+        </div>
+        <label class="switch">
+          <input type="checkbox" name="activo" [checked]="b.activo" (change)="cambiarBorrador({ activo: $any($event.target).checked })" />
+          <span class="switch__pista"></span> {{ b.activo ? 'Activo' : 'Desactivado' }}
+        </label>
+      </div>
+    </form>
+  }
+  <ng-container modal-pie>
+    <app-boton variante="secundario" [deshabilitado]="guardando()" (pulsado)="modalPremio.set(false)">Cancelar</app-boton>
+    <app-boton variante="acento" [cargando]="guardando()" (pulsado)="guardar()">Guardar</app-boton>
+  </ng-container>
+</app-modal>
+
+<!-- Mover a otra categoría (del mismo sorteo) -->
+<app-modal [abierto]="!!moviendo()" [bloqueado]="trabajandoMover()" titulo="Mover premio" (cerrar)="moviendo.set(null)">
+  @if (moviendo(); as p) {
+    <div class="form-col">
+      <p>Mover “<strong>{{ p.descripcion }}</strong>” a otra categoría de este sorteo. Quedará al final de la lista de la categoría destino.</p>
+      <div class="campo">
+        <label for="mv-cat">Categoría destino</label>
+        <select id="mv-cat" name="destino" [ngModel]="destino()" (ngModelChange)="destino.set($event)">
+          @for (c of categoriasSvc.categorias(); track c.id) {
+            <option [value]="c.id" [disabled]="c.id === p.categoria_id">{{ c.nombre }}{{ c.id === p.categoria_id ? ' (actual)' : '' }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  }
+  <ng-container modal-pie>
+    <app-boton variante="secundario" [deshabilitado]="trabajandoMover()" (pulsado)="moviendo.set(null)">Cancelar</app-boton>
+    <app-boton variante="acento" [cargando]="trabajandoMover()" [deshabilitado]="!destino() || destino() === moviendo()?.categoria_id" (pulsado)="confirmarMover()">Mover</app-boton>
+  </ng-container>
+</app-modal>
+
+<!-- Editar un artículo del catálogo -->
+<app-modal [abierto]="!!articulo()" [bloqueado]="guardandoArticulo()" titulo="Editar artículo" (cerrar)="articulo.set(null)">
+  @if (articulo(); as a) {
+    <form class="form-col" (submit)="guardarArticulo($event)" novalidate>
+      <p class="campo__ayuda">Editar el artículo no cambia los premios ya creados.</p>
+      <div class="campo">
+        <label for="ar-nombre">Nombre</label>
+        <input id="ar-nombre" name="nombre" type="text" autofocus maxlength="140" [ngModel]="a.nombre" (ngModelChange)="cambiarArticulo({ nombre: $event })" />
+      </div>
+      <div class="fila-campos">
+        <div class="campo">
+          <label for="ar-valor">Valor sugerido RD$</label>
+          <input id="ar-valor" name="valor" type="text" inputmode="decimal" [ngModel]="a.valor" (ngModelChange)="cambiarArticulo({ valor: $event })" />
+        </div>
+        <div class="campo">
+          <span class="campo__label">Ícono</span>
+          <app-selector-icono [clave]="a.icono" [nombre]="a.nombre" (cambio)="cambiarArticulo({ icono: $event })" />
+        </div>
+      </div>
+      <div class="campo">
+        <label for="ar-nota">Nota (opcional)</label>
+        <input id="ar-nota" name="nota" type="text" maxlength="160" [ngModel]="a.nota" (ngModelChange)="cambiarArticulo({ nota: $event })" />
+      </div>
+      <label class="switch">
+        <input type="checkbox" name="activo" [checked]="a.activo" (change)="cambiarArticulo({ activo: $any($event.target).checked })" />
+        <span class="switch__pista"></span> {{ a.activo ? 'Activo (se sugiere al crear premios)' : 'Desactivado (no se sugiere)' }}
+      </label>
+    </form>
+  }
+  <ng-container modal-pie>
+    <app-boton variante="secundario" [deshabilitado]="guardandoArticulo()" (pulsado)="articulo.set(null)">Cancelar</app-boton>
+    <app-boton variante="acento" [cargando]="guardandoArticulo()" [deshabilitado]="articuloInvalido" (pulsado)="guardarArticulo()">Guardar</app-boton>
+  </ng-container>
+</app-modal>
+
+<!-- Importar premios (reutiliza el componente de Categorías, sin moverlo) -->
+<app-importar-premios
+  [abierto]="importAbierto()"
+  [sorteoId]="ctx.sorteoId()"
+  [categorias]="categoriasSvc.categorias()"
+  [premiosActuales]="premiosSvc.premios()"
+  (importado)="alImportar()"
+  (cerrar)="importAbierto.set(false)"
+/>

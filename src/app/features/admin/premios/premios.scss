@@ -1,0 +1,122 @@
+@use 'mixins' as m;
+
+.pestanas {
+  display: flex;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--border);
+}
+.pestana {
+  padding: var(--sp-2) var(--sp-4);
+  border-bottom: 3px solid transparent;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+  &--activa {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+  }
+}
+
+.totales {
+  margin: 0 0 var(--sp-3);
+  color: var(--text-muted);
+  strong {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.ayuda-catalogo {
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--orange-100);
+  font-size: 0.875rem;
+}
+
+.filtros {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+  @include m.bp(md) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--orange-100);
+  font-weight: 600;
+  &__acciones {
+    display: flex;
+    gap: var(--sp-1);
+  }
+}
+
+.fila-campos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sp-4);
+  .campo {
+    flex: 1;
+    min-width: 140px;
+  }
+}
+
+.premios {
+  .col-check {
+    width: 36px;
+  }
+  .col-ico {
+    width: 34px;
+    padding-right: 0;
+  }
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .col-acciones {
+    white-space: nowrap;
+    text-align: right;
+  }
+  .grupo th {
+    background: var(--navy-100);
+    color: var(--navy-700);
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 0.8125rem;
+    border-left: 6px solid var(--navy-500);
+  }
+  tr.fila--apagada {
+    opacity: 0.6;
+  }
+  tr.fila--sel {
+    background: rgba(245, 124, 0, 0.06);
+  }
+  // premio con unidades entregadas: no se mueve ni se borra
+  tr.fila--entregado td {
+    background: var(--grey-50);
+  }
+  .ico-premio {
+    margin-right: 0;
+    width: 22px;
+    height: 22px;
+  }
+}
+.fila__check {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--orange-500);
+}
