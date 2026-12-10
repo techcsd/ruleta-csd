@@ -81,6 +81,39 @@ export async function leerDocx(archivo: File): Promise<string[]> {
   }
 }
 
+// Tablas de un .docx (una checklist de invitados, p. ej.) como filas de celdas, igual que un Excel: así se puede elegir
+// la columna del nombre. Une todas las tablas, quita los encabezados repetidos y las filas de subtítulos (Sí / No).
+// Devuelve [] si el documento no tiene tablas.
+export async function leerTablasDocx(archivo: File): Promise<Fila[]> {
+  if (typeof DOMParser === 'undefined') return [];
+  const mammoth = await import('mammoth');
+  const lector = (mammoth as unknown as { default?: typeof mammoth }).default ?? mammoth;
+  try {
+    const buf = await archivo.arrayBuffer();
+    const nodeBuffer = (globalThis as { Buffer?: { from(b: ArrayBuffer): unknown } }).Buffer;
+    const opciones = nodeBuffer ? { arrayBuffer: buf, buffer: nodeBuffer.from(buf) } : { arrayBuffer: buf };
+    const { value } = await lector.convertToHtml(opciones as Parameters<typeof lector.convertToHtml>[0]);
+    const doc = new DOMParser().parseFromString(value, 'text/html');
+    const filas: Fila[] = [];
+    let primera = '';
+    doc.querySelectorAll('table').forEach((t) => {
+      t.querySelectorAll('tr').forEach((tr) => {
+        const celdas = Array.from(tr.querySelectorAll('td,th')).map((c) => (c.textContent ?? '').replace(/\s+/g, ' ').trim());
+        if (!celdas.some((c) => c !== '')) return;
+        const clave = celdas.join('|');
+        if (!primera) primera = clave;
+        else if (clave === primera) return; // encabezado repetido en cada tabla
+        if (celdas.every((c) => c === '' || /^(s[ií]|no)$/i.test(c))) return; // subtítulo "Sí / No"
+        filas.push(celdas);
+      });
+    });
+    const ancho = Math.max(0, ...filas.map((f) => f.length));
+    return filas.map((f) => Array.from({ length: ancho }, (_, i) => f[i] ?? ''));
+  } catch {
+    return [];
+  }
+}
+
 // ---- PDF → líneas (con capa de texto) o imágenes (escaneado) ------------------------------
 
 export interface LecturaPdf {

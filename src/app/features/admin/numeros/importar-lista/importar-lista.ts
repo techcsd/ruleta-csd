@@ -5,7 +5,7 @@ import { ParticipantesService } from '../../../../core/data/participantes.servic
 import { Boton } from '../../../../shared/ui/boton/boton';
 import { Modal } from '../../../../shared/ui/modal/modal';
 import { ToastService } from '../../../../shared/ui/toast/toast.service';
-import { ErrorImportacion, MENSAJE_PESADA, leerDocx, leerPdf, leerTabla, prepararImagen, tipoDeArchivo } from '../../../../shared/utils/importar/lectores';
+import { ErrorImportacion, MENSAJE_PESADA, leerDocx, leerPdf, leerTabla, leerTablasDocx, prepararImagen, tipoDeArchivo } from '../../../../shared/utils/importar/lectores';
 import { imagenDemasiadoPesada } from '../../../../shared/utils/importar/imagen';
 import { FilaRevision, construirRevision, nombresAImportar, reclasificar, resumenRevision } from '../../../../shared/utils/importar/revision';
 import { Fila, anchoTabla, columnaSugerida, columnasConDatos, detectarEncabezado, extraerColumna, nombreColumna } from '../../../../shared/utils/importar/tabla';
@@ -124,7 +124,17 @@ export class ImportarLista {
           this.irARevision(extraerColumna(tabla, columnasConDatos(tabla)[0] ?? 0, detectarEncabezado(tabla)));
         }
       } else if (tipo === 'docx') {
-        this.irARevision(await leerDocx(archivo));
+        const tabla = await leerTablasDocx(archivo);
+        if (tabla.length && columnasConDatos(tabla).length > 1) {
+          // el Word trae una tabla (checklist de invitados): se elige la columna como en un Excel
+          const enc = detectarEncabezado(tabla);
+          this.tabla.set(tabla);
+          this.conEncabezado.set(enc);
+          this.columna.set(columnaSugerida(tabla, enc));
+          this.paso.set('columna');
+        } else {
+          this.irARevision(await leerDocx(archivo));
+        }
       } else if (tipo === 'pdf') {
         const lectura = await leerPdf(archivo);
         if (lectura.lineas.length) this.irARevision(lectura.lineas);

@@ -6,7 +6,7 @@ export type Fila = string[];
 export const PALABRAS_ENCABEZADO = new Set([
   'nombre', 'nombres', 'nombre completo', 'name', 'full name', 'no', 'n', 'num', 'numero', 'item', 'apellido', 'apellidos',
   'empleado', 'empleados', 'colaborador', 'colaboradores', 'cedula', 'id', 'lista', 'listado', 'participante', 'participantes',
-  'departamento', 'area', 'cargo', 'puesto', 'fecha', 'firma', 'total', 'categoria', 'codigo', 'correo', 'email', 'telefono',
+  'invitado', 'invitados', 'grupo', 'nº', 'n°', 'departamento', 'area', 'cargo', 'puesto', 'fecha', 'firma', 'total', 'categoria', 'codigo', 'correo', 'email', 'telefono',
 ]);
 
 export const sinAcentos = (s: string): string => s.normalize('NFD').replace(/\p{Diacritic}/gu, '');
@@ -77,7 +77,7 @@ export function columnaSugerida(filas: readonly Fila[], conEncabezado: boolean):
   if (!cols.length) return 0;
   if (conEncabezado && filas[0]) {
     const porTitulo = cols.find((c) =>
-      /^(nombre|nombres|nombre completo|name|full name|empleado|colaborador|participante)s?$/.test(normalizarEncabezado(filas[0][c] ?? '')),
+      /^(nombre|nombres|nombre completo|name|full name|empleado|colaborador|participante|invitado)s?$/.test(normalizarEncabezado(filas[0][c] ?? '')),
     );
     if (porTitulo !== undefined) return porTitulo;
   }
