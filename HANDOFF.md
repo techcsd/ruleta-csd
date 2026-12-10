@@ -121,3 +121,10 @@ Pasos manuales de Xaviel (SQL, commit, push y deploy ya hechos):
 1. Abrir **Premios → Catálogo** y fijar el ícono de los artículos que el adivinador no acierte.
 2. Probar a mano en producción: menú `···` en `/presentacion`, un giro real (tarjeta con ícono), marcar/borrar de prueba, mover un premio.
 3. Imprimir una hoja de prueba de números; marcar/borrar los participantes de ensayo antes del día.
+
+### Seguimiento 2026-12-10 (tarde)
+- La vista pública y la presentación ya no muestran contadores (“1 de 5”, “quedan N”, “N entregados”): commits b62ebb9 y 4210e43. El admin sigue mostrándolos.
+- “Bloqueada” tras girar es normal: `auto_bloquear_tras_giro` re-bloquea; el admin debe pedir otro giro.
+- Un `girar_remoto` devolvió 500 una sola vez (15:26 UTC); el giro sí se guardó, sin error en Postgres. No se reprodujo: probado de nuevo (solicitar_giro por SQL → girar_remoto 200 en ~0.1 s, resultado guardado). Si reaparece: recuperar en la presentación leyendo el resultado tras el giro.
+- Prueba desde el móvil real: NO hecha (falta pulsar GIRAR en /admin/control con la presentación abierta).
+- Sorteo de pruebas reiniciado: 0 resultados vigentes, ruleta bloqueada.
