@@ -72,6 +72,17 @@
     text-decoration: line-through;
     color: var(--text-muted);
   }
+  // móvil: el texto ocupa todo el ancho y los controles pasan a una segunda línea
+  @media (max-width: 768px) {
+    flex-wrap: wrap;
+    &__main {
+      flex: 1 1 calc(100% - 40px);
+    }
+    &__acciones {
+      flex: 1 1 100%;
+      justify-content: flex-start;
+    }
+  }
 }
 
 .badge {
