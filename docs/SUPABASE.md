@@ -226,3 +226,7 @@ categoría ×20, sin repetir, sin prueba/ausente, bloqueada/respaldo/no activo, 
 `participantes.preferencial` y `premios.premium` (booleanos, por defecto `false`). `girar_premio_actual` (mismo cuerpo que la 21) elige al ganador **ponderado** cuando el premio es premium: cada elegible recibe la clave `-ln(1-random())/peso`
 y gana la menor; peso **5** para un preferencial y **1** para el resto (≈ 71 % para un preferencial entre 3 elegibles con 1 preferencial). Un premio normal se sortea exactamente igual que antes. **No es exclusivo**: los demás siguen pudiendo ganar.
 Los flags no salen por `estado_publico` ni por ninguna función pública, y `anon` no lee `participantes`. Aviso: `premios.premium` sí es legible por `anon` vía REST directa (los premios son legibles); no revela a quién favorece. El peso 5 es una constante en la función (`c_peso_preferencial`).
+
+### 25 · `girar_remoto` sin esperas (`20261210_25_girar_remoto_sin_espera.sql`)
+Con varias presentaciones abiertas, todas intentan reclamar la misma orden de giro. Las que perdían la carrera esperaban el bloqueo de la fila del sorteo y el servidor las cortaba con un **500** (era el «500 puntual» anotado en el HANDOFF). Ahora la reclamación usa `for update skip locked`: la que llega tarde sale al instante con 0 filas. Misma firma y mismo contrato. Probado en producción con 8 llamadas simultáneas: 1 gira, 7 devuelven `[]` en <1 s, todas con 200.
+
