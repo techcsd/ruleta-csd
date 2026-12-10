@@ -29,6 +29,11 @@
   &--girando &__deriva {
     animation: none;
   }
+  // incógnita («?» en todas las fichas): la tira avanza despacio y sin parar, como una ruleta en espera. Todas las fichas
+  // son iguales, así que desplazar exactamente un paso (ficha + separación) y repetir es un bucle sin saltos.
+  &--incognita &__deriva {
+    animation: tira-espera 14s linear infinite;
+  }
 
   &__carril {
     display: flex;
@@ -135,7 +140,17 @@
   }
 }
 
+@keyframes tira-espera {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-1 * (var(--ficha-w) + var(--ficha-gap)) * 2));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .tira--incognita .tira__deriva,
   .tira__deriva {
     animation: none;
   }

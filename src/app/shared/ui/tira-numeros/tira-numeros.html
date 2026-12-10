@@ -1,4 +1,4 @@
-<div class="tira" [class.tira--girando]="girando()" [style.--acento]="acento()" [style.--ficha-w.px]="ancho()" [style.--ficha-gap.px]="gap()">
+<div class="tira" [class.tira--girando]="girando()" [class.tira--incognita]="incognita()" [style.--acento]="acento()" [style.--ficha-w.px]="ancho()" [style.--ficha-gap.px]="gap()">
   <div class="tira__ventana" #ventana role="img" [attr.aria-label]="etiqueta()">
     @if (total()) {
       <!-- Deriva lenta en reposo (se detiene al girar) -->
