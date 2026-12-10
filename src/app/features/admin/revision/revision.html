@@ -75,10 +75,12 @@
       }
     }
     @if (menores().length) {
-      <h2 class="rev__tit">Avisos menores</h2>
-      @for (h of menores(); track h.clave) {
-        <ng-container *ngTemplateOutlet="tarjeta; context: { h: h }" />
-      }
+      <details class="rev__menores">
+        <summary>Avisos menores ({{ menores().length }}): acompañantes y nombres de una sola palabra</summary>
+        @for (h of menores(); track h.clave) {
+          <ng-container *ngTemplateOutlet="tarjeta; context: { h: h }" />
+        }
+      </details>
     }
   }
 </section>

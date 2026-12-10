@@ -117,3 +117,12 @@
     margin-top: var(--sp-2);
   }
 }
+
+.rev__menores {
+  margin-top: var(--sp-4);
+  summary {
+    margin-bottom: var(--sp-2);
+    cursor: pointer;
+    font-weight: 700;
+  }
+}
