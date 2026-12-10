@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ArticulosService } from '../../../core/data/articulos.service';
 import { CategoriasService } from '../../../core/data/categorias.service';
 import { ColaService } from '../../../core/data/cola.service';
+import { ParticipantesService } from '../../../core/data/participantes.service';
 import { PremiosService } from '../../../core/data/premios.service';
 import { RealtimeService } from '../../../core/data/realtime.service';
 import { ResultadosService } from '../../../core/data/resultados.service';
@@ -19,6 +20,7 @@ import { SelectorIcono } from '../../../shared/ui/selector-icono/selector-icono'
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { PremioCola, UnidadCola, mezclar, mismoOrden, moverA, moverUno, premiosEnOrden, unidadesSaltadas } from '../../../shared/utils/cola';
+import { avisoFaltan, coberturaPorCategoria } from '../../../shared/utils/cobertura';
 import { formatoMoneda } from '../../../shared/utils/moneda';
 import { AdminContexto } from '../admin-contexto';
 import { ImportarPremios } from '../categorias/importar-premios/importar-premios';
@@ -66,6 +68,7 @@ export class AdminPremios {
   private readonly resultadosSvc = inject(ResultadosService);
   private readonly stockSvc = inject(StockService);
   private readonly colaSvc = inject(ColaService);
+  private readonly participantesSvc = inject(ParticipantesService);
   private readonly realtime = inject(RealtimeService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
@@ -93,6 +96,13 @@ export class AdminPremios {
   protected readonly ordenSucio = computed(() => !!this.ordenLocal() && !mismoOrden(this.ordenLocal()!, this.ordenGuardado()));
   protected readonly guardandoOrden = signal(false);
   protected readonly arrastrando = signal<number | null>(null);
+
+  // Cobertura por categoría: ¿hay premios para toda la gente? (los que faltan se avisan, no se bloquean)
+  protected readonly cobertura = computed(() => coberturaPorCategoria(this.categoriasSvc.categorias(), this.participantesSvc.participantes(), this.premiosSvc.premios()));
+  protected readonly coberturaPorId = computed(() => new Map(this.cobertura().map((c) => [c.categoria_id, c])));
+  protected readonly categoriasConFaltantes = computed(() => this.cobertura().filter((c) => c.faltan > 0));
+  protected readonly totalFaltan = computed(() => this.categoriasConFaltantes().reduce((s, c) => s + c.faltan, 0));
+  protected readonly avisoFaltan = avisoFaltan;
 
   // filtros y selección
   protected readonly filtroCategoria = signal('');
@@ -165,6 +175,7 @@ export class AdminPremios {
         this.resultadosSvc.listarAdmin(sid, false),
         this.stockSvc.resumen(sid).catch(() => null),
         this.colaSvc.cola(sid).catch(() => [] as UnidadCola[]),
+        this.participantesSvc.cargarSorteo(sid).catch(() => undefined),
       ]);
       this.cola.set(cola);
       this.ordenLocal.set(null);

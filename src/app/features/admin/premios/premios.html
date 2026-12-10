@@ -21,6 +21,19 @@
   @if (!ctx.sorteoId()) {
     <p class="vacio">No hay un sorteo seleccionado.</p>
   } @else if (pestana() === 'premios') {
+    <!-- Cobertura: más gente que premios en una categoría = gente que nunca podría ganar -->
+    @if (categoriasConFaltantes().length) {
+      <div class="aviso-salta aviso-salta--faltan" role="status">
+        <strong>Faltan {{ totalFaltan() }} {{ totalFaltan() === 1 ? 'premio' : 'premios' }} para cubrir a todos los participantes.</strong>
+        <ul>
+          @for (c of categoriasConFaltantes(); track c.categoria_id) {
+            <li>{{ avisoFaltan(c) }}</li>
+          }
+        </ul>
+        Agrega premios con «+ Nuevo premio» o mueve gente a otra categoría en <a routerLink="/admin/numeros">Participantes</a>.
+      </div>
+    }
+
     <!-- RE-10: aviso temprano de premios que nadie puede ganar (se saltarían en vivo) -->
     @if (saltadas() > 0) {
       <p class="aviso-salta" role="status">
@@ -96,7 +109,12 @@
               @for (g of grupos(); track g.categoria.id) {
                 <tbody>
                   <tr class="grupo">
-                    <th colspan="9" [style.border-left-color]="g.categoria.color">{{ g.categoria.nombre }}</th>
+                    <th colspan="9" [style.border-left-color]="g.categoria.color">
+                      {{ g.categoria.nombre }}
+                      @if (coberturaPorId().get(g.categoria.id); as cb) {
+                        <span class="cob" [class.cob--falta]="cb.faltan > 0">{{ cb.personas }} {{ cb.personas === 1 ? 'participante' : 'participantes' }} · {{ cb.unidades }} {{ cb.unidades === 1 ? 'premio' : 'premios' }}@if (cb.faltan > 0) { · faltan {{ cb.faltan }} }</span>
+                      }
+                    </th>
                   </tr>
                   @for (f of g.filas; track f.p.id) {
                     <tr [class.fila--apagada]="!f.p.activo" [class.fila--sel]="seleccion().has(f.p.id)" [class.fila--entregado]="f.entregados > 0">

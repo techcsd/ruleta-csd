@@ -226,3 +226,19 @@
     display: none;
   }
 }
+
+.aviso-salta--faltan ul {
+  margin: var(--sp-1) 0;
+  padding-left: var(--sp-5);
+}
+.cob {
+  margin-left: var(--sp-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-muted);
+  &--falta {
+    color: var(--warn);
+  }
+}
