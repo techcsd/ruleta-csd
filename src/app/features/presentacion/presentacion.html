@@ -30,9 +30,8 @@
           }
         } @else if (s.enJuego() === 0 && s.ganadores().length) {
           <h1>¡Sorteo completo!</h1>
-          <p class="pres__premio">Se entregaron {{ entregados() }} de {{ s.totalUnidades() }} premios</p>
         } @else {
-          <h1>Quedan <strong>{{ s.enJuego() }}</strong> de {{ s.totalNumeros() }} números</h1>
+          <h1>¡Buena suerte!</h1>
         }
       </div>
     </header>
@@ -57,7 +56,7 @@
     <!-- Ganadores (franja) -->
     <footer class="pres__franja" aria-label="Ganadores">
       @if (ultimosGanadores().length) {
-        <span class="pres__franja-etq">{{ entregados() }} de {{ s.totalUnidades() }} entregados</span>
+        <span class="pres__franja-etq">Ganadores</span>
         <ol>
           @for (g of ultimosGanadores(); track s.clave(g)) {
             <li><app-icono-premio class="pres__ico" [clave]="g.icono" [nombre]="g.premio_descripcion" /><strong>#{{ g.numero_participante }} · {{ g.nombre_participante }}</strong> <span>{{ g.premio_descripcion }}</span>@if (g.es_respaldo) { <em class="pres__tag">Respaldo</em> }</li>

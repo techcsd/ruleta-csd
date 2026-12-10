@@ -59,12 +59,9 @@
             @if (s.premioRespaldo(); as pr) {
               <strong class="franja__texto">se sortea: {{ pr.descripcion }}
                 @if (pr.valor !== null) { <span>· RD$ {{ pr.valor | number: '1.0-2' }}</span> }
-                @if (pr.cantidad > 1) { <small>· quedan {{ pr.restantes }} de {{ pr.cantidad }}</small> }
               </strong>
             }
           </div>
-        } @else {
-          <p class="franja franja--contador">Quedan <strong>{{ s.enJuego() }}</strong> de {{ s.totalNumeros() }} números</p>
         }
 
         <div class="tira-caja">
@@ -86,7 +83,6 @@
       <!-- Ganadores: filas compactas, el más reciente primero -->
       <aside class="ganadores" aria-label="Ganadores">
         <h2>Ganadores</h2>
-        <p class="ganadores__contador">{{ s.ganadores().length }} de {{ s.totalUnidades() }} entregados</p>
         @if (!s.ganadores().length) {
           <p class="ganadores__vacio">Todavía no hay ganadores en este sorteo.</p>
         } @else {

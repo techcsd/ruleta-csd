@@ -54,7 +54,6 @@ export class Presentacion implements OnInit {
   private temporizadorCursor?: ReturnType<typeof setTimeout>;
 
   protected readonly ultimosGanadores = computed(() => this.s.ganadores().slice(0, 8));
-  protected readonly entregados = computed(() => this.s.ganadores().length);
 
   // Evita que el portátil apague o atenúe la pantalla en pleno evento (se pide de nuevo al volver a la pestaña).
   private bloqueoPantalla: { release(): Promise<void> } | null = null;
