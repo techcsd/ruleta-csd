@@ -120,7 +120,7 @@ export function cifrasResumen(resumen: ResumenStock): { etiqueta: string; valor:
     { etiqueta: 'Monto entregado', valor: formatoMoneda(resumen.monto_entregado) },
     { etiqueta: 'Monto restante', valor: formatoMoneda(resumen.monto_restante) },
     { etiqueta: 'Presentes', valor: String(resumen.presentes) },
-    { etiqueta: 'Números en juego', valor: String(resumen.en_juego) },
+    { etiqueta: 'Participantes en juego', valor: String(resumen.en_juego) },
     { etiqueta: 'Cobertura', valor: cobertura },
   ];
 }

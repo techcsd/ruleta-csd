@@ -1,7 +1,6 @@
 <div class="fondo" (click)="cerrar.emit()" role="dialog" aria-modal="true" aria-label="Ganador">
   <div class="tarjeta-g">
     <span class="tarjeta-g__etq">¡Felicidades!</span>
-    <p class="tarjeta-g__numero" aria-label="Número ganador">Nº {{ ganador().numero }}</p>
     <h2 class="tarjeta-g__nombre">{{ ganador().nombre }}</h2>
     <div class="tarjeta-g__premio">
       <!-- RD-15: el ícono llega dentro de la respuesta del giro; el genérico siempre resuelve -->

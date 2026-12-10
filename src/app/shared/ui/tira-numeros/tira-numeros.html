@@ -3,17 +3,17 @@
     @if (total()) {
       <!-- Deriva lenta en reposo (se detiene al girar) -->
       <div class="tira__deriva" #deriva>
-        <!-- Carril de fichas: solo números -->
+        <!-- Carril de fichas: el nombre tal como está guardado (sin text-transform), dos líneas y recorte con … -->
         <div class="tira__carril" #carril [style.transform]="'translate3d(' + xReposo() + 'px, 0, 0)'">
           @for (f of carrete(); track f.clave) {
             <div class="tira__ficha">
-              <span class="tira__num" [class.tira__num--medio]="f.numero > 99" [class.tira__num--largo]="f.numero > 999">{{ f.numero }}</span>
+              <span class="tira__nombre">{{ f.etiqueta }}</span>
             </div>
           }
         </div>
       </div>
     } @else {
-      <p class="tira__vacia">No quedan números en juego</p>
+      <p class="tira__vacia">No queda nadie en juego</p>
     }
   </div>
 

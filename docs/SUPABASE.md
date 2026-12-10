@@ -198,3 +198,26 @@ el giro/respaldo/remoto/público (y que la de 1 argumento sigue igual), `mover_p
 (identidad con las llamadas separadas, modo respaldo, sin sorteo activo, retraso de 8 s y que no contiene nombres ni categorías).
 
 **Deprecado, no borrado:** nada nuevo. Las funciones y columnas de rondas anteriores siguen en su sitio.
+
+## 10. Migraciones de la ronda 5 (20–23)
+
+Se ejecutan **en este orden**, después de `08`–`19`, en el SQL editor de `csd-core`. Aditivas y repetibles. **Despliega primero el SQL y después el frontend**: el frontend nuevo
+necesita `estado_publico` v2 y `girar_premio_actual` (no hay camino de respaldo al estilo viejo). **Revertir:** el frontend de la ronda 4 NO funciona con la 21/22 aplicadas (`estado_publico` y `girar_remoto` cambiaron de forma). Para volver atrás hay que re-ejecutar `20261210_19_estado_publico.sql` (recrea la v1) y la sección `girar_remoto` de `20261210_17_iconos.sql`, y desplegar el frontend de `53b9174`; `girar_numero` y compañía siguen vivas, así que ese frontend vuelve a girar.
+
+| # | Archivo | Qué hace |
+|---|---|---|
+| 20 | `20261210_20_cola_premios.sql` | `premios.orden_cola` (+ backfill idempotente `categoria.orden × 1000 + premio.orden` + índice). `_cola` (interna), `cola_premios(sorteo)` (**solo admin**), `premio_actual(sorteo)` (interna: primera unidad pendiente con elegibles), `fijar_orden_cola(uuid[])` (solo admin) |
+| 21 | `20261210_21_giro_por_premio.sql` | **El motor:** `girar_premio_actual(sorteo)` (concedida a `anon`, como `girar_numero`). `girar_remoto` se recrea con `drop + create` (nuevo tipo de retorno: `premio_icono`, `proximo_*`; mismo contrato). `comment on function … DEPRECATED` en `girar_numero`, `numeros_en_juego`, `renumerar_sorteo`, `mover_numeros`, `asignar_numero` |
+| 22 | `20261210_22_estado_publico_v2.sql` | `estado_publico` v2 (misma firma): `premio_actual`, `elegibles` (nombres, barajados), `ganadores` (sin número), `premio_respaldo`. **Sin** `conteos`/`numeros`, **sin** categorías. Ver «Qué ve `anon`» en `ARQUITECTURA.md` |
+| 23 | `20261210_23_deprecar_numeros.sql` | `comment on column participantes.numero` (DEPRECADO) y `comment on function` en `conteos_publicos`, `girar_numero`… **No borra nada** |
+
+**Códigos de error nuevos** (traducidos en `giro.service.ts`): `SIN_PREMIOS_EN_COLA` («No quedan premios por sortear.»), `SIN_PARTICIPANTES_ELEGIBLES` («No queda nadie que pueda ganar este premio…»).
+`mapearErrorGiro` prueba primero el código más largo (`SIN_PARTICIPANTES_ELEGIBLES` contiene a `SIN_PARTICIPANTES`).
+
+**Permisos.** `cola_premios` y `fijar_orden_cola`: solo `authenticated` + `es_admin()` (llevan `categoria_id`). `_cola` y `premio_actual` no tienen `grant` (las llaman otras funciones
+`security definer`). `girar_premio_actual`, `girar_remoto` y `estado_publico`: `anon` + `authenticated`.
+
+**`resumen_stock` y compañía** no cambian. **Re-ejecución:** 21 y 22 son repetibles (`create or replace` / `drop + create`). Las migraciones 15 y 17 recrean `girar_remoto` con la firma antigua: **no las vuelvas a ejecutar después de la 21** (en `npm run test:sql` la segunda pasada deja la 21 al final, así que el resultado es correcto).
+
+**Pruebas.** `npm run test:sql` (32): cola por unidades, `elegibles` (prueba/ausente/ya ganó/`permitir_repetidos`), salto, `fijar_orden_cola`, el motor (cabeza de la cola, ganador siempre de su
+categoría ×20, sin repetir, sin prueba/ausente, bloqueada/respaldo/no activo, `proximo_*`), `marcar_ausente` → cabeza, `girar_remoto`, y **`estado_publico` como `anon` sin categorías, números, notas ni flags**.

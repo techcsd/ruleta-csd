@@ -12,6 +12,9 @@ export const MENSAJES_GIRO: Record<string, string> = {
   SIN_PARTICIPANTES: 'No quedan participantes disponibles en esta categoría.',
   // ronda 3
   SIN_NUMEROS_EN_JUEGO: 'No quedan números en juego.',
+  // ronda 5
+  SIN_PREMIOS_EN_COLA: 'No quedan premios por sortear.',
+  SIN_PARTICIPANTES_ELEGIBLES: 'No queda nadie que pueda ganar este premio. Pasa al siguiente o úsalo en la rifa de respaldo.',
   NUMERO_DUPLICADO: 'Ese número ya lo tiene otra persona en este sorteo.',
   NUMERO_INVALIDO: 'El número debe ser un entero mayor que cero.',
   NOMBRE_DUPLICADO: 'Ya hay alguien con ese nombre en la categoría de destino.',
@@ -31,7 +34,8 @@ export const MENSAJES_GIRO: Record<string, string> = {
 // Traduce el error de PostgREST/Postgres a un mensaje en español.
 export function mapearErrorGiro(error: { message?: string; code?: string } | null | undefined): string {
   const msg = error?.message ?? '';
-  for (const codigo of Object.keys(MENSAJES_GIRO)) {
+  // el código más largo primero: SIN_PARTICIPANTES_ELEGIBLES contiene a SIN_PARTICIPANTES
+  for (const codigo of Object.keys(MENSAJES_GIRO).sort((a, b) => b.length - a.length)) {
     if (msg.includes(codigo)) return MENSAJES_GIRO[codigo];
   }
   if (error?.code === '42501') return MENSAJES_GIRO['NO_AUTORIZADO'];
@@ -50,9 +54,10 @@ export class GiroError extends Error {
 export class GiroService {
   private readonly sb = inject(SupabaseService).client;
 
-  // El ganador lo decide ruleta.girar_numero() en PostgreSQL; aquí solo se recibe.
-  async girarNumero(sorteoId: string): Promise<GanadorGiro> {
-    return this.recibir(await this.sb.rpc('girar_numero', { p_sorteo_id: sorteoId }));
+  // Ronda 5: el ganador lo decide ruleta.girar_premio_actual() en PostgreSQL (premio de la cola → participante de su
+  // categoría); aquí solo se recibe.
+  async girarPremioActual(sorteoId: string): Promise<GanadorGiro> {
+    return this.recibir(await this.sb.rpc('girar_premio_actual', { p_sorteo_id: sorteoId }));
   }
 
   // Rifa de respaldo: el premio viene dado y el ganador sale de los presentes (ruleta.rifa_respaldo).
@@ -65,14 +70,21 @@ export class GiroService {
   async girarRemoto(sorteoId: string): Promise<GanadorGiro | null> {
     const res = await this.sb.rpc('girar_remoto', { p_sorteo_id: sorteoId });
     if (res.error) throw new GiroError(mapearErrorGiro(res.error));
-    const fila = (Array.isArray(res.data) ? res.data[0] : res.data) as GanadorGiro | undefined;
-    return fila ?? null;
+    const fila = (Array.isArray(res.data) ? res.data[0] : res.data) as FilaGiro | undefined;
+    return fila ? normalizarGiro(fila) : null;
   }
 
   private recibir(res: { data: unknown; error: { message?: string; code?: string } | null }): GanadorGiro {
     if (res.error) throw new GiroError(mapearErrorGiro(res.error));
-    const fila = (Array.isArray(res.data) ? res.data[0] : res.data) as GanadorGiro | undefined;
-    if (!fila) throw new GiroError(MENSAJES_GIRO['SIN_NUMEROS_EN_JUEGO']);
-    return fila;
+    const fila = (Array.isArray(res.data) ? res.data[0] : res.data) as FilaGiro | undefined;
+    if (!fila) throw new GiroError(MENSAJES_GIRO['SIN_PREMIOS_EN_COLA']);
+    return normalizarGiro(fila);
   }
+}
+
+// girar_premio_actual / girar_remoto devuelven `premio_icono`; rifa_respaldo devuelve `icono`. Se unifica aquí.
+type FilaGiro = Omit<GanadorGiro, 'icono'> & { icono?: string | null; premio_icono?: string | null };
+export function normalizarGiro(f: FilaGiro): GanadorGiro {
+  const { premio_icono, icono, ...resto } = f;
+  return { ...resto, icono: premio_icono ?? icono ?? null };
 }

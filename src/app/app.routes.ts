@@ -18,13 +18,8 @@ export const routes: Routes = [
     path: 'admin/login',
     loadComponent: () => import('./features/admin/login/login').then((m) => m.Login),
   },
-  // Hoja imprimible de números: FUERA del shell del panel (sin menú), pero tras el guardia de admin.
-  // Va antes de 'admin' para que no la capture el hijo `numeros`.
-  {
-    path: 'admin/numeros/imprimir',
-    canActivate: [adminGuard],
-    loadComponent: () => import('./features/admin/numeros-imprimir/numeros-imprimir').then((m) => m.NumerosImprimir),
-  },
+  // RE-03 (ronda 5): imprimir números ya no existe. El enlace guardado lleva a Participantes; el componente queda DEPRECATED en el repo.
+  { path: 'admin/numeros/imprimir', pathMatch: 'full', redirectTo: 'admin/numeros' },
   {
     path: 'admin',
     canActivate: [adminGuard],

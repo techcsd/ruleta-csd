@@ -23,11 +23,29 @@
         </button>
       }
 
-      <div class="control__barra" role="status" aria-live="polite">
-        <div class="control__estado">
-          <span class="control__etq">{{ modoRespaldo() ? 'Presentes en la rifa de respaldo' : 'En juego' }}</span>
-          <strong>Quedan {{ enJuego() ?? '…' }} números en juego</strong>
-        </div>
+      <!-- RE-06: lo que se sortea AHORA (para tener el premio en la mano antes del giro) -->
+      <div class="control__barra control__ahora" role="status" aria-live="polite">
+        @if (modoRespaldo()) {
+          <div class="control__estado">
+            <span class="control__etq">Rifa de respaldo</span>
+            <strong>{{ enJuego() ?? '…' }} presentes en juego</strong>
+          </div>
+        } @else if (actual(); as a) {
+          <app-icono-premio class="control__ahora-ico" [clave]="a.icono" [nombre]="a.descripcion" />
+          <div class="control__estado">
+            <span class="control__etq">Se sortea ahora</span>
+            <strong>{{ a.descripcion }}</strong>
+            <small class="control__ahora-det">
+              @if (a.valor !== null) { RD$ {{ a.valor | number: '1.0-2' }} · }
+              Unidad {{ a.unidad_indice }} de {{ a.cantidad }} · {{ a.elegibles }} elegibles · {{ categoriaDe(a) }}
+            </small>
+          </div>
+        } @else {
+          <div class="control__estado">
+            <span class="control__etq">Se sortea ahora</span>
+            <strong>{{ !colaCargada() ? '…' : pendientes() ? 'Nadie puede ganar lo que queda' : 'No quedan premios por sortear' }}</strong>
+          </div>
+        }
       </div>
     </div>
 
@@ -49,7 +67,7 @@
         <span class="girar-remoto__relleno" aria-hidden="true"></span>
         <span class="girar-remoto__texto">
           @if (pidiendo()) { Girando en la presentación… }
-          @else if (!(enJuego() ?? 0)) { No quedan números en juego }
+          @else if (!hayQueSortear()) { {{ modoRespaldo() ? 'No queda nadie en la rifa' : 'No hay premio por sortear' }} }
           @else if (!activo()?.giro_habilitado) { Ruleta bloqueada: habilítala arriba para girar }
           @else if (protegido()) { {{ modoRespaldo() ? 'Mantén pulsado: GIRAR (respaldo)' : 'Mantén pulsado para GIRAR' }} }
           @else { {{ modoRespaldo() ? 'GIRAR (rifa de respaldo)' : 'GIRAR' }} }
@@ -73,6 +91,41 @@
       <p class="control__offline" role="alert">Sin conexión estable. Reintentando…</p>
     }
 
+    <!-- RE-06: la cola completa, para ir preparando dos o tres premios por delante -->
+    @if (!modoRespaldo() && colaCargada() && cola().length) {
+      <h2 class="ultimos__titulo">Cola de premios</h2>
+      @if (saltadas() > 0) {
+        <p class="cola__aviso" role="status">{{ saltadas() }} {{ saltadas() === 1 ? 'unidad se saltará' : 'unidades se saltarán' }}: no queda nadie que pueda ganarlas. <a routerLink="/admin/premios">Ver Premios</a></p>
+      }
+      <ol class="cola">
+        @for (u of colaVisible(); track u.posicion) {
+          <li
+            class="cola__fila"
+            [class.cola__fila--hecha]="u.entregado"
+            [class.cola__fila--actual]="actual()?.posicion === u.posicion"
+            [class.cola__fila--salta]="seSaltara(u)"
+          >
+            <span class="cola__pos">{{ u.posicion }}</span>
+            <app-icono-premio class="ico-premio" [clave]="u.icono" [nombre]="u.descripcion" />
+            <span class="cola__txt">
+              <strong>{{ u.descripcion }}</strong>
+              <small>{{ u.unidad_indice }} de {{ u.cantidad }} · {{ categoriaDe(u) }}@if (seSaltara(u)) { · <b class="cola__salta">se saltará (0 elegibles)</b> }@else if (!u.entregado) { · {{ u.elegibles }} elegibles }</small>
+            </span>
+            @if (!u.entregado && !seSaltara(u) && actual()?.premio_id !== u.premio_id) {
+              <button type="button" class="cola__ahora" [disabled]="!!fijando()" (click)="sortearAhora(u)">
+                {{ fijando() === u.premio_id ? 'Moviendo…' : 'Sortear este ahora' }}
+              </button>
+            }
+          </li>
+        }
+      </ol>
+      @if (cola().length > 12) {
+        <button type="button" class="cola__mas" (click)="verTodaLaCola.set(!verTodaLaCola())">
+          {{ verTodaLaCola() ? 'Ver solo los primeros 12' : 'Ver todos (' + cola().length + ')' }}
+        </button>
+      }
+    }
+
     <!-- Últimos giros: el primero es el último ganador -->
     <h2 class="ultimos__titulo">Último ganador</h2>
     @if (cargando()) {
@@ -84,7 +137,7 @@
         @for (r of ultimos(); track r.id; let i = $index) {
           <li class="ultimos__fila" [class.ultimos__fila--primero]="i === 0">
             <div class="ultimos__datos">
-              <strong>Nº {{ r.numero_participante ?? '—' }} · {{ r.nombre_participante }}</strong>
+              <strong>{{ r.nombre_participante }}</strong>
               <span><app-icono-premio class="ico-premio" [nombre]="r.premio_descripcion" />{{ r.premio_descripcion }}@if (r.es_respaldo) { · respaldo }</span>
             </div>
             <button type="button" class="ultimos__ausente" [disabled]="!!ausentando()" (click)="noEstabaPresente(r)">

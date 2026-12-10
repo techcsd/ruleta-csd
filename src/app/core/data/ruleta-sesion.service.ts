@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import { SegmentoNumero } from '../models/participante.model';
-import { PremioRespaldo } from '../models/premio.model';
+import { PremioActual, PremioRespaldo } from '../models/premio.model';
 import { GanadorGiro, ResultadoPublico } from '../models/resultado.model';
 import { Sorteo } from '../models/sorteo.model';
 import { TiraNumeros } from '../../shared/ui/tira-numeros/tira-numeros';
@@ -9,7 +9,6 @@ import { INTERVALO_SONDEO_MS, decidirRefresco, firmaGanadores, sorteoCambio } fr
 import { mismoPozo } from '../../shared/utils/tira-math';
 import { GiroError, GiroService } from './giro.service';
 import { EstadoPublico, EstadoPublicoService } from './estado-publico.service';
-import { NumerosService } from './numeros.service';
 import { RealtimeService, SuscripcionCambios, SuscripcionGiros } from './realtime.service';
 import { ResultadosService } from './resultados.service';
 import { SorteosService } from './sorteos.service';
@@ -30,8 +29,9 @@ const claveGanador = (g: Pick<ResultadoPublico, 'premio_id' | 'premio_cantidad_i
 // Estado y flujo compartido por la vista pública y el modo presentación.
 // Se provee por componente (no root): cada pantalla tiene su propia sesión.
 //
-// Flujo (ronda 3): sorteo → números → giro. La pantalla solo conoce NÚMEROS: nombres y categorías
-// únicamente llegan dentro del resultado de un giro (y el nombre solo tras la animación).
+// Flujo (ronda 5): sorteo → premio actual (público a propósito) + elegibles (nombres de quien puede ganarlo) → giro.
+// El motor está invertido: premio de la cola → su categoría → nombre al azar (girar_premio_actual). La pantalla nunca
+// conoce categorías; el nombre del GANADOR solo llega dentro del resultado de un giro (y se publica tras la animación).
 //
 // REGLA DE PRIVACIDAD: el ganador devuelto por el servidor vive solo en una variable local
 // de girar() hasta que termina la animación. Nada del giro se escribe en signals/DOM antes de
@@ -42,7 +42,6 @@ export class RuletaSesion {
   private readonly auth = inject(AuthService);
   private readonly sorteosSvc = inject(SorteosService);
   private readonly estadoSvc = inject(EstadoPublicoService);
-  private readonly numerosSvc = inject(NumerosService);
   private readonly resultadosSvc = inject(ResultadosService);
   private readonly giroSvc = inject(GiroService);
   private readonly realtime = inject(RealtimeService);
@@ -56,8 +55,9 @@ export class RuletaSesion {
   readonly sorteo = signal<Sorteo | null>(null);
   // lo que dibuja la tira: se actualiza explícitamente (nunca en mitad de un giro)
   readonly numeros = signal<SegmentoNumero[]>([]);
-  readonly totalNumeros = signal(0);
-  readonly totalUnidades = signal(0);
+  // el premio que se sortea ahora (null: no queda ninguno / modo respaldo). Cambia al CERRAR la tarjeta del ganador,
+  // nunca durante la revelación: si la cabecera cambiara antes, delataría que el giro terminó.
+  readonly premioActual = signal<PremioActual | null>(null);
   readonly premioRespaldo = signal<PremioRespaldo | null>(null);
   readonly ocupado = signal(false);
   readonly errorGiro = signal('');
@@ -71,16 +71,21 @@ export class RuletaSesion {
   private readonly ganadoresLocales = signal<ResultadoPublico[]>([]);
   private readonly clavesNuevas = new Set<string>();
   private ganadoresCargados = false;
-  // tras revelar un giro, el contador "quedan N" usa lo que dijo el servidor sin recargar el pozo
-  private readonly restantesRevelados = signal<number | null>(null);
+  // lo que el servidor anunció como próximo premio en la respuesta del giro: solo se usa al cerrar la tarjeta
+  // si no se puede recargar el estado
+  private proximoPendiente: { descripcion: string; icono: string | null } | null = null;
 
   readonly modoRespaldo = computed(() => !!this.sorteo()?.respaldo_premio_id);
   readonly acento = computed(() => (this.modoRespaldo() ? ACENTO_RESPALDO : ACENTO_NORMAL));
-  readonly enJuego = computed(() => this.restantesRevelados() ?? this.numeros().length);
+  readonly enJuego = computed(() => this.numeros().length);
   // Habilitador: lo arma un admin (Sorteos / Control en vivo). Sin cuenta, sin botón gris: o hay botón o no hay nada.
   readonly giroHabilitado = computed(() => !!this.sorteo()?.giro_habilitado);
+  // hay que tener a quién sortear y algo que sortear: el premio actual (o el de respaldo con unidades)
   readonly puedeGirar = computed(
-    () => this.giroHabilitado() && this.enJuego() > 0 && (!this.modoRespaldo() || (this.premioRespaldo()?.restantes ?? 0) > 0),
+    () =>
+      this.giroHabilitado() &&
+      this.enJuego() > 0 &&
+      (this.modoRespaldo() ? (this.premioRespaldo()?.restantes ?? 0) > 0 : !!this.premioActual()),
   );
 
   // Ganadores del evento, más reciente primero (servidor + giros locales aún sin confirmar).
@@ -221,17 +226,17 @@ export class RuletaSesion {
   private async cargarTodo(silencioso: boolean): Promise<void> {
     if (!silencioso) this.cargando.set(true);
     try {
-      // RD-04: un solo viaje. Si la RPC falla por lo que sea (incluido "no existe" si el SQL 19 aún no está
-      // aplicado) se cae, sin avisar, al camino de siempre (más abajo): sorteo + pozo + conteos + ganadores.
-      const estado = await this.intentarEstadoPublico();
-      const sorteo = estado ? estado.sorteo : await this.sorteosSvc.obtenerActivo();
+      // RD-04 / RE-09: un solo viaje (estado_publico v2). Antes (ronda 4) había un camino de respaldo que pedía
+      // sorteo + numeros_en_juego + conteos + ganadores por separado: se quitó porque ya no puede funcionar
+      // (numeros_en_juego devuelve números y el motor es otro). Si la RPC falla se propaga al catch: el reintento
+      // y el chip "Sin conexión" de la ronda 4 se encargan.
+      const estado = await this.estadoSvc.estadoPublico();
+      const sorteo = estado.sorteo;
       if (!sorteo) {
         this.sorteo.set(null);
         this.numeros.set([]);
-        this.totalNumeros.set(0);
-        this.totalUnidades.set(0);
+        this.premioActual.set(null);
         this.premioRespaldo.set(null);
-        this.restantesRevelados.set(null);
         this.ganadoresServidor.set([]);
         this.cerrarCanalGiros();
         this.errorCarga.set('');
@@ -240,14 +245,9 @@ export class RuletaSesion {
       this.ganadoresCargados = false;
       // lo que ya estaba pedido antes de abrir esta pantalla no cuenta (solo las peticiones nuevas)
       this.solicitudVista = Math.max(this.solicitudVista, sorteo.giro_solicitud ?? 0);
-      // sorteo, pozo y ganadores entran juntos: sin parpadeo
-      if (estado) {
-        this.aplicarPozo(estado.numeros, estado.conteos, estado.premioRespaldo);
-        this.aplicarGanadores(estado.ganadores);
-      } else {
-        // RESPALDO (camino anterior a la ronda 4): tres consultas en paralelo una vez conocido el sorteo
-        await Promise.all([this.cargarPozo(sorteo), this.refrescarGanadores(sorteo.id)]);
-      }
+      // sorteo, premio actual, elegibles y ganadores entran juntos: sin parpadeo
+      this.aplicarPozo(estado);
+      this.aplicarGanadores(estado.ganadores);
       this.sorteo.set(sorteo);
       this.abrirCanalGiros(sorteo.id);
       this.errorCarga.set('');
@@ -262,31 +262,18 @@ export class RuletaSesion {
     }
   }
 
-  private async intentarEstadoPublico(): Promise<EstadoPublico | null> {
-    try {
-      return await this.estadoSvc.estadoPublico();
-    } catch {
-      return null;
-    }
+  // Premio actual + elegibles + premio de respaldo (todo sale de estado_publico v2). La tira solo se toca si la lista cambió.
+  private aplicarPozo(e: Pick<EstadoPublico, 'elegibles' | 'premioActual' | 'premioRespaldo'>): void {
+    if (!mismoPozo(e.elegibles, this.numeros())) this.numeros.set(e.elegibles);
+    this.premioActual.set(e.premioActual);
+    this.premioRespaldo.set(e.premioRespaldo);
+    this.proximoPendiente = null;
   }
 
-  private aplicarPozo(numeros: SegmentoNumero[], conteos: { numeros: number; unidades: number }, premio: PremioRespaldo | null): void {
-    if (!mismoPozo(numeros, this.numeros())) this.numeros.set(numeros);
-    this.totalNumeros.set(conteos.numeros);
-    this.totalUnidades.set(conteos.unidades);
-    this.premioRespaldo.set(premio);
-    this.restantesRevelados.set(null);
-  }
-
-  // Pozo (normal o de respaldo), totales y premio de respaldo del sorteo dado.
+  // Recarga el pozo desde estado_publico (un solo viaje). Solo se llama FUERA de un giro y con la tarjeta cerrada.
   private async cargarPozo(sorteo: Sorteo): Promise<void> {
-    const respaldoId = sorteo.respaldo_premio_id;
-    const [numeros, conteos, premio] = await Promise.all([
-      respaldoId ? this.numerosSvc.respaldo(sorteo.id) : this.numerosSvc.enJuego(sorteo.id),
-      this.numerosSvc.conteos(sorteo.id),
-      respaldoId ? this.numerosSvc.premioRespaldo(respaldoId) : Promise.resolve(null),
-    ]);
-    this.aplicarPozo(numeros, conteos, premio);
+    const e = await this.estadoSvc.estadoPublico(sorteo.id);
+    if (e.sorteo) this.aplicarPozo(e);
   }
 
   // ¿Un admin pidió un giro? Se consulta aparte de refrescar(): debe atenderse aunque haya una tarjeta abierta.
@@ -410,7 +397,7 @@ export class RuletaSesion {
         ? await this.giroSvc.girarRemoto(s.id)
         : respaldoId
           ? await this.giroSvc.rifaRespaldo(s.id, respaldoId)
-          : await this.giroSvc.girarNumero(s.id);
+          : await this.giroSvc.girarPremioActual(s.id);
       if (!ganador) return; // nadie lo pidió o ya lo atendió otra presentación
       const animado = await tira.girarHasta(ganador.participante_id);
       if (!animado) {
@@ -420,7 +407,6 @@ export class RuletaSesion {
       }
       const enRespaldo = remoto ? !!this.sorteo()?.respaldo_premio_id : !!respaldoId;
       const publico: ResultadoPublico = {
-        numero_participante: ganador.numero,
         nombre_participante: ganador.nombre,
         premio_descripcion: ganador.premio_descripcion,
         premio_valor: ganador.premio_valor,
@@ -433,8 +419,9 @@ export class RuletaSesion {
       };
       this.clavesNuevas.add(claveGanador(publico));
       this.ganadoresLocales.update((l) => [publico, ...l]);
-      // contadores y habilitador, ya sin riesgo de adelantar nada: la animación terminó
-      this.restantesRevelados.set(ganador.numeros_restantes);
+      // habilitador y stock del respaldo, ya sin riesgo de adelantar nada: la animación terminó.
+      // La cabecera NO cambia de premio aquí: el próximo se anuncia al cerrar la tarjeta (descartarGanador).
+      this.proximoPendiente = ganador.proximo_descripcion ? { descripcion: ganador.proximo_descripcion, icono: ganador.proximo_icono ?? null } : null;
       this.premioRespaldo.update((p) => (p && p.premio_id === ganador.premio_id ? { ...p, entregados: ganador.premio_cantidad - ganador.restantes, restantes: ganador.restantes } : p));
       this.sorteo.update((x) => (x && x.auto_bloquear_tras_giro ? { ...x, giro_habilitado: false } : x));
       this.ganadorRevelado.set(ganador);
@@ -452,19 +439,23 @@ export class RuletaSesion {
     await this.recargarNumeros(true);
   }
 
-  // Al cerrar la tarjeta del ganador: el pozo ya puede refrescarse sin spoilear nada (el ganador, y
-  // cualquier número cuya categoría se agotó, salen de la tira; el modo respaldo se re-evalúa).
+  // Al cerrar la tarjeta del ganador: el estado ya puede refrescarse sin spoilear nada. Aquí (y no antes) la cabecera
+  // anuncia el próximo premio y el ganador sale de la tira; el modo respaldo se re-evalúa.
   async descartarGanador(): Promise<void> {
     if (!this.ganadorRevelado()) return;
+    const proximo = this.proximoPendiente;
     this.ganadorRevelado.set(null);
     try {
-      const fresco = await this.sorteosSvc.obtenerActivo();
-      if (fresco) {
-        this.sorteo.set(fresco);
-        await this.cargarPozo(fresco);
+      const e = await this.estadoSvc.estadoPublico();
+      if (e.sorteo) {
+        this.sorteo.set(e.sorteo);
+        this.aplicarPozo(e);
       }
     } catch {
-      // se mantiene el pozo anterior
+      // sin conexión: se anuncia lo que dijo el servidor en la respuesta del giro; la tira se recarga en el siguiente sondeo
+      if (proximo && !this.modoRespaldo()) {
+        this.premioActual.set({ premio_id: '', descripcion: proximo.descripcion, valor: null, icono: proximo.icono, unidad_indice: 0, cantidad: 0 });
+      }
     }
     void this.refrescarGanadores();
     void this.refrescar();

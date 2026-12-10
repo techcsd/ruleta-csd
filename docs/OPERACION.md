@@ -170,3 +170,24 @@ Imprime una hoja de prueba antes del evento y comprueba el corte.
 **El proyector (`/presentacion`).** Arriba a la derecha solo hay un chip (Habilitada/Bloqueada) y el botón `···`; se desvanecen a los 3 s sin ratón. El menú: Sonido (`M`), Pantalla completa (`F`),
 Atajos (`?`) y, en gris, Entrar como admin (`L`) / Ir al panel. Se cierra con `Esc`, clic fuera, al elegir o al empezar un giro. Con el menú abierto `Espacio` solo lo cierra. Si aparece "Sin conexión" en rojo apagado,
 la pantalla está mostrando datos viejos: revisa el WiFi.
+
+## Ronda 5: premio primero, sin números
+
+**Cómo funciona ahora.** El sorteo tiene una **cola de premios**. El de la cabeza se anuncia en el proyector («Se sortea ahora: Airfryer») y en Control en vivo; al girar, sale un **nombre al azar de la
+categoría de ese premio**. En vivo solo giras. Los números ya no existen en la interfaz.
+
+**Antes del evento (en este orden):**
+1. **Repartir a la gente por categoría:** *Participantes* → filtra/busca → *Seleccionar los visibles* (o marca casillas) → **Mover a categoría** → elige el destino → confirmar. Puedes hacerlo en tandas
+   (p. ej. 121 en cuatro). Si alguien ya ganó, el aviso dice que su resultado no cambia.
+2. **Fijar el orden de la cola:** *Premios → Orden del sorteo*. Arrastra (o ↑/↓), o **Mezclar al azar** y luego **Guardar orden** (hasta guardar no vale). Lo de arriba sale primero. Un premio con 4 unidades
+   ocupa 4 puestos seguidos.
+3. **Mirar la columna «Elegibles»** (Premios): verde = hay gente; ámbar «0 — se saltará» = nadie puede ganar ese premio (categoría vacía, todos ausentes o ya ganaron). Arréglalo **antes** moviendo gente a
+   esa categoría. El banner de arriba cuenta cuántas unidades se saltarían.
+4. Probar un sorteo completo proyectado con los nombres reales y después *Sorteos → Reiniciar resultados*.
+
+**Durante el evento.**
+- En Control en vivo ves arriba **«Se sortea ahora»** (ícono, premio, «Unidad 1 de 4», «38 elegibles», categoría) y debajo la **cola**: puedes ir preparando los siguientes premios.
+- Para cambiar cuál se sortea ahora: en la cola, **«Sortear este ahora»** sobre cualquier premio con elegibles (pasa a la cabeza; los demás conservan su orden).
+- **Si un premio se salta** (0 elegibles): el proyector simplemente anuncia el siguiente; en la cola sale en ámbar. Su unidad queda pendiente: úsala en la **rifa de respaldo** (*Respaldo*) o mueve gente a su categoría.
+- **«No estaba presente»**: anula el resultado y la unidad **vuelve a la cabeza** de la cola (la que ya tienes en la mano).
+- La sala ve, por fuerza, qué grupo puede ganar cada premio (la tira gira entre los nombres de esa categoría). Cuantas menos categorías, menos se nota.

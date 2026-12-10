@@ -13,6 +13,16 @@ export interface Premio {
   icono: string | null;
 }
 
+// Premio que se sortea AHORA (ronda 5), tal como lo ve la pantalla pública: sin categoría (E20).
+export interface PremioActual {
+  premio_id: string;
+  descripcion: string;
+  valor: number | null;
+  icono: string | null;
+  unidad_indice: number;
+  cantidad: number;
+}
+
 // Premio que se rifa en modo respaldo, tal como lo ve la pantalla pública (sin categoría).
 export interface PremioRespaldo {
   premio_id: string;

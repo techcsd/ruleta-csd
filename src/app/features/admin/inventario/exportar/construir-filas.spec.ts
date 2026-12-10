@@ -112,7 +112,7 @@ describe('cifrasResumen', () => {
     expect(c['Monto entregado']).toBe('RD$ 45,000.50');
     expect(c['Monto restante']).toBe('RD$ 55,000.50');
     expect(c['Presentes']).toBe('30');
-    expect(c['Números en juego']).toBe('25');
+    expect(c['Participantes en juego']).toBe('25');
   });
 
   it('cobertura según el signo', () => {

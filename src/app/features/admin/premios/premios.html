@@ -14,12 +14,22 @@
 
   <div class="pestanas" role="tablist">
     <button type="button" role="tab" class="pestana" [class.pestana--activa]="pestana() === 'premios'" [attr.aria-selected]="pestana() === 'premios'" (click)="pestana.set('premios')">Premios</button>
+    <button type="button" role="tab" class="pestana" [class.pestana--activa]="pestana() === 'orden'" [attr.aria-selected]="pestana() === 'orden'" (click)="pestana.set('orden')">Orden del sorteo</button>
     <button type="button" role="tab" class="pestana" [class.pestana--activa]="pestana() === 'catalogo'" [attr.aria-selected]="pestana() === 'catalogo'" (click)="abrirCatalogo()">Catálogo de artículos</button>
   </div>
 
   @if (!ctx.sorteoId()) {
     <p class="vacio">No hay un sorteo seleccionado.</p>
   } @else if (pestana() === 'premios') {
+    <!-- RE-10: aviso temprano de premios que nadie puede ganar (se saltarían en vivo) -->
+    @if (saltadas() > 0) {
+      <p class="aviso-salta" role="status">
+        <strong>{{ saltadas() }} {{ saltadas() === 1 ? 'unidad de premio se saltará' : 'unidades de premio se saltarán' }}</strong>
+        porque en su categoría no hay nadie que pueda ganarlas (0 elegibles). Reparte gente en esas categorías en
+        <a routerLink="/admin/numeros">Participantes</a>.
+      </p>
+    }
+
     <!-- Totales del sorteo (los calcula la base, no el navegador) -->
     @if (resumen(); as r) {
       <p class="totales" aria-live="polite">
@@ -79,13 +89,14 @@
                   <th class="num">Valor unit.</th>
                   <th class="num">Cantidad</th>
                   <th class="num">Entregados</th>
+                  <th class="num">Elegibles</th>
                   <th></th>
                 </tr>
               </thead>
               @for (g of grupos(); track g.categoria.id) {
                 <tbody>
                   <tr class="grupo">
-                    <th colspan="8" [style.border-left-color]="g.categoria.color">{{ g.categoria.nombre }}</th>
+                    <th colspan="9" [style.border-left-color]="g.categoria.color">{{ g.categoria.nombre }}</th>
                   </tr>
                   @for (f of g.filas; track f.p.id) {
                     <tr [class.fila--apagada]="!f.p.activo" [class.fila--sel]="seleccion().has(f.p.id)" [class.fila--entregado]="f.entregados > 0">
@@ -101,6 +112,15 @@
                       <td class="num">{{ dinero(f.p.valor) }}</td>
                       <td class="num">{{ f.p.cantidad }}</td>
                       <td class="num">{{ f.entregados }}</td>
+                      <td class="num">
+                        @if (elegiblesDe(f.p.id); as e) {
+                          <span class="eleg eleg--ok">{{ e }}</span>
+                        } @else if (elegiblesDe(f.p.id) === 0) {
+                          <span class="eleg eleg--cero">0 — se saltará</span>
+                        } @else {
+                          <span class="eleg eleg--nada">—</span>
+                        }
+                      </td>
                       <td class="col-acciones">
                         <app-boton tamano="sm" variante="fantasma" (pulsado)="editar(f.p)">Editar</app-boton>
                         <span [attr.title]="motivoBloqueo(f.entregados) || null">
@@ -118,6 +138,59 @@
           </div>
         }
       </div>
+    }
+  } @else if (pestana() === 'orden') {
+    <!-- RE-04: orden global del sorteo. Lo de arriba sale primero. -->
+    <p class="ayuda-catalogo" role="note">
+      Este es el orden en que se sortean los premios: <strong>el de arriba sale primero</strong>. Arrastra con el ratón o usa las flechas.
+      En vivo no eliges nada: solo giras (aunque en Control en vivo puedes adelantar un premio con «Sortear este ahora»).
+    </p>
+    @if (cargando() && !filasOrden().length) {
+      <app-skeleton forma="fila" [cantidad]="6" />
+    } @else if (!filasOrden().length) {
+      <p class="vacio">Este sorteo todavía no tiene premios.</p>
+    } @else {
+      <div class="barra" role="toolbar" aria-label="Acciones del orden">
+        <span>{{ filasOrden().length }} premios · {{ ordenSucio() ? 'cambios sin guardar' : 'orden guardado' }}</span>
+        <div class="barra__acciones">
+          <app-boton tamano="sm" variante="secundario" [deshabilitado]="guardandoOrden()" (pulsado)="mezclarOrden()">Mezclar al azar</app-boton>
+          @if (ordenSucio()) {
+            <app-boton tamano="sm" variante="fantasma" (pulsado)="descartarOrden()">Descartar</app-boton>
+          }
+          <app-boton tamano="sm" variante="acento" [deshabilitado]="!ordenSucio()" [cargando]="guardandoOrden()" (pulsado)="guardarOrden()">Guardar orden</app-boton>
+        </div>
+      </div>
+      <ol class="orden">
+        @for (p of filasOrden(); track p.premio_id; let i = $index; let primero = $first; let ultimo = $last) {
+          <li
+            class="orden__fila"
+            [class.orden__fila--arrastra]="arrastrando() === i"
+            [class.orden__fila--hecho]="p.pendientes === 0"
+            draggable="true"
+            (dragstart)="empezarArrastre(i, $event)"
+            (dragover)="$event.preventDefault()"
+            (drop)="soltarEn(i, $event)"
+            (dragend)="arrastrando.set(null)"
+          >
+            <span class="orden__pos">{{ i + 1 }}</span>
+            <span class="orden__asa" aria-hidden="true" title="Arrastra para reordenar">⋮⋮</span>
+            <app-icono-premio class="ico-premio" [clave]="p.icono" [nombre]="p.descripcion" />
+            <span class="orden__txt">
+              <strong>{{ p.descripcion }}</strong>
+              <small>{{ nombreCategoria(p.categoria_id) }} · {{ p.cantidad }} {{ p.cantidad === 1 ? 'unidad' : 'unidades' }}@if (p.entregadas > 0) { · {{ p.entregadas }} entregadas }</small>
+            </span>
+            @if (elegiblesDe(p.premio_id); as e) {
+              <span class="eleg eleg--ok">{{ e }} elegibles</span>
+            } @else if (elegiblesDe(p.premio_id) === 0) {
+              <span class="eleg eleg--cero">0 — se saltará</span>
+            }
+            <span class="orden__flechas">
+              <button type="button" class="orden__flecha" [disabled]="primero" [attr.aria-label]="'Subir ' + p.descripcion" (click)="subir(i)">↑</button>
+              <button type="button" class="orden__flecha" [disabled]="ultimo" [attr.aria-label]="'Bajar ' + p.descripcion" (click)="bajar(i)">↓</button>
+            </span>
+          </li>
+        }
+      </ol>
     }
   } @else {
     <!-- Catálogo de artículos (E23) -->

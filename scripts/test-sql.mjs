@@ -510,7 +510,7 @@ test('girar_remoto: sin petición no gira; con petición reclama y gira en un vi
   await como(db, 'admin', () => q(db, `select ruleta.solicitar_giro($1)`, [s]));
   const g = await remoto();
   assert.equal(g.length, 1, 'con petición vigente gira');
-  assert.ok(g[0].numero >= 1 && g[0].premio_descripcion);
+  assert.ok(g[0].nombre && g[0].premio_descripcion);
   assert.equal((await q(db, `select count(*)::int n from ruleta.resultados where not anulado`))[0].n, 1);
   assert.equal((await remoto()).length, 0, 'la misma petición no gira dos veces (dos presentaciones abiertas)');
 
@@ -525,7 +525,7 @@ test('girar_remoto: sin petición no gira; con petición reclama y gira en un vi
   // petición válida pero sin números en juego: el error se propaga y la petición no se pierde (rollback)
   await db.exec(`update ruleta.participantes set activo = false; update ruleta.sorteos set respaldo_premio_id = null, giro_solicitado_en = now() - interval '10 seconds'`);
   await como(db, 'admin', () => q(db, `select ruleta.solicitar_giro($1)`, [s]));
-  await falla(remoto(), 'SIN_NUMEROS_EN_JUEGO');
+  await falla(remoto(), 'SIN_PARTICIPANTES_ELEGIBLES');
   const p = (await q(db, `select giro_solicitud, giro_atendido from ruleta.sorteos`))[0];
   assert.ok(p.giro_solicitud > p.giro_atendido, 'tras el error la petición sigue pendiente');
 });
@@ -625,7 +625,7 @@ test('RD-14: girar_numero / rifa_respaldo / girar_remoto / resultados_publicos d
   await db.exec(`update ruleta.sorteos set giro_habilitado = true, giro_solicitado_en = now() - interval '10 seconds'`);
   await como(db, 'admin', () => q(db, `select ruleta.solicitar_giro($1)`, [s]));
   const rm = (await como(db, 'anon', () => q(db, `select * from ruleta.girar_remoto($1)`, [s])))[0];
-  assert.equal(rm.icono, 'olla');
+  assert.equal(rm.premio_icono, 'olla');
 
   // admin: stock_premios y premios_sobrantes llevan icono
   const st = await como(db, 'admin', () => q(db, `select descripcion, icono from ruleta.stock_premios($1)`, [s]));
@@ -688,61 +688,284 @@ test('RD-17/18/19: mover_premio, borrar_premio(s) y borrar_articulo respetan los
   void s;
 });
 
-test('RD-04: estado_publico = lo que devuelven hoy las tres llamadas, campo por campo, sin filtrar nada de más', async () => {
+
+// ================================= RONDA 5 =================================================
+
+const cola = (db, s) => como(db, 'admin', () => q(db, `select * from ruleta.cola_premios($1)`, [s]));
+const actual = async (db, s) => (await q(db, `select * from ruleta.premio_actual($1)`, [s]))[0] ?? null;
+const girarP = (db, s) => como(db, 'anon', () => q(db, `select * from ruleta.girar_premio_actual($1)`, [s]));
+// recorre un JSON y junta todas las claves (para comprobar qué NO sale nunca por anon)
+const claves = (x, acc = new Set()) => {
+  if (Array.isArray(x)) x.forEach((v) => claves(v, acc));
+  else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) { acc.add(k); claves(v, acc); }
+  return acc;
+};
+
+test('RE-04: la cola son UNIDADES (un premio x4 = 4 filas), ordenadas, con entregado y elegibles', async () => {
   const db = await fresh();
-  const { s, prem, part } = await montar(db);
+  const { s, cat } = await montar(db);
+  await db.exec(`insert into ruleta.premios (categoria_id, descripcion, cantidad) values ('${cat.Oro}', 'Airfryer', 4)`);
+  const c = await cola(db, s);
+  assert.equal(c.length, 1 + 2 + 3 + 4);
+  const af = c.filter((x) => x.descripcion === 'Airfryer');
+  assert.deepEqual(af.map((x) => x.unidad_indice), [1, 2, 3, 4]);
+  assert.deepEqual(af.map((x) => x.posicion), [0, 1, 2, 3].map((i) => af[0].posicion + i), 'unidades seguidas');
+  assert.deepEqual(c.map((x) => x.posicion), c.map((_, i) => i + 1));
+  assert.ok(c.every((x) => !x.entregado));
+  // todos sin orden_cola (null): por (categoría.orden, premio.orden, alta) → Oro: TV, Airfryer; luego Plata; luego Bronce
+  assert.deepEqual(c.map((x) => x.descripcion), ['TV', 'Airfryer', 'Airfryer', 'Airfryer', 'Airfryer', 'Licuadora', 'Licuadora', 'Termo', 'Termo', 'Termo']);
+  await como(db, 'anon', () => falla(q(db, `select * from ruleta.cola_premios($1)`, [s]), 'permission denied|NO_AUTORIZADO'));
+  await como(db, 'otro', () => falla(q(db, `select * from ruleta.cola_premios($1)`, [s]), 'NO_AUTORIZADO'));
+  await como(db, 'anon', () => falla(q(db, `select * from ruleta.premio_actual($1)`, [s]), 'permission denied'));
+  await db.exec(`update ruleta.sorteos set giro_habilitado = true`);
+  await girarP(db, s);
+  const c2 = await cola(db, s);
+  assert.equal(c2[0].entregado, true);
+  assert.equal(c2.filter((x) => x.entregado).length, 1);
+});
+
+test('RE-04: elegibles no cuenta prueba, ausentes ni ganadores; con permitir_repetidos sí cuenta ganadores', async () => {
+  const db = await fresh();
+  const { s, part } = await montar(db);
+  const eleg = async (desc) => (await cola(db, s)).find((x) => x.descripcion === desc).elegibles;
+  assert.equal(await eleg('Licuadora'), 3);
+  await db.exec(`update ruleta.participantes set es_prueba = true where id = '${part.Beto}';
+                 update ruleta.participantes set activo = false where id = '${part.Carla}'`);
+  assert.equal(await eleg('Licuadora'), 1);
+  await db.exec(`update ruleta.participantes set ya_gano = true where id = '${part.Dani}'`);
+  assert.equal(await eleg('Licuadora'), 0);
+  await db.exec(`update ruleta.sorteos set permitir_repetidos = true`);
+  assert.equal(await eleg('Licuadora'), 1);
+  await db.exec(`update ruleta.categorias set activa = false where nombre = 'Bronce'`);
+  assert.equal(await eleg('Termo'), 0);
+});
+
+test('RE-10: premio_actual salta un premio sin elegibles; con todo entregado devuelve nada, sin error', async () => {
+  const db = await fresh();
+  const { s, prem } = await montar(db);
+  assert.equal((await actual(db, s)).descripcion, 'TV');
+  await db.exec(`update ruleta.participantes set activo = false where nombre = 'Ana'`);
+  const a = await actual(db, s);
+  assert.equal(a.descripcion, 'Licuadora');
+  assert.equal(a.unidad_indice, 1);
+  await db.exec(`update ruleta.sorteos set giro_habilitado = true`);
+  assert.equal((await girarP(db, s))[0].premio_id, prem.Plata);
+  await db.exec(`update ruleta.participantes set activo = false`);
+  assert.equal(await actual(db, s), null);
+  await falla(girarP(db, s), 'SIN_PARTICIPANTES_ELEGIBLES');
+  await db.exec(`update ruleta.participantes set activo = true, ya_gano = false;
+                 update ruleta.sorteos set permitir_repetidos = true`);
+  for (let i = 0; i < 5; i++) await girarP(db, s); // TV + Licuadora + 3 Termo
+  assert.equal(await actual(db, s), null);
+  await falla(girarP(db, s), 'SIN_PREMIOS_EN_COLA');
+});
+
+test('RE-04: fijar_orden_cola reordena (solo admin) y la cola lo respeta; los no listados van detrás', async () => {
+  const db = await fresh();
+  const { s, prem } = await montar(db);
+  await como(db, 'anon', () => falla(q(db, `select ruleta.fijar_orden_cola($1)`, [[prem.Bronce]]), 'permission denied|NO_AUTORIZADO'));
+  await como(db, 'otro', () => falla(q(db, `select ruleta.fijar_orden_cola($1)`, [[prem.Bronce]]), 'NO_AUTORIZADO'));
+  await como(db, 'admin', () => q(db, `select ruleta.fijar_orden_cola($1)`, [[prem.Bronce, prem.Oro]]));
+  const c = await cola(db, s);
+  assert.deepEqual(c.map((x) => x.descripcion), ['Termo', 'Termo', 'Termo', 'TV', 'Licuadora', 'Licuadora']);
+  assert.equal((await actual(db, s)).descripcion, 'Termo');
+  assert.deepEqual((await q(db, `select orden_cola from ruleta.premios order by orden_cola`)).map((r) => r.orden_cola), [0, 1, 2]);
+  await como(db, 'admin', () => q(db, `select ruleta.fijar_orden_cola($1)`, [[prem.Plata, prem.Plata, prem.Oro, prem.Bronce]]));
+  assert.deepEqual((await cola(db, s)).map((x) => x.descripcion).slice(0, 2), ['Licuadora', 'Licuadora']);
+  await como(db, 'admin', () => falla(q(db, `select ruleta.fijar_orden_cola($1)`, [['99999999-9999-9999-9999-999999999999']]), 'PREMIO_INVALIDO'));
+});
+
+test('RE-04: el backfill de orden_cola es idempotente y respeta (categoria.orden x 1000 + premio.orden)', async () => {
+  const db = await fresh();
+  await montar(db);
+  assert.ok((await q(db, `select orden_cola from ruleta.premios`)).every((r) => r.orden_cola === null));
+  await aplicar(db, ['20261210_20_cola_premios.sql']);
+  const des = await q(db, `select p.orden_cola from ruleta.premios p join ruleta.categorias c on c.id = p.categoria_id order by c.orden`);
+  assert.deepEqual(des.map((r) => r.orden_cola), [1000, 2000, 3000]);
+  await aplicar(db, ['20261210_20_cola_premios.sql']);
+  assert.deepEqual((await q(db, `select orden_cola from ruleta.premios order by orden_cola`)).map((r) => r.orden_cola), [1000, 2000, 3000]);
+});
+
+test('RE-07: girar_premio_actual entrega el premio de la CABEZA y el ganador es de SU categoría (20 veces, 3 categorías)', async () => {
+  const db = await fresh();
+  const { s, prem } = await montar(db);
+  const categoriaDe = { Ana: 'Oro', Beto: 'Plata', Carla: 'Plata', Dani: 'Plata', Eli: 'Bronce', Fran: 'Bronce' };
+  const premioDe = { Oro: prem.Oro, Plata: prem.Plata, Bronce: prem.Bronce };
+  await db.exec(`update ruleta.sorteos set giro_habilitado = true; update ruleta.participantes set es_prueba = true where nombre = 'Fran'`);
+  await como(db, 'admin', () => q(db, `select ruleta.fijar_orden_cola($1)`, [[prem.Bronce, prem.Plata, prem.Oro]]));
+  for (let i = 0; i < 20; i++) {
+    await db.exec(`update ruleta.resultados set anulado = true; update ruleta.participantes set ya_gano = false`);
+    assert.equal((await actual(db, s)).premio_id, prem.Bronce, 'la cabeza de la cola, no uno al azar');
+    const g = (await girarP(db, s))[0];
+    assert.equal(g.premio_id, prem.Bronce);
+    assert.equal(categoriaDe[g.nombre], 'Bronce');
+    assert.notEqual(g.nombre, 'Fran', 'nunca uno de prueba');
+  }
+  await db.exec(`update ruleta.resultados set anulado = true; update ruleta.participantes set ya_gano = false, es_prueba = false`);
+  // un solo Bronce disponible tras el primer giro de Bronce: Eli/Fran, 3 unidades -> se necesita repetir
+  await db.exec(`update ruleta.sorteos set permitir_repetidos = true`);
+  const vistos = [];
+  for (let i = 0; i < 6; i++) {
+    const g = (await girarP(db, s))[0];
+    vistos.push(g.premio_id);
+    assert.equal(premioDe[categoriaDe[g.nombre]], g.premio_id, 'premio y ganador de la misma categoría');
+  }
+  assert.deepEqual(vistos, [prem.Bronce, prem.Bronce, prem.Bronce, prem.Plata, prem.Plata, prem.Oro]);
+  assert.equal((await q(db, `select count(*)::int n from ruleta.resultados where not anulado and numero_participante is not null and categoria_nombre is not null`))[0].n, 6);
+});
+
+test('RE-07: no repite ganadores (salvo permitir_repetidos), devuelve proximo_* y restantes', async () => {
+  const db = await fresh();
+  const { s, prem } = await montar(db);
+  await db.exec(`update ruleta.sorteos set giro_habilitado = true; update ruleta.premios set icono = 'olla' where id = '${prem.Plata}'`);
+  const g1 = (await girarP(db, s))[0];
+  assert.equal(g1.nombre, 'Ana');
+  assert.equal(g1.restantes, 0);
+  assert.equal(g1.proximo_descripcion, 'Licuadora');
+  const g2 = (await girarP(db, s))[0];
+  assert.equal(g2.premio_id, prem.Plata);
+  assert.equal(g2.premio_cantidad_indice, 1);
+  assert.equal(g2.restantes, 1);
+  assert.equal(g2.proximo_descripcion, 'Licuadora');
+  assert.equal(g2.proximo_icono, 'olla');
+  const g3 = (await girarP(db, s))[0];
+  assert.notEqual(g3.nombre, g2.nombre, 'sin permitir_repetidos no repite');
+  assert.equal(g3.premio_cantidad_indice, 2);
+  assert.equal(g3.proximo_descripcion, 'Termo');
+  await db.exec(`update ruleta.sorteos set permitir_repetidos = true`);
+  await db.exec(`insert into ruleta.premios (categoria_id, descripcion, cantidad, orden_cola) select categoria_id, 'TV2', 1, -1 from ruleta.premios where id = '${prem.Oro}'`);
+  const g4 = (await girarP(db, s))[0];
+  assert.equal(g4.premio_descripcion, 'TV2');
+  assert.equal(g4.nombre, 'Ana', 'con permitir_repetidos Ana puede ganar otra');
+  await girarP(db, s); await girarP(db, s);
+  const ult = (await girarP(db, s))[0];
+  assert.equal(ult.premio_id, prem.Bronce);
+  assert.equal(ult.proximo_descripcion, null, 'último giro: sin próximo');
+});
+
+test('RE-07: se niega con la ruleta bloqueada, sin sorteo activo y en modo respaldo; respeta auto_bloquear', async () => {
+  const db = await fresh();
+  const { s, prem } = await montar(db, { habilitado: false });
+  await falla(girarP(db, s), 'GIRO_BLOQUEADO');
+  await db.exec(`update ruleta.sorteos set giro_habilitado = true, respaldo_premio_id = '${prem.Plata}'`);
+  await falla(girarP(db, s), 'MODO_RESPALDO_ACTIVO');
+  await db.exec(`update ruleta.sorteos set respaldo_premio_id = null, auto_bloquear_tras_giro = true`);
+  await girarP(db, s);
+  assert.equal((await q(db, `select giro_habilitado from ruleta.sorteos`))[0].giro_habilitado, false);
+  await db.exec(`update ruleta.sorteos set estado = 'borrador'`);
+  await falla(girarP(db, s), 'SORTEO_NO_ACTIVO');
+});
+
+test('RE-11: marcar_ausente devuelve la unidad a la CABEZA de la cola (la misma, no al final)', async () => {
+  const db = await fresh();
+  const { s, prem } = await montar(db);
+  await db.exec(`update ruleta.sorteos set giro_habilitado = true`);
+  const g = (await girarP(db, s))[0];
+  assert.equal(g.premio_id, prem.Oro);
+  assert.equal((await actual(db, s)).premio_id, prem.Plata);
+  const r = (await q(db, `select id from ruleta.resultados where not anulado`))[0].id;
+  await como(db, 'admin', () => q(db, `select * from ruleta.marcar_ausente($1)`, [r]));
+  assert.equal((await cola(db, s))[0].entregado, false, 'la unidad vuelve a estar pendiente');
+  await db.exec(`update ruleta.participantes set activo = true where nombre = 'Ana'`);
+  const a = await actual(db, s);
+  assert.equal(a.premio_id, prem.Oro, 'la misma unidad, en la cabeza');
+  assert.equal(a.unidad_indice, 1);
+  const g2 = (await girarP(db, s))[0];
+  assert.equal(g2.premio_id, prem.Oro);
+  assert.equal(g2.premio_cantidad_indice, 1);
+});
+
+test('RE-12/13: girar_remoto usa el motor nuevo (misma forma), 0 filas sin petición y respaldo con proximo_* null', async () => {
+  const db = await fresh();
+  const { s, prem } = await montar(db, { habilitado: false });
+  const remoto = () => como(db, 'anon', () => q(db, `select * from ruleta.girar_remoto($1)`, [s]));
+  assert.equal((await remoto()).length, 0);
+  await como(db, 'admin', () => q(db, `select ruleta.solicitar_giro($1)`, [s]));
+  const g = await remoto();
+  assert.equal(g.length, 1);
+  assert.equal(g[0].premio_id, prem.Oro);
+  assert.equal(g[0].nombre, 'Ana');
+  assert.equal(g[0].proximo_descripcion, 'Licuadora');
+  assert.deepEqual(Object.keys(g[0]).sort(), ['nombre', 'participante_id', 'premio_cantidad', 'premio_cantidad_indice', 'premio_descripcion', 'premio_icono', 'premio_id', 'premio_valor', 'proximo_descripcion', 'proximo_icono', 'restantes']);
+  assert.equal((await remoto()).length, 0, 'una petición, un giro');
+  await db.exec(`update ruleta.sorteos set giro_solicitado_en = now() - interval '10 seconds', respaldo_premio_id = '${prem.Plata}', giro_habilitado = true`);
+  await como(db, 'admin', () => q(db, `select ruleta.solicitar_giro($1)`, [s]));
+  const r = (await remoto())[0];
+  assert.equal(r.premio_id, prem.Plata);
+  assert.ok(r.nombre);
+  assert.equal(r.proximo_descripcion, null);
+  const rr = (await como(db, 'anon', () => q(db, `select * from ruleta.rifa_respaldo($1, $2)`, [s, prem.Plata])))[0];
+  assert.ok(rr.nombre && 'icono' in rr);
+});
+
+test('RE-09/RE-16: estado_publico v2 como anon: sin categorías, números, notas ni flags; elegibles = los del giro', async () => {
+  const db = await fresh();
+  const { s, prem, part, cat } = await montar(db);
   const pub = (sql, p) => como(db, 'anon', () => q(db, sql, p));
   const ep = async (arg = []) => (await pub(`select ruleta.estado_publico(${arg.length ? '$1' : ''}) e`, arg))[0].e;
-
-  // datos: un ausente, un de prueba y un ganador ya visible
-  await db.exec(`update ruleta.participantes set activo = false where id = '${part.Beto}';
-                 update ruleta.participantes set es_prueba = true where id = '${part.Fran}'`);
-  await db.exec(`update ruleta.premios set icono = 'tv' where id = '${prem.Oro}'`);
+  await db.exec(`update ruleta.participantes set nota = 'nota secreta' where id = '${part.Beto}';
+                 update ruleta.premios set icono = 'olla' where id = '${prem.Plata}'`);
+  await como(db, 'admin', () => q(db, `select ruleta.fijar_orden_cola($1)`, [[prem.Plata, prem.Oro, prem.Bronce]]));
+  await db.exec(`update ruleta.participantes set es_prueba = true where id = '${part.Dani}'`);
   await db.exec(`insert into ruleta.resultados (sorteo_id, categoria_id, participante_id, numero_participante, nombre_participante, categoria_nombre, premio_descripcion, premio_id, premio_cantidad_indice, girado_en)
-                 select sorteo_id, categoria_id, id, numero, nombre, 'Oro', 'TV', '${prem.Oro}', 1, now() - interval '20 seconds' from ruleta.participantes where id = '${part.Ana}'`);
+                 select sorteo_id, categoria_id, id, numero, nombre, 'Bronce', 'Termo', '${prem.Bronce}', 1, now() - interval '20 seconds' from ruleta.participantes where id = '${part.Eli}'`);
 
-  const e = await ep(); // sin argumento: el sorteo activo
-  assert.deepEqual(Object.keys(e).sort(), ['conteos', 'ganadores', 'numeros', 'premio_respaldo', 'servidor_en', 'sorteo']);
+  const e = await ep();
+  assert.deepEqual(Object.keys(e).sort(), ['elegibles', 'ganadores', 'premio_actual', 'premio_respaldo', 'servidor_en', 'sorteo']);
   assert.equal(e.sorteo.id, s);
-  const fila = (await pub(`select * from ruleta.sorteos where id = $1`, [s]))[0];
-  assert.deepEqual(Object.keys(e.sorteo).sort(), Object.keys(fila).sort(), 'el sorteo trae los mismos campos que el select de hoy');
+  assert.deepEqual(e.premio_actual, { premio_id: prem.Plata, descripcion: 'Licuadora', valor: 3000, icono: 'olla', unidad_indice: 1, cantidad: 2 });
+  assert.equal(e.ganadores.length, 1);
 
-  const num = await pub(`select participante_id, numero from ruleta.numeros_en_juego($1)`, [s]);
-  assert.deepEqual(e.numeros, num.map((x) => ({ ...x })), 'numeros idénticos a numeros_en_juego (mismos ids y orden)');
-  assert.ok(num.length > 0 && !e.numeros.some((n) => n.numero === 2 || n.numero === 6), 'ni el ausente ni el de prueba');
-  const con = (await pub(`select * from ruleta.conteos_publicos($1)`, [s]))[0];
-  assert.deepEqual(e.conteos, { numeros: con.numeros, unidades: con.unidades });
-  const gan = await pub(`select * from ruleta.resultados_publicos($1, 100)`, [s]);
-  assert.equal(gan.length, 1);
-  assert.deepEqual(e.ganadores.map((g) => g.premio_id), gan.map((g) => g.premio_id));
-  assert.deepEqual(Object.keys(e.ganadores[0]).sort(), Object.keys(gan[0]).sort(), 'ganadores: ni un campo más');
-  assert.equal(e.ganadores[0].icono, 'tv');
-  assert.equal(e.premio_respaldo, null);
-  assert.ok(Date.parse(e.servidor_en) > 0);
-  // con el id explícito da lo mismo
-  assert.deepEqual((await ep([s])).numeros, e.numeros);
+  const buenos = (await q(db, `select id from ruleta.participantes where categoria_id = '${cat.Plata}' and activo and not es_prueba and not ya_gano`)).map((r) => r.id);
+  assert.deepEqual(e.elegibles.map((x) => x.participante_id).sort(), buenos.sort());
+  assert.deepEqual(e.elegibles.map((x) => x.nombre).sort(), ['Beto', 'Carla']);
+  for (const x of e.elegibles) assert.deepEqual(Object.keys(x).sort(), ['nombre', 'participante_id']);
 
-  // privacidad: la salida no contiene ningún nombre en juego ni categoría
-  const texto = JSON.stringify(e.numeros) + JSON.stringify(e.conteos) + JSON.stringify(e.sorteo);
-  for (const nombre of ['Beto', 'Carla', 'Dani', 'Eli', 'Fran', 'Plata', 'Bronce']) assert.ok(!texto.includes(nombre), `no debe aparecer ${nombre}`);
-  assert.ok(!JSON.stringify(e).includes('categoria_nombre') && !JSON.stringify(e).includes('categoria_id'));
+  const ks = claves(e);
+  for (const prohibida of ['categoria_id', 'categoria_nombre', 'numero', 'numero_participante', 'nota', 'ya_gano', 'es_prueba', 'activo', 'conteos', 'numeros'])
+    assert.ok(!ks.has(prohibida), `no debe salir la clave ${prohibida}`);
+  const texto = JSON.stringify(e);
+  for (const t of ['Plata', 'Bronce', '"Oro"', 'nota secreta']) assert.ok(!texto.includes(t), `no debe aparecer ${t}`);
+  for (const n of ['Ana', 'Eli', 'Fran', 'Dani']) assert.ok(!e.elegibles.some((x) => x.nombre === n), `${n} no es elegible`);
 
-  // el retraso de 8 s: un giro de hace <8 s no sale en ganadores
-  await db.exec(`update ruleta.resultados set girado_en = now()`);
-  assert.equal((await ep()).ganadores.length, 0);
-  await db.exec(`update ruleta.resultados set girado_en = now() - interval '20 seconds'`);
+  await db.exec(`update ruleta.participantes set es_prueba = false where id = '${part.Dani}'`);
+  const ordenes = new Set();
+  for (let i = 0; i < 25; i++) ordenes.add((await ep()).elegibles.map((x) => x.nombre).join(','));
+  assert.ok(ordenes.size > 1, 'la lista de elegibles va barajada');
 
-  // modo respaldo: numeros = numeros_respaldo y premio_respaldo relleno
+  await db.exec(`update ruleta.sorteos set giro_habilitado = true`);
+  const antes = (await ep()).elegibles.map((x) => x.participante_id);
+  const g = (await girarP(db, s))[0];
+  assert.ok(antes.includes(g.participante_id), 'el ganador estaba entre los elegibles anunciados');
+  assert.ok(!(await ep()).elegibles.some((x) => x.participante_id === g.participante_id));
+
+  await db.exec(`update ruleta.premios set activo = false`);
+  const fin = await ep();
+  assert.equal(fin.premio_actual, null);
+  assert.deepEqual(fin.elegibles, []);
+  await db.exec(`update ruleta.premios set activo = true`);
+
   await db.exec(`update ruleta.sorteos set respaldo_premio_id = '${prem.Plata}'`);
   const er = await ep();
-  const resp = await pub(`select participante_id, numero from ruleta.numeros_respaldo($1)`, [s]);
-  assert.deepEqual(er.numeros, resp.map((x) => ({ ...x })));
+  assert.equal(er.premio_actual, null);
   assert.equal(er.premio_respaldo.premio_id, prem.Plata);
-  assert.deepEqual(Object.keys(er.premio_respaldo).sort(), ['cantidad', 'descripcion', 'entregados', 'icono', 'premio_id', 'restantes', 'valor']);
-  assert.equal(er.premio_respaldo.restantes, 2);
+  const pres = (await q(db, `select count(*)::int n from ruleta.participantes where activo and not es_prueba`))[0].n;
+  assert.equal(er.elegibles.length, pres);
+  assert.ok(!claves(er).has('categoria_id') && !claves(er).has('numero'));
 
-  // sin sorteo activo: {"sorteo": null} sin lanzar; un borrador no lo ve el público
   await db.exec(`update ruleta.sorteos set estado = 'borrador'`);
   assert.deepEqual(await ep(), { sorteo: null });
   assert.deepEqual(await ep([s]), { sorteo: null });
+});
+
+test('RE-16: anon sigue sin leer participantes ni la cola; los números siguen en la base (deprecados, no borrados)', async () => {
+  const db = await fresh();
+  const { s } = await montar(db);
+  await como(db, 'anon', () => falla(q(db, `select * from ruleta.participantes`), 'permission denied'));
+  await como(db, 'anon', () => falla(q(db, `select * from ruleta.cola_premios($1)`, [s]), 'permission denied|NO_AUTORIZADO'));
+  assert.equal((await q(db, `select count(*)::int n from ruleta.participantes where numero is not null`))[0].n, 6);
+  const com = (await q(db, `select col_description('ruleta.participantes'::regclass, (select attnum from pg_attribute where attrelid = 'ruleta.participantes'::regclass and attname = 'numero')) c`))[0].c;
+  assert.match(com, /DEPRECADO/);
+  for (const sig of ['ruleta.girar_numero(uuid)', 'ruleta.renumerar_sorteo(uuid, integer)', 'ruleta.mover_numeros(uuid, integer[], uuid)', 'ruleta.asignar_numero(uuid, integer)', 'ruleta.numeros_en_juego(uuid)'])
+    assert.match((await q(db, `select obj_description('${sig}'::regprocedure, 'pg_proc') c`))[0].c, /DEPRECADO|DEPRECATED/);
 });

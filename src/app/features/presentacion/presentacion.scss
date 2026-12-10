@@ -112,6 +112,47 @@
     color: color-mix(in srgb, var(--acento) 70%, #fff);
   }
 
+  // RE-05: «Se sortea ahora» — el premio es el protagonista de la cabecera
+  &__ahora {
+    margin-top: clamp(2px, 0.8vh, 10px);
+    font-size: clamp(0.7rem, 1.5vh, 1rem);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: color-mix(in srgb, var(--acento, #f57c00) 70%, #fff);
+  }
+  &__titulo &__ahora-premio {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(8px, 1.6vh, 20px);
+    max-width: 100%;
+    font-size: clamp(1.6rem, 5.6vh, 3.6rem);
+    text-transform: uppercase;
+    font-weight: 800;
+  }
+  &__ahora-ico {
+    flex: 0 0 auto;
+    width: clamp(30px, 6vh, 64px);
+    height: clamp(30px, 6vh, 64px);
+    color: color-mix(in srgb, var(--acento, #f57c00) 70%, #fff);
+  }
+  &__ahora-nombre {
+    min-width: 0;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: anywhere;
+  }
+  &__ahora-monto {
+    font-size: clamp(0.85rem, 2vh, 1.3rem);
+    color: var(--dk-muted);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
   &__centro {
     display: flex;
     flex-direction: column;

@@ -49,7 +49,6 @@
                 <ul class="lista-part">
                   @for (p of participantesPorCategoria().get(c.id) ?? []; track p.id) {
                     <li [class.lista-part--off]="!p.activo || p.es_prueba">
-                      <b>{{ p.numero !== null ? 'Nº ' + p.numero : '—' }}</b>
                       <span>{{ p.nombre }}</span>
                       @if (p.es_prueba) { <em>prueba</em> } @else if (!p.activo) { <em>no presente</em> } @else if (p.ya_gano) { <em>ya ganó</em> }
                     </li>

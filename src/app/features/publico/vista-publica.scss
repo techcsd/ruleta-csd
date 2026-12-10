@@ -191,8 +191,8 @@
   }
   &__item {
     display: grid;
-    grid-template-columns: auto 1fr;
-    grid-template-areas: 'num nombre' 'premio premio';
+    grid-template-columns: 1fr;
+    grid-template-areas: 'nombre' 'premio';
     align-items: baseline;
     column-gap: var(--sp-2);
     padding: var(--sp-2);
@@ -201,12 +201,6 @@
     &:last-child {
       border-bottom: 0;
     }
-  }
-  &__num {
-    grid-area: num;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    color: var(--orange-700);
   }
   &__nombre {
     grid-area: nombre;

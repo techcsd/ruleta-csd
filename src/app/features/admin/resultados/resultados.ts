@@ -52,7 +52,7 @@ export class AdminResultados {
   // Misma acción y confirmación que en Control en vivo.
   protected async noEstabaPresente(r: ResultadoAdmin): Promise<void> {
     if (this.ausentando()) return;
-    const quien = `${r.nombre_participante}${r.numero_participante !== null ? ` (Nº ${r.numero_participante})` : ''}`;
+    const quien = r.nombre_participante;
     const ok = await this.confirm.confirmar({
       titulo: 'No estaba presente',
       mensaje: `¿Marcar a ${quien} como no presente? Se anula su resultado y el ${r.premio_descripcion} vuelve al stock.`,
@@ -63,7 +63,7 @@ export class AdminResultados {
     this.ausentando.set(r.id);
     try {
       const f = await this.svc.marcarAusente(r.id);
-      this.toast.ok(`Premio devuelto al stock: ${f.premio_descripcion} · el número ${f.numero ?? '—'} queda fuera.`);
+      this.toast.ok(`Premio devuelto a la cabeza de la cola: ${f.premio_descripcion} · ${f.nombre ?? 'esa persona'} queda fuera.`);
       const s = this.ctx.sorteoId();
       if (s) this.realtime.anunciarCambioNumeros(s);
       await this.cargar();

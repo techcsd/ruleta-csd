@@ -1,9 +1,10 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { CategoriasService } from '../../../core/data/categorias.service';
-import { NumerosService } from '../../../core/data/numeros.service';
 import { ParticipantesService } from '../../../core/data/participantes.service';
+import { PremiosService } from '../../../core/data/premios.service';
+import { ResultadosService } from '../../../core/data/resultados.service';
 import { RealtimeService } from '../../../core/data/realtime.service';
 import { Participante } from '../../../core/models/participante.model';
 import { Boton } from '../../../shared/ui/boton/boton';
@@ -11,15 +12,15 @@ import { ConfirmService } from '../../../shared/ui/confirm-modal/confirm.service
 import { Modal } from '../../../shared/ui/modal/modal';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
-import { ETIQUETA_ESTADO, EstadoNumero, coincideBusqueda, contarNumeros, estadoNumero, listaDeNumeros, mensajeEliminar, siguienteNumero } from '../../../shared/utils/numeros';
-import { listarNumeros, parsearRangos } from '../../../shared/utils/rangos';
+import { ETIQUETA_ESTADO, EstadoNumero, coincideBusqueda, contarNumeros, estadoNumero, mensajeEliminar, mensajeMover, siguienteNumero } from '../../../shared/utils/numeros';
 import { AdminContexto } from '../admin-contexto';
 import { ImportarLista } from './importar-lista/importar-lista';
 
 type FiltroEstado = 'todos' | EstadoNumero;
 
-// Números: la hoja de asignación. Cada participante ES un número del sorteo; la categoría es el
-// secreto detrás de él. Todo se administra a nivel de sorteo (no de categoría).
+// Participantes (ruta `numeros`, que se conserva por los enlaces guardados): la hoja del sorteo. Desde la ronda 5 no hay
+// números en la interfaz: cada persona está en una categoría y cada premio se sortea entre la suya. Se reparte en bloque
+// con «Mover a categoría» (selección + filtro + búsqueda).
 @Component({
   selector: 'app-admin-numeros',
   imports: [FormsModule, Modal, Boton, Skeleton, ImportarLista],
@@ -30,12 +31,12 @@ export class AdminNumeros {
   protected readonly ctx = inject(AdminContexto);
   protected readonly categorias = inject(CategoriasService);
   protected readonly svc = inject(ParticipantesService);
-  private readonly numerosSvc = inject(NumerosService);
   private readonly realtime = inject(RealtimeService);
+  private readonly premiosSvc = inject(PremiosService);
+  private readonly resultadosSvc = inject(ResultadosService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   private readonly ruta = inject(ActivatedRoute);
-  private readonly router = inject(Router);
 
   // en el móvil los formularios arrancan plegados: lo que se usa durante el evento es la hoja
   protected readonly movil = typeof matchMedia === 'function' && matchMedia('(max-width: 768px)').matches;
@@ -44,8 +45,6 @@ export class AdminNumeros {
   protected readonly estados = Object.entries(ETIQUETA_ESTADO) as [EstadoNumero, string][];
   // categorías con premios por entregar (para detectar "Categoría sin premios")
   private readonly conPremios = signal<ReadonlySet<string>>(new Set());
-  // resultados vigentes del sorteo: con alguno no se puede renumerar
-  protected readonly vigentes = signal(0);
 
   // filtros
   protected readonly filtroCategoria = signal('');
@@ -69,12 +68,10 @@ export class AdminNumeros {
   protected readonly seleccion = signal<ReadonlySet<string>>(new Set());
   protected readonly masivo = signal(false);
 
-  // asignación por rangos
-  protected readonly rangoTexto = signal('');
-  protected readonly rangoCategoria = signal('');
-  protected readonly rangoError = signal('');
+  // RE-02: mover a otra categoría
+  protected readonly moverAbierto = signal(false);
+  protected readonly moverDestino = signal('');
   protected readonly moviendo = signal(false);
-  protected readonly renumerando = signal(false);
 
   private readonly permitirRepetidos = computed(() => this.ctx.sorteo()?.permitir_repetidos ?? false);
   protected readonly nombreCategoria = computed(() => new Map(this.categorias.categorias().map((c) => [c.id, c.nombre])));
@@ -127,7 +124,6 @@ export class AdminNumeros {
       const cats = this.categorias.categorias();
       untracked(() => {
         if (!this.nuevaCategoria() || !cats.some((c) => c.id === this.nuevaCategoria())) this.nuevaCategoria.set(this.ctx.categoriaId() ?? cats[0]?.id ?? '');
-        if (!this.rangoCategoria() || !cats.some((c) => c.id === this.rangoCategoria())) this.rangoCategoria.set(cats[0]?.id ?? '');
       });
     });
     // enlace desde Inventario: /admin/numeros?estado=sin-premios filtra justo esos números
@@ -151,9 +147,14 @@ export class AdminNumeros {
   }
 
   private async refrescarPremiosYResultados(sorteoId: string): Promise<void> {
-    const { con, vigentes } = await this.numerosSvc.categoriasConPremiosYVigentes(sorteoId, this.categorias.categorias());
+    // categorías con premios por entregar: detectan «Categoría sin premios» (RC13)
+    const premios = await this.premiosSvc.listarDeCategorias(this.categorias.categorias().filter((c) => c.activa).map((c) => c.id)).catch(() => []);
+    const entregados = await this.resultadosSvc.listarAdmin(sorteoId, false).catch(() => []);
+    const usados = new Map<string, number>();
+    for (const r of entregados) if (r.premio_id) usados.set(r.premio_id, (usados.get(r.premio_id) ?? 0) + 1);
+    const con = new Set<string>();
+    for (const p of premios) if (p.activo && p.cantidad > (usados.get(p.id) ?? 0)) con.add(p.categoria_id);
     this.conPremios.set(con);
-    this.vigentes.set(vigentes);
   }
 
   private async recargar(): Promise<void> {
@@ -188,7 +189,7 @@ export class AdminNumeros {
     try {
       const nuevo = await this.svc.crear(cid, nombre);
       this.nuevoNombre.set('');
-      this.toast.ok(`${nuevo.nombre} agregado con el número ${nuevo.numero}.`);
+      this.toast.ok(`${nuevo.nombre} agregado.`);
       await this.recargar();
       this.anunciar();
     } catch (e) {
@@ -221,7 +222,7 @@ export class AdminNumeros {
   }
 
   protected async eliminar(p: Participante): Promise<void> {
-    if (!(await this.confirm.confirmar({ titulo: 'Eliminar número', mensaje: `Se eliminará el Nº ${p.numero ?? '—'} (${p.nombre}) de la hoja.` }))) return;
+    if (!(await this.confirm.confirmar({ titulo: 'Eliminar participante', mensaje: `Se eliminará a ${p.nombre} de la hoja.` }))) return;
     try {
       await this.svc.eliminar(p.id);
       await this.recargar();
@@ -234,32 +235,10 @@ export class AdminNumeros {
   protected async reiniciarUno(p: Participante): Promise<void> {
     try {
       await this.svc.reiniciarYaGano({ id: p.id });
-      this.toast.ok(`El Nº ${p.numero} vuelve a estar disponible.`);
+      this.toast.ok(`${p.nombre} vuelve a estar disponible.`);
       this.anunciar();
     } catch (e) {
       this.toast.error((e as Error).message);
-    }
-  }
-
-  // ---- número editable en la fila ----------------------------------------------------------
-
-  protected async cambiarNumero(p: Participante, ev: Event): Promise<void> {
-    const input = ev.target as HTMLInputElement;
-    const texto = input.value.trim();
-    const nuevo = texto === '' ? null : Number(texto);
-    if (nuevo === p.numero) return;
-    if (nuevo !== null && (!Number.isInteger(nuevo) || nuevo < 1)) {
-      this.toast.error('El número debe ser un entero mayor que cero.');
-      input.value = p.numero === null ? '' : String(p.numero);
-      return;
-    }
-    try {
-      await this.numerosSvc.asignarNumero(p.id, nuevo);
-      await this.recargar();
-      this.anunciar();
-    } catch (e) {
-      this.toast.error((e as Error).message);
-      input.value = p.numero === null ? '' : String(p.numero); // deshace lo escrito
     }
   }
 
@@ -314,10 +293,9 @@ export class AdminNumeros {
   // Confirma nombrando los números y borra con la RPC: los que ya ganaron un premio vigente NO se borran (E10).
   private async borrar(lista: Participante[], soloPruebas = false): Promise<void> {
     if (!lista.length || this.masivo()) return;
-    const numeros = lista.map((p) => p.numero).filter((n): n is number => n !== null);
     const ok = await this.confirm.confirmar({
-      titulo: soloPruebas ? 'Borrar los números de prueba' : 'Eliminar números',
-      mensaje: mensajeEliminar(numeros, lista.length - numeros.length),
+      titulo: soloPruebas ? 'Borrar los participantes de prueba' : 'Eliminar participantes',
+      mensaje: mensajeEliminar(lista.map((p) => p.nombre)),
       textoConfirmar: 'Eliminar',
       peligro: true,
     });
@@ -327,11 +305,11 @@ export class AdminNumeros {
       const r = await this.svc.eliminarVarios(lista.map((p) => p.id));
       if (r.omitidos > 0) {
         // aviso, no error: el resto del lote sí se borró
-        const cuales = listaDeNumeros(r.omitidosNumeros);
-        const frase = r.omitidos === 1 ? `El número ${cuales} no se eliminó` : `Los números ${cuales} no se eliminaron`;
+        const cuales = r.omitidosNombres.slice(0, 8).join(', ') + (r.omitidosNombres.length > 8 ? '…' : '');
+        const frase = r.omitidos === 1 ? `${cuales} no se eliminó` : `${cuales} no se eliminaron`;
         this.toast.info(`Se eliminaron ${r.borrados}. ${frase} porque ya ganaron un premio.`);
       } else {
-        this.toast.ok(`${r.borrados} ${r.borrados === 1 ? 'número eliminado' : 'números eliminados'}.`);
+        this.toast.ok(`${r.borrados} ${r.borrados === 1 ? 'participante eliminado' : 'participantes eliminados'}.`);
       }
       this.limpiarSeleccion();
       await this.recargar();
@@ -360,7 +338,7 @@ export class AdminNumeros {
     this.masivo.set(true);
     try {
       const n = await this.svc.marcarPrueba(lista.map((p) => p.id), esPrueba);
-      this.toast.ok(esPrueba ? `${n} ${n === 1 ? 'número marcado' : 'números marcados'} como de prueba.` : `${n} ${n === 1 ? 'número vuelve' : 'números vuelven'} al sorteo.`);
+      this.toast.ok(esPrueba ? `${n} ${n === 1 ? 'participante marcado' : 'participantes marcados'} como de prueba.` : `${n} ${n === 1 ? 'participante vuelve' : 'participantes vuelven'} al sorteo.`);
       this.limpiarSeleccion();
       this.anunciar();
     } catch (e) {
@@ -368,10 +346,6 @@ export class AdminNumeros {
     } finally {
       this.masivo.set(false);
     }
-  }
-
-  protected imprimir(): void {
-    void this.router.navigate(['/admin/numeros/imprimir']);
   }
 
   protected async cambiarSeleccionados(presente: boolean): Promise<void> {
@@ -380,7 +354,7 @@ export class AdminNumeros {
     this.masivo.set(true);
     try {
       await this.svc.alternarActivoVarios(ids, presente);
-      this.toast.ok(`${ids.length} ${ids.length === 1 ? 'número marcado' : 'números marcados'} como ${presente ? 'presentes' : 'no presentes'}.`);
+      this.toast.ok(`${ids.length} ${ids.length === 1 ? 'participante marcado' : 'participantes marcados'} como ${presente ? 'presentes' : 'ausentes'}.`);
       this.limpiarSeleccion();
       this.anunciar();
     } catch (e) {
@@ -390,75 +364,45 @@ export class AdminNumeros {
     }
   }
 
-  // ---- asignación por rangos (RC23) ---------------------------------------------------------
+  // ---- mover a otra categoría (RE-02) ---------------------------------------------------------
 
-  protected async moverRango(): Promise<void> {
-    this.rangoError.set('');
-    const sid = this.ctx.sorteoId();
-    const destino = this.rangoCategoria();
-    if (!sid || !destino) {
-      this.rangoError.set('Elige la categoría de destino.');
-      return;
-    }
-    const r = parsearRangos(this.rangoTexto());
-    if (r.error) {
-      this.rangoError.set(r.error);
-      return;
-    }
-    const porNumero = new Map(this.svc.participantes().filter((p) => p.numero !== null).map((p) => [p.numero as number, p]));
-    const existen = r.numeros.filter((n) => porNumero.has(n));
-    const faltan = r.numeros.filter((n) => !porNumero.has(n));
-    const aMover = existen.filter((n) => porNumero.get(n)!.categoria_id !== destino);
-    const nombreDestino = this.nombreCategoria().get(destino) ?? '';
-
-    if (!existen.length) {
-      this.rangoError.set(`Ninguno de esos números existe en este sorteo (${listarNumeros(faltan)}).`);
-      return;
-    }
-    if (!aMover.length) {
-      this.rangoError.set(`Esos números ya están en ${nombreDestino}.`);
-      return;
-    }
-    const mensaje =
-      `Se moverán ${aMover.length} ${aMover.length === 1 ? 'número' : 'números'} a ${nombreDestino}.` +
-      (faltan.length ? ` ${faltan.length} ${faltan.length === 1 ? 'número no existe' : 'números no existen'} en este sorteo (${listarNumeros(faltan)}).` : '');
-    if (!(await this.confirm.confirmar({ titulo: 'Mover números', mensaje, textoConfirmar: 'Mover', peligro: false }))) return;
-
-    this.moviendo.set(true);
-    try {
-      const movidos = await this.numerosSvc.moverNumeros(sid, aMover, destino);
-      this.toast.ok(`${movidos} ${movidos === 1 ? 'número movido' : 'números movidos'} a ${nombreDestino}.`);
-      this.rangoTexto.set('');
-      await this.recargar();
-      this.anunciar();
-    } catch (e) {
-      this.rangoError.set((e as Error).message);
-    } finally {
-      this.moviendo.set(false);
-    }
+  protected abrirMover(): void {
+    const sel = this.seleccionados();
+    if (!sel.length) return;
+    // destino por defecto: la primera categoría distinta de la de la mayoría (la que más probablemente se quiere repartir)
+    const cats = this.categorias.categorias();
+    this.moverDestino.set(cats.find((c) => sel.some((p) => p.categoria_id !== c.id))?.id ?? cats[0]?.id ?? '');
+    this.moverAbierto.set(true);
   }
 
-  protected async renumerar(): Promise<void> {
-    const sid = this.ctx.sorteoId();
-    if (!sid || this.vigentes() > 0) return;
-    const n = this.svc.participantes().length;
-    const ok = await this.confirm.confirmar({
-      titulo: 'Renumerar 1…N',
-      mensaje: `Se reasignarán los números 1 a ${n} en el orden categoría → participante → nombre. Se perderá la numeración actual (también la que hayas editado a mano).`,
-      textoConfirmar: 'Renumerar',
-      peligro: true,
-    });
-    if (!ok) return;
-    this.renumerando.set(true);
+  protected readonly resumenMover = computed(() => {
+    const sel = this.seleccionados();
+    const destino = this.moverDestino();
+    const mover = sel.filter((p) => p.categoria_id !== destino);
+    return {
+      total: sel.length,
+      aMover: mover.length,
+      yaGanaron: mover.filter((p) => p.ya_gano).length,
+      texto: mover.length ? mensajeMover(mover.length, this.nombreCategoria().get(destino) ?? '', mover.filter((p) => p.ya_gano).length) : 'Todos los seleccionados ya están en esa categoría.',
+    };
+  });
+
+  protected async confirmarMover(): Promise<void> {
+    const destino = this.moverDestino();
+    const ids = this.seleccionados().filter((p) => p.categoria_id !== destino).map((p) => p.id);
+    if (!destino || !ids.length || this.moviendo()) return;
+    this.moviendo.set(true);
     try {
-      const total = await this.numerosSvc.renumerar(sid, 1);
-      this.toast.ok(`${total} números reasignados (1 a ${total}).`);
+      await this.svc.moverACategoria(ids, destino);
+      this.toast.ok(`${ids.length} ${ids.length === 1 ? 'participante movido' : 'participantes movidos'} a ${this.nombreCategoria().get(destino) ?? 'la categoría'}.`);
+      this.moverAbierto.set(false);
+      this.limpiarSeleccion();
       await this.recargar();
       this.anunciar();
     } catch (e) {
       this.toast.error((e as Error).message);
     } finally {
-      this.renumerando.set(false);
+      this.moviendo.set(false);
     }
   }
 
@@ -479,11 +423,4 @@ export class AdminNumeros {
     return e === 'en-juego' ? 'badge--ok' : e === 'ya-gano' ? 'badge--info' : e === 'ausente' || e === 'prueba' ? '' : 'badge--warn';
   }
 
-  // abre y muestra la sección de asignación por rangos
-  protected irARangos(): void {
-    const d = document.getElementById('rangos-det') as HTMLDetailsElement | null;
-    if (!d) return;
-    d.open = true;
-    d.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
 }

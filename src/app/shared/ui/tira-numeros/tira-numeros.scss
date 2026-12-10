@@ -49,21 +49,26 @@
     box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
   }
 
-  &__num {
+  // ronda 5: el nombre, tal como está guardado (E13: sin text-transform ni title-case). Dos líneas y, si no
+  // cabe, recorte con …; nunca se sale de la ficha.
+  &__nombre {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 0 calc(var(--ficha-w) * 0.05);
+    text-align: center;
     font-family: var(--font);
     font-weight: 800;
-    font-variant-numeric: tabular-nums; // los dígitos miden lo mismo: el ancho no "baila"
-    font-feature-settings: 'tnum' 1;
-    letter-spacing: -0.02em;
-    line-height: 1;
+    letter-spacing: -0.01em;
+    line-height: 1.12;
     color: var(--dk-text, #f4f7fb);
-    font-size: calc(var(--ficha-w) * 0.5);
-    &--medio {
-      font-size: calc(var(--ficha-w) * 0.4);
-    }
-    &--largo {
-      font-size: calc(var(--ficha-w) * 0.31);
-    }
+    // tamaño por ancho de ficha (que a su vez sale de la ventana) acotado por la altura de la pantalla
+    font-size: clamp(0.85rem, min(calc(var(--ficha-w) * 0.108), 3.2vh), 2.4rem); // una palabra de ~10 letras cabe entera en la ficha
   }
 
   &__vacia {
@@ -72,7 +77,7 @@
     display: grid;
     place-items: center;
     color: var(--dk-muted, #9fb2c8);
-    font-size: clamp(1.1rem, calc(var(--ficha-w) * 0.14), 2.4rem);
+    font-size: clamp(1.1rem, calc(var(--ficha-w) * 0.12), 2.4rem);
     text-align: center;
   }
 

@@ -15,7 +15,7 @@ import {
 } from '../../utils/tira-math';
 import { TiraNumeros } from './tira-numeros';
 
-const pozo = (n: number): SegmentoNumero[] => Array.from({ length: n }, (_, i) => ({ id: `id-${i + 1}`, numero: i + 1 }));
+const pozo = (n: number): SegmentoNumero[] => Array.from({ length: n }, (_, i) => ({ id: `id-${i + 1}`, etiqueta: i === 0 ? "EMMANUEL ENRIQUE PERALTA SANABRIA" : `PERSONA ${i + 1}` }));
 // generador pseudo-aleatorio determinista (mulberry32)
 const semilla = (s: number) => () => {
   s |= 0;
@@ -36,7 +36,7 @@ describe('construirCarrete', () => {
         expect(carrete.filter((f) => f.id === ganador.id)).toHaveLength(1);
         expect(carrete.length).toBe(INDICE_GANADOR + 1 + COLA_MIN);
         // todo sale del pozo (solo números: el carrete no sabe de nombres)
-        expect(carrete.every((f) => p.some((x) => x.id === f.id && x.numero === f.numero))).toBe(true);
+        expect(carrete.every((f) => p.some((x) => x.id === f.id && x.etiqueta === f.etiqueta))).toBe(true);
       }
     }
   });
@@ -62,13 +62,17 @@ describe('construirCarrete', () => {
 
   it('devuelve null si el ganador no está en el pozo y una sola ficha si el pozo es de uno', () => {
     expect(construirCarrete(pozo(5), 'otro')).toBeNull();
-    expect(construirCarrete(pozo(1), 'id-1')).toEqual([{ id: 'id-1', numero: 1 }]);
+    expect(construirCarrete(pozo(1), 'id-1')).toEqual([{ id: 'id-1', etiqueta: 'EMMANUEL ENRIQUE PERALTA SANABRIA' }]);
   });
 });
 
 describe('anchoFicha', () => {
+  it('RE-08: nunca devuelve menos de 160 px', () => {
+    for (const w of [0, 100, 320, 600, 1000, 1119]) expect(anchoFicha(w)).toBeGreaterThanOrEqual(160);
+  });
+
   it('escala con la pantalla (≈1/7 de la ventana) entre 84 y 440 px', () => {
-    expect(anchoFicha(300)).toBe(84); // móvil: mínimo legible
+    expect(anchoFicha(300)).toBe(160); // móvil: mínimo para un nombre (RE-08: antes 84)
     expect(anchoFicha(1500)).toBe(214);
     expect(anchoFicha(3240)).toBe(440); // 4K: máximo
     expect(anchoFicha(10_000)).toBe(440);
@@ -99,6 +103,22 @@ describe('desplazamiento final', () => {
   });
 });
 
+describe('TiraNumeros: nombres', () => {
+  afterEach(() => TestBed.resetTestingModule());
+  it('RE-08: pinta el nombre tal como está guardado (sin number ni mayúsculas forzadas) y el largo lleva recorte CSS, no JS', async () => {
+    const fixture = TestBed.createComponent(TiraNumeros);
+    fixture.componentRef.setInput('numeros', [{ id: 'a', etiqueta: 'EMMANUEL ENRIQUE PERALTA SANABRIA' }, { id: 'b', etiqueta: 'EL FLACO' }]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const textos = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.tira__nombre')).map((e) => e.textContent?.trim());
+    expect(textos).toContain('EMMANUEL ENRIQUE PERALTA SANABRIA');
+    expect(textos).toContain('EL FLACO');
+    expect(textos.every((t) => t === t?.toUpperCase())).toBe(true);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.tira__num')).toBeNull();
+  });
+});
+
 describe('TiraNumeros', () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -121,10 +141,10 @@ describe('TiraNumeros', () => {
     expect(terminado).not.toHaveBeenCalled();
   });
 
-  it('con el pozo vacío muestra "no quedan números" y girarHasta devuelve false', async () => {
+  it('con el pozo vacío muestra "no queda nadie" y girarHasta devuelve false', async () => {
     const fixture = montar([]);
     await fixture.whenStable();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('No quedan números en juego');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('No queda nadie en juego');
     expect(await fixture.componentInstance.girarHasta('id-1')).toBe(false);
   });
 
@@ -133,11 +153,11 @@ describe('TiraNumeros', () => {
     await fixture.whenStable();
     const fichas = (fixture.nativeElement as HTMLElement).querySelectorAll('.tira__ficha');
     expect(fichas).toHaveLength(1);
-    expect(fichas[0].textContent?.trim()).toBe('1');
+    expect(fichas[0].textContent?.trim()).toBe('EMMANUEL ENRIQUE PERALTA SANABRIA');
     const terminado = vi.fn();
     fixture.componentInstance.giroTerminado.subscribe(terminado);
     expect(await fixture.componentInstance.girarHasta('id-1')).toBe(true);
-    expect(terminado).toHaveBeenCalledWith({ id: 'id-1', numero: 1 });
+    expect(terminado).toHaveBeenCalledWith({ id: 'id-1', etiqueta: 'EMMANUEL ENRIQUE PERALTA SANABRIA' });
   }, 5000);
 
   it('prefers-reduced-motion: sin deslizamiento, resuelve tras el fundido y el ganador queda bajo el marcador', async () => {
@@ -149,12 +169,12 @@ describe('TiraNumeros', () => {
     fixture.componentInstance.giroTerminado.subscribe(terminado);
     fixture.componentInstance.segmentoCruzado.subscribe(cruces);
     expect(await fixture.componentInstance.girarHasta('id-17')).toBe(true);
-    expect(terminado).toHaveBeenCalledWith({ id: 'id-17', numero: 17 });
+    expect(terminado).toHaveBeenCalledWith({ id: 'id-17', etiqueta: 'PERSONA 17' });
     expect(cruces).not.toHaveBeenCalled(); // sin deslizamiento no hay tics
     expect(fixture.componentInstance.girando()).toBe(false);
     // el número ganador está en la ficha del índice esperado
     const fichas = (fixture.nativeElement as HTMLElement).querySelectorAll('.tira__ficha');
-    expect(fichas[INDICE_GANADOR].textContent?.trim()).toBe('17');
+    expect(fichas[INDICE_GANADOR].textContent?.trim()).toBe('PERSONA 17');
   }, 8000);
 
   it('el DOM solo contiene números: ningún id ni nombre de participante', async () => {

@@ -19,13 +19,13 @@ export type Aleatorio = () => number;
 export interface Ficha {
   clave: string;
   id: string;
-  numero: number;
+  etiqueta: string;
 }
 
-export const aFichas = (lista: SegmentoNumero[]): Ficha[] => lista.map((s, i) => ({ clave: String(i), id: s.id, numero: s.numero }));
+export const aFichas = (lista: SegmentoNumero[]): Ficha[] => lista.map((s, i) => ({ clave: String(i), id: s.id, etiqueta: s.etiqueta }));
 
 export const mismoPozo = (a: SegmentoNumero[], b: SegmentoNumero[]): boolean =>
-  a.length === b.length && a.every((s, i) => s.id === b[i].id && s.numero === b[i].numero);
+  a.length === b.length && a.every((s, i) => s.id === b[i].id && s.etiqueta === b[i].etiqueta);
 
 // Elige al azar un elemento del pozo, sin repetir `excluirId` ni el anterior cuando hay alternativas.
 function elegir(pozo: SegmentoNumero[], rnd: Aleatorio, excluirId?: string, anteriorId?: string): SegmentoNumero {
@@ -55,7 +55,7 @@ export interface OpcionesCarrete {
 
 // Carrete de un giro: el ganador aparece EXACTAMENTE UNA VEZ, en `indiceGanador`; el resto son números
 // del pozo al azar (repeticiones esperables: debe parecer una lluvia de números). Devuelve null si el
-// ganador no está en el pozo. Solo recibe números: el nombre del ganador nunca entra aquí.
+// ganador no está en el pozo. El ganador llega por su id; su nombre solo se muestra al terminar la animación.
 export function construirCarrete(pozo: SegmentoNumero[], ganadorId: string, op: OpcionesCarrete = {}): SegmentoNumero[] | null {
   const ganador = pozo.find((s) => s.id === ganadorId);
   if (!ganador) return null;
@@ -96,6 +96,8 @@ export function indiceBajoMarcador(x: number, anchoVentana: number, ancho: numbe
 export const distanciaAlCentro = (x: number, indice: number, anchoVentana: number, ancho: number, gap: number): number =>
   posicionBajoMarcador(x, anchoVentana) - (indice * paso(ancho, gap) + ancho / 2);
 
-// Tamaño de ficha según el ancho de la ventana (≈ 7 fichas visibles; legible en un proyector y en el móvil).
-export const anchoFicha = (anchoVentana: number): number => Math.max(84, Math.min(440, Math.round(anchoVentana / 7)));
+// Tamaño de ficha según el ancho de la ventana (≈ 7 fichas visibles). Ronda 5: con NOMBRES el mínimo sube de 84 a 160 px
+// (84 px no sirve para un nombre); en una ventana estrecha caben menos fichas, no más apretadas.
+export const ANCHO_FICHA_MIN = 160;
+export const anchoFicha = (anchoVentana: number): number => Math.max(ANCHO_FICHA_MIN, Math.min(440, Math.round(anchoVentana / 7)));
 export const separacion = (ancho: number): number => Math.round(ancho * 0.1);

@@ -256,3 +256,54 @@ y pestaña **Catálogo** (editar/desactivar artículos, fijar íconos). Un premi
 
 **Presentación.** La barra son dos elementos (chip Habilitada/Bloqueada + `···`); el menú de 208 px agrupa Sonido, Pantalla completa, Atajos y "Entrar como admin"/"Ir al panel" (tenue).
 Con el menú abierto `Espacio` lo cierra y no gira.
+
+## Ronda 5 — el motor se INVIERTE (premio primero)
+
+> **Cambio de sentido — léelo antes de tocar el giro.** Las rondas 3 y 4 sorteaban un **número** al azar, miraban su categoría y sacaban un **premio** al azar de esa categoría
+> (`girar_numero`). La ronda 5 lo hace **al revés**: el sorteo tiene una **cola de premios** ordenada; el que va a la cabeza se **anuncia antes del giro**, y el giro elige un
+> **nombre** al azar de la **categoría de ese premio** (`girar_premio_actual`). Es la misma relación leída al revés, pero solo esta permite anunciar el premio antes.
+> Quien lea esto en marzo y vea `girar_numero`, `numeros_en_juego`, `renumerar_sorteo`… en la base: siguen ahí, **deprecadas**, para poder revertir el frontend. No se usan.
+
+```
+ANTES (ronda 3-4):  número al azar   → su categoría → premio al azar de esa categoría   girar_numero(sorteo)
+AHORA (ronda 5):    premio de la cola → su categoría → nombre al azar de esa categoría   girar_premio_actual(sorteo)
+```
+
+### La cola se CALCULA, no se almacena
+- `premios.orden_cola` (entero, orden **global**; `null` = al final por `(categoria.orden, premio.orden)`). `premios.orden` es por categoría y no sirve para una cola global.
+- `ruleta._cola(sorteo)` (interna) devuelve **una fila por UNIDAD**: un premio con `cantidad = 4` ocupa 4 filas seguidas (`unidad_indice` 1..4). `entregado` = la unidad ya cuenta entre
+  los resultados vigentes (las unidades 1..n son las entregadas); `elegibles` = presentes, no de prueba, de su categoría (activa) y sin premio ya (salvo `permitir_repetidos`).
+- `cola_premios(sorteo)` = `_cola` para el **admin** (lleva `categoria_id`). `premio_actual(sorteo)` = primera unidad pendiente **con elegibles** (interna). `fijar_orden_cola(ids[])`
+  escribe `orden_cola = 0,1,2…`; los premios del sorteo que no vengan en la lista van detrás.
+- Como la cola solo **deriva** de `orden_cola` y de los resultados vigentes, **no puede desincronizarse**: `marcar_ausente()` anula el resultado y la unidad vuelve **sola a la cabeza**
+  (su `orden_cola` no cambió y deja de estar entregada). No se tocó `marcar_ausente`; hay una prueba que lo demuestra.
+
+### Salto automático (RE-10)
+Un premio cuya categoría no tiene elegibles **nunca es el actual**: se salta en silencio y el proyector anuncia el siguiente. Si quedan unidades pero ninguna tiene elegibles, el giro
+falla con `SIN_PARTICIPANTES_ELEGIBLES`; si no queda nada, `SIN_PREMIOS_EN_COLA`. El aviso temprano está en **Premios** (columna «Elegibles» y banner) y en **Control en vivo** («se saltará»).
+
+### `girar_premio_actual(sorteo)`
+Pasos: sorteo activo `for update` (serializa dos presentaciones) → no modo respaldo → ruleta habilitada → cabeza de la cola → participante al azar de su categoría → `resultados`
+(mismos campos y snapshots; `numero_participante` = lo que haya) → `ya_gano` → re-bloqueo automático → devuelve ganador **y el próximo premio** (`proximo_descripcion`, `proximo_icono`).
+`girar_remoto` conserva su contrato (reclama la petición del admin y gira en un viaje; 0 filas sin petición) y solo cambia a quién llama. `rifa_respaldo` no cambió: el premio lo elige
+el admin y se sortea entre **todos** los presentes.
+
+### Qué ve `anon` ahora (RE-09 / RE-16)
+`estado_publico` v2 **rompe a propósito** la promesa de la ronda 4 («no devuelve nombres de quien sigue en juego») **en la mitad**:
+- **Sí** devuelve: `premio_actual` (descripción, valor, ícono, unidad X de N), `elegibles` (**solo nombres** y `participante_id`, de la categoría de ese premio, **barajados**), `ganadores`
+  (8 s por detrás, **sin número**), `premio_respaldo`. En modo respaldo `premio_actual` es `null` y `elegibles` son todos los presentes.
+- **Nunca** devuelve: `categoria_id`/`categoria_nombre` (ni del premio, ni del participante, ni en `ganadores`), `nota`, `ya_gano`, `activo`, `es_prueba`, `numero`, la lista completa, ni
+  los contadores (`conteos`, `numeros` desaparecen). `anon` sigue sin `select` sobre `participantes`.
+- **Límite técnico que no se puede cerrar:** si el proyector anuncia el premio y la tira gira entre los nombres de su categoría, la sala **ve qué grupo puede ganar cada premio**. Cuantas
+  menos categorías, menos se nota. La prueba SQL `RE-09/RE-16` (como `anon`, recorre todo el JSON) es la que decide si se despliega.
+- `resultados_publicos(uuid, integer)` sigue devolviendo `numero_participante` (no se cambió su firma); la interfaz no lo usa y `estado_publico` lo recorta.
+
+### Frontend de la ronda 5
+- `RuletaSesion` lee `estado_publico` v2 (`premioActual`, `numeros` = elegibles con `etiqueta` = nombre). Se **quitó** el camino de respaldo al estilo viejo (`numeros_en_juego` + conteos):
+  ya no puede funcionar. **Regla de privacidad intacta:** el ganador vive en una variable local hasta que termina la animación; la cabecera cambia de premio **al cerrar la tarjeta**, no antes
+  (si cambiara durante la revelación delataría que el giro terminó). Las pantallas secundarias solo recargan cuando cambia el listado público (8 s) o llega un Broadcast.
+- La tira (`app-tira-numeros`, **no se renombró**: E15) pinta `etiqueta` en dos líneas con recorte `…`, ficha mínima 160 px. `SegmentoNumero.numero` quedó deprecado.
+- Presentación: cabecera «Se sortea ahora» + ícono + premio + valor; la categoría no aparece. Control en vivo: tarjeta del premio actual, cola (12 + «ver todos»), «se saltará» y **«Sortear este ahora»**
+  (mueve ese premio a la cabeza con `fijar_orden_cola`; solo con elegibles). Premios: pestaña **Orden del sorteo** (flechas, arrastrar, «Mezclar al azar», Guardar) y columna **Elegibles**.
+- Participantes: **«Mover a categoría»** en la barra de la selección (una sola consulta `.in('id', ids)` con rollback optimista); desaparecen la columna Nº, los rangos y «Renumerar».
+  `/admin/numeros/imprimir` redirige a Participantes; `numeros-imprimir` queda marcado DEPRECATED.

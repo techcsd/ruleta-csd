@@ -1,6 +1,6 @@
 # HANDOFF — Ruleta CSD
 
-**Estado (2026-12-10): ronda 4 DESPLEGADA en producción (commit `65e62c6`; SQL 16–19 aplicadas a `csd-core`; deploy Vercel hecho; ver sección "Ronda 4"). Ronda 3 DESPLEGADA en producción** (commit `3d3b208`; SQL 08–13 aplicadas a `csd-core`; último deploy Vercel en `ruleta-csd.vercel.app`). https://ruleta.constructorasd.com — nadie la usa aún: sigue en desarrollo, se puede probar y reiniciar sin riesgo.
+**Estado (2026-12-10, noche): RONDA 5 IMPLEMENTADA EN EL ÁRBOL, SIN COMMIT NI DEPLOY NI SQL APLICADO (ver «Ronda 5»). Hasta que Xaviel aplique `20261210_20`–`_23` y despliegue, producción sigue en la ronda 4. Ronda 4 DESPLEGADA en producción (commit `65e62c6`; SQL 16–19 aplicadas a `csd-core`; deploy Vercel hecho; ver sección "Ronda 4"). Ronda 3 DESPLEGADA en producción** (commit `3d3b208`; SQL 08–13 aplicadas a `csd-core`; último deploy Vercel en `ruleta-csd.vercel.app`). https://ruleta.constructorasd.com — nadie la usa aún: sigue en desarrollo, se puede probar y reiniciar sin riesgo.
 Producción se despliega a mano (`npx vercel@latest deploy --prod --yes`); el push a GitHub NO dispara deploy (`vercel git connect` lo activaría).
 
 ## Pendiente de Xaviel
@@ -145,3 +145,23 @@ Pasos manuales de Xaviel (SQL, commit, push y deploy ya hechos):
 - Nueva sección admin **Revisión de datos** (/admin/revision): revisión automática instantánea (`shared/utils/calidad.ts`, con tests) de personas repetidas con nombre distinto, errores de escritura, acompañantes y nombres de una palabra; borrar con confirmación o "No es un problema" (se recuerda en el navegador).
 - IA con la Edge Function `analizar-participantes` (modos revision / importacion / comparar; modelo `ANALISIS_MODEL`, por defecto claude-sonnet-5-5; usa el secreto ANTHROPIC_API_KEY ya existente en el proyecto; exige admin). La IA SOLO sugiere. Tres usos: "✨ Analizar con IA" (lista de la plataforma), "✨ Revisar con IA" en el importador (nuevos vs existentes) y "Verificar contra un documento" (documento original vs plataforma).
 - Probado en prod con la lista real: 10 pares repetidos detectados (los 8 conocidos + JUAN RAMON y EL FLACO-ORANEL/ORINEL); verificación contra el .docx: 121/121 coinciden.
+
+## Ronda 5 (2026-12-10, noche) — IMPLEMENTADA, SIN DESPLEGAR
+**Motor invertido:** premio de la cola → su categoría → nombre al azar (`girar_premio_actual`). Los números desaparecen de la interfaz y el premio se anuncia ANTES del giro. Diseño en `docs/ARQUITECTURA.md` («Ronda 5»), SQL en `docs/SUPABASE.md` §10, operación en `docs/OPERACION.md`.
+
+Qué entró (RE-01…RE-16): SQL `20261210_20`–`_23` (cola calculada, motor, `estado_publico` v2, deprecaciones); tira con nombres; presentación «Se sortea ahora»; `RuletaSesion` con el motor nuevo; Control en vivo
+(premio actual + cola + «Sortear este ahora»); Premios (Orden del sorteo + «Elegibles»); Participantes («Mover a categoría», sin números, sin rangos ni renumerar); imprimir números jubilado.
+Nada se borró de la base: `girar_numero`, `numeros_en_juego`, `renumerar_sorteo`, `mover_numeros`, `asignar_numero`, `conteos_publicos` y `participantes.numero` están DEPRECADOS pero vivos.
+
+Verificado: `npm run build` OK (`main` 583.30 → 583.24 kB, `presentacion` 23.53 → 24.96 kB); `npm test` = 176 unitarias (+17; antes 159) + 32 SQL (+11; antes 21), todas en verde.
+Capturas de `/presentacion` (1024×768 y 1920×1080, premio de nombre larguísimo, nombres reales largos) con Supabase **simulado** (Playwright): sin solape con el menú `···`, sin scroll; un giro completo: 6,4 s, 378 fotogramas, 0 > 33 ms.
+NO verificado: Control en vivo, Premios, Participantes con sesión de admin y datos reales (solo compilan y hay pruebas de la lógica pura); el SQL contra la base real (solo PGlite); giro real con el móvil;
+drag-and-drop en navegador; proyector real y sonido; dos presentaciones a la vez con el motor nuevo.
+
+Pasos manuales de Xaviel (en este orden):
+1. Correr `sql/20261210_20_cola_premios.sql`, `_21_giro_por_premio.sql`, `_22_estado_publico_v2.sql`, `_23_deprecar_numeros.sql` en el SQL editor de `csd-core` (DESPUÉS del SQL, no antes, el frontend).
+2. Comprobar como `anon` (curl con la anon key) que `rpc/estado_publico` no trae categorías ni números (la prueba SQL ya lo cubre en PGlite).
+3. `git commit` / `push` y `npx vercel@latest deploy --prod --yes` (no se hizo nada de eso).
+4. Repartir los 121 por categoría (Participantes → Mover a categoría), fijar el orden de la cola (Premios → Orden del sorteo) y revisar la columna «Elegibles» (ningún `0`).
+5. Probar un sorteo completo proyectado y reiniciar resultados.
+Si algo sale mal: NO basta con redesplegar `53b9174`: `estado_publico` y `girar_remoto` cambiaron de forma. Re-ejecuta `20261210_19_estado_publico.sql` y el bloque `girar_remoto` de `20261210_17_iconos.sql`, y entonces despliega `53b9174` (el motor viejo sigue vivo).

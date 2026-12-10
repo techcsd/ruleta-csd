@@ -93,12 +93,6 @@
         <p class="imp__titulo">
           Se importarán <strong>{{ resumen().aImportar }}</strong> nombres a <strong>{{ categoriaNombre() }}</strong>
         </p>
-        @if (resumen().aImportar > 0) {
-          <p class="imp__rango">
-            Se insertarán <strong>{{ resumen().aImportar }}</strong> nombres con los números
-            <strong>{{ desdeNumero() }}</strong> a <strong>{{ desdeNumero() + resumen().aImportar - 1 }}</strong>
-          </p>
-        }
         <ul class="imp__avisos">
           @if (resumen().existentes) { <li class="imp__aviso">{{ resumen().existentes }} ya existen, se omitirán</li> }
           @if (colapsados() || resumen().repetidos) {

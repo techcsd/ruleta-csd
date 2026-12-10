@@ -1,8 +1,11 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ArticulosService } from '../../../core/data/articulos.service';
 import { CategoriasService } from '../../../core/data/categorias.service';
+import { ColaService } from '../../../core/data/cola.service';
 import { PremiosService } from '../../../core/data/premios.service';
+import { RealtimeService } from '../../../core/data/realtime.service';
 import { ResultadosService } from '../../../core/data/resultados.service';
 import { StockService } from '../../../core/data/stock.service';
 import { Categoria } from '../../../core/models/categoria.model';
@@ -15,11 +18,12 @@ import { Modal } from '../../../shared/ui/modal/modal';
 import { SelectorIcono } from '../../../shared/ui/selector-icono/selector-icono';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { PremioCola, UnidadCola, mezclar, mismoOrden, moverA, moverUno, premiosEnOrden, unidadesSaltadas } from '../../../shared/utils/cola';
 import { formatoMoneda } from '../../../shared/utils/moneda';
 import { AdminContexto } from '../admin-contexto';
 import { ImportarPremios } from '../categorias/importar-premios/importar-premios';
 
-type Pestana = 'premios' | 'catalogo';
+type Pestana = 'premios' | 'orden' | 'catalogo';
 
 interface GrupoPremios {
   categoria: Categoria;
@@ -50,7 +54,7 @@ interface BorradorArticulo {
 // hacer (mover, borrar, ícono) y el catálogo de artículos en una pestaña. El modal de categoría sigue funcionando igual.
 @Component({
   selector: 'app-admin-premios',
-  imports: [FormsModule, Modal, Boton, Skeleton, IconoPremio, SelectorIcono, ImportarPremios],
+  imports: [FormsModule, RouterLink, Modal, Boton, Skeleton, IconoPremio, SelectorIcono, ImportarPremios],
   templateUrl: './premios.html',
   styleUrl: './premios.scss',
 })
@@ -61,6 +65,8 @@ export class AdminPremios {
   protected readonly articulosSvc = inject(ArticulosService);
   private readonly resultadosSvc = inject(ResultadosService);
   private readonly stockSvc = inject(StockService);
+  private readonly colaSvc = inject(ColaService);
+  private readonly realtime = inject(RealtimeService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
 
@@ -70,6 +76,23 @@ export class AdminPremios {
   protected readonly resumen = signal<ResumenStock | null>(null);
   // unidades entregadas (resultados vigentes) por premio
   private readonly entregadosPorPremio = signal<ReadonlyMap<string, number>>(new Map());
+
+  // RE-04 / RE-10: la cola calculada por la base (una fila por unidad) y el orden que se está editando
+  protected readonly cola = signal<UnidadCola[]>([]);
+  protected readonly premiosCola = computed<PremioCola[]>(() => premiosEnOrden(this.cola()));
+  protected readonly saltadas = computed(() => unidadesSaltadas(this.cola()));
+  private readonly elegiblesPorPremio = computed(() => new Map(this.premiosCola().map((p) => [p.premio_id, p])));
+  // orden local (ids de premio); null = sin tocar, se muestra el de la cola
+  protected readonly ordenLocal = signal<string[] | null>(null);
+  protected readonly ordenGuardado = computed(() => this.premiosCola().map((p) => p.premio_id));
+  protected readonly ordenActual = computed(() => this.ordenLocal() ?? this.ordenGuardado());
+  protected readonly filasOrden = computed(() => {
+    const m = this.elegiblesPorPremio();
+    return this.ordenActual().map((id) => m.get(id)).filter((p): p is PremioCola => !!p);
+  });
+  protected readonly ordenSucio = computed(() => !!this.ordenLocal() && !mismoOrden(this.ordenLocal()!, this.ordenGuardado()));
+  protected readonly guardandoOrden = signal(false);
+  protected readonly arrastrando = signal<number | null>(null);
 
   // filtros y selección
   protected readonly filtroCategoria = signal('');
@@ -137,11 +160,14 @@ export class AdminPremios {
     try {
       await this.ctx.iniciar(); // las categorías deben estar antes de pedir sus premios
       const ids = this.categoriasSvc.categorias().map((c) => c.id);
-      const [, resultados, resumen] = await Promise.all([
+      const [, resultados, resumen, cola] = await Promise.all([
         this.premiosSvc.cargarDeSorteo(ids),
         this.resultadosSvc.listarAdmin(sid, false),
         this.stockSvc.resumen(sid).catch(() => null),
+        this.colaSvc.cola(sid).catch(() => [] as UnidadCola[]),
       ]);
+      this.cola.set(cola);
+      this.ordenLocal.set(null);
       const m = new Map<string, number>();
       for (const r of resultados) if (r.premio_id) m.set(r.premio_id, (m.get(r.premio_id) ?? 0) + 1);
       this.entregadosPorPremio.set(m);
@@ -168,6 +194,58 @@ export class AdminPremios {
   }
   protected limpiarSeleccion(): void {
     this.seleccion.set(new Set());
+  }
+
+  // ---- orden del sorteo (RE-04) y elegibles (RE-10) ------------------------------------------------------------
+
+  // Elegibles de un premio con unidades pendientes; null si no está en la cola o ya se entregó todo.
+  protected elegiblesDe(premioId: string): number | null {
+    const p = this.elegiblesPorPremio().get(premioId);
+    return p && p.pendientes > 0 ? p.elegibles : null;
+  }
+
+  protected subir(i: number): void {
+    this.ordenLocal.set(moverUno(this.ordenActual(), i, -1));
+  }
+  protected bajar(i: number): void {
+    this.ordenLocal.set(moverUno(this.ordenActual(), i, 1));
+  }
+  protected empezarArrastre(i: number, ev: DragEvent): void {
+    this.arrastrando.set(i);
+    if (ev.dataTransfer) {
+      ev.dataTransfer.effectAllowed = 'move';
+      ev.dataTransfer.setData('text/plain', String(i)); // Firefox exige datos para iniciar el arrastre
+    }
+  }
+  protected soltarEn(i: number, ev: DragEvent): void {
+    ev.preventDefault();
+    const desde = this.arrastrando();
+    this.arrastrando.set(null);
+    if (desde !== null && desde !== i) this.ordenLocal.set(moverA(this.ordenActual(), desde, i));
+  }
+  protected mezclarOrden(): void {
+    this.ordenLocal.set(mezclar(this.ordenActual()));
+    this.toast.info('Orden propuesto al azar. Pulsa «Guardar orden» para que valga.');
+  }
+  protected descartarOrden(): void {
+    this.ordenLocal.set(null);
+  }
+  protected async guardarOrden(): Promise<void> {
+    const sid = this.ctx.sorteoId();
+    const ids = this.ordenLocal();
+    if (!sid || !ids || this.guardandoOrden()) return;
+    this.guardandoOrden.set(true);
+    try {
+      await this.colaSvc.fijarOrden(ids);
+      this.cola.set(await this.colaSvc.cola(sid));
+      this.ordenLocal.set(null);
+      this.realtime.anunciarCambioNumeros(sid); // la presentación recarga el premio actual
+      this.toast.ok('Orden del sorteo guardado.');
+    } catch (e) {
+      this.toast.error((e as Error).message);
+    } finally {
+      this.guardandoOrden.set(false);
+    }
   }
 
   protected motivoBloqueo(entregados: number): string {

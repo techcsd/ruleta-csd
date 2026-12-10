@@ -51,7 +51,7 @@
     </div>
   } @else {
     <main class="publico__cuerpo">
-      <!-- Tira de números -->
+      <!-- Tira de nombres -->
       <section class="publico__principal" aria-label="Sorteo">
         @if (s.modoRespaldo()) {
           <div class="franja franja--respaldo">
@@ -61,6 +61,14 @@
                 @if (pr.valor !== null) { <span>· RD$ {{ pr.valor | number: '1.0-2' }}</span> }
               </strong>
             }
+          </div>
+        } @else if (s.premioActual(); as pa) {
+          <!-- ronda 5: el premio que se sortea ahora (sin categoría) -->
+          <div class="franja">
+            <span class="franja__etq">Se sortea ahora</span>
+            <strong class="franja__texto">{{ pa.descripcion }}
+              @if (pa.valor !== null) { <span>· RD$ {{ pa.valor | number: '1.0-2' }}</span> }
+            </strong>
           </div>
         }
 
@@ -89,7 +97,6 @@
           <ol class="ganadores__lista">
             @for (g of filas(); track s.clave(g); let i = $index) {
               <li class="ganadores__item" [class.ganadores__item--reciente]="i < 3" [class.ganadores__item--nuevo]="s.esNuevo(g)">
-                <span class="ganadores__num">#{{ g.numero_participante }}</span>
                 <span class="ganadores__nombre">{{ g.nombre_participante }}</span>
                 <span class="ganadores__premio"><app-icono-premio class="ganadores__ico" [clave]="g.icono" [nombre]="g.premio_descripcion" />{{ g.premio_descripcion }}</span>
                 @if (g.es_respaldo) { <span class="ganadores__chip">Respaldo</span> }

@@ -1,14 +1,12 @@
 <section class="pagina">
   <header class="pagina__cab">
     <div>
-      <h1>Participantes y números</h1>
-      <p>La hoja de asignación: cada persona es un número y su categoría decide de qué premios puede salir. El público solo ve números.</p>
+      <h1>Participantes</h1>
+      <p>Quién participa y en qué categoría está. Cada premio se sortea entre la gente de su categoría. Reparte en bloque con «Mover a categoría».</p>
     </div>
     @if (categorias.categorias().length) {
       <div class="pagina__acciones">
         <app-boton variante="acento" (pulsado)="abrirImport()">Importar lista de participantes</app-boton>
-        <app-boton variante="secundario" (pulsado)="irARangos()">Asignar números a una categoría</app-boton>
-        <app-boton variante="secundario" (pulsado)="imprimir()">Imprimir números</app-boton>
       </div>
     }
   </header>
@@ -18,14 +16,14 @@
   } @else {
     <!-- Contadores -->
     <p class="contadores" aria-live="polite">
-      <strong>{{ contadores().numeros }}</strong> números ·
+      <strong>{{ contadores().numeros }}</strong> participantes ·
       <strong>{{ contadores().presentes }}</strong> presentes ·
       <strong>{{ contadores().enJuego }}</strong> en juego ·
       <strong>{{ contadores().yaGanaron }}</strong> ya ganaron
     </p>
     @if (sinPremios() > 0) {
       <p class="aviso aviso--warn" role="status">
-        {{ sinPremios() }} {{ sinPremios() === 1 ? 'número está' : 'números están' }} en categorías sin premios disponibles: no entrarán al sorteo.
+        {{ sinPremios() }} {{ sinPremios() === 1 ? 'participante está' : 'participantes están' }} en categorías sin premios disponibles: no entrarán al sorteo.
         <button type="button" class="enlace" (click)="filtroEstado.set('sin-premios')">Verlos</button>
       </p>
     }
@@ -34,8 +32,8 @@
     <div class="tarjeta">
       <div class="filtros">
         <div class="campo">
-          <label for="f-q">Buscar nombre o número</label>
-          <input id="f-q" type="text" inputmode="search" autocomplete="off" placeholder="Juan, 96…" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" name="q" />
+          <label for="f-q">Buscar nombre</label>
+          <input id="f-q" type="text" inputmode="search" autocomplete="off" placeholder="Juan, Ana María…" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" name="q" />
         </div>
         <div class="campo">
           <label for="f-cat">Categoría</label>
@@ -65,6 +63,7 @@
               {{ nSeleccion() }} {{ nSeleccion() === 1 ? 'seleccionado' : 'seleccionados' }}@if (fueraDelFiltro() > 0) { <em class="masiva__fuera">({{ fueraDelFiltro() }} fuera del filtro)</em> }
             </span>
             <div class="masiva__acciones">
+              <app-boton tamano="sm" variante="acento" [deshabilitado]="masivo()" (pulsado)="abrirMover()">Mover a categoría</app-boton>
               <app-boton tamano="sm" variante="secundario" [deshabilitado]="masivo()" (pulsado)="cambiarSeleccionados(true)">Marcar presentes</app-boton>
               <app-boton tamano="sm" variante="secundario" [deshabilitado]="masivo()" (pulsado)="cambiarSeleccionados(false)">Marcar ausentes</app-boton>
               <app-boton tamano="sm" variante="secundario" [deshabilitado]="masivo()" (pulsado)="marcarPrueba(true)">Marcar como prueba</app-boton>
@@ -86,18 +85,17 @@
       @if (cargando()) {
         <app-skeleton forma="fila" [cantidad]="6" />
       } @else if (!svc.participantes().length) {
-        <p class="vacio">Este sorteo aún no tiene números. Agrega personas o pega una lista.</p>
+        <p class="vacio">Este sorteo aún no tiene participantes. Agrega personas o pega una lista.</p>
       } @else if (!visibles().length) {
-        <p class="vacio">Ningún número coincide con los filtros.</p>
+        <p class="vacio">Nadie coincide con los filtros.</p>
       } @else {
         <div class="tabla-scroll">
           <table class="tabla numeros">
             <thead>
               <tr>
                 <th class="col-check">
-                  <input type="checkbox" class="fila__check" aria-label="Seleccionar o quitar los números visibles" [checked]="todosVisiblesSel()" [indeterminate]="algunosVisiblesSel()" (change)="alternarTodosVisibles()" />
+                  <input type="checkbox" class="fila__check" aria-label="Seleccionar o quitar los participantes visibles" [checked]="todosVisiblesSel()" [indeterminate]="algunosVisiblesSel()" (change)="alternarTodosVisibles()" />
                 </th>
-                <th class="col-num">Nº</th>
                 <th>Nombre</th>
                 <th>Categoría</th>
                 <th>Estado</th>
@@ -109,19 +107,7 @@
               @for (f of visibles(); track f.p.id) {
                 <tr [class.fila--apagada]="!f.p.activo" [class.fila--prueba]="f.p.es_prueba" [class.fila--sel]="seleccion().has(f.p.id)">
                   <td class="col-check c-sel">
-                    <input type="checkbox" class="fila__check" [checked]="seleccion().has(f.p.id)" [attr.aria-label]="'Seleccionar Nº ' + f.p.numero" (change)="alternarSeleccion(f.p.id)" />
-                  </td>
-                  <td class="col-num c-num">
-                    <input
-                      type="number"
-                      min="1"
-                      class="num-input"
-                      [attr.aria-label]="'Número de ' + f.p.nombre"
-                      [value]="f.p.numero ?? ''"
-                      placeholder="—"
-                      (change)="cambiarNumero(f.p, $event)"
-                      (keydown.enter)="$any($event.target).blur()"
-                    />
+                    <input type="checkbox" class="fila__check" [checked]="seleccion().has(f.p.id)" [attr.aria-label]="'Seleccionar ' + f.p.nombre" (change)="alternarSeleccion(f.p.id)" />
                   </td>
                   <td class="c-nom">
                     <strong>{{ f.p.nombre }}</strong>
@@ -150,11 +136,11 @@
         </div>
       }
 
-      <!-- Pie de la hoja: números en juego y de prueba -->
+      <!-- Pie de la hoja: participantes en juego y de prueba -->
       @if (svc.participantes().length && !cargando()) {
         <p class="pie-hoja" aria-live="polite">
           <span>
-            {{ contadores().numeros }} números · {{ contadores().enJuego }} en juego@if (contadores().pruebas > 0) { · <strong>{{ contadores().pruebas }} de prueba</strong> }
+            {{ contadores().numeros }} participantes · {{ contadores().enJuego }} en juego@if (contadores().pruebas > 0) { · <strong>{{ contadores().pruebas }} de prueba</strong> }
           </span>
           @if (contadores().pruebas > 0) {
             <button type="button" class="pie-hoja__borrar" [disabled]="masivo()" (click)="borrarPruebas()">Borrar los {{ contadores().pruebas }} de prueba</button>
@@ -176,47 +162,13 @@
         </select>
       </div>
       <div class="campo agregar__campo">
-        <label for="n-nuevo">Agregar persona (recibe el Nº {{ siguiente() }})</label>
+        <label for="n-nuevo">Agregar persona</label>
         <input id="n-nuevo" name="nuevo" type="text" maxlength="120" placeholder="Nombre y apellido" [class.invalido]="!!errorNuevo()" [ngModel]="nuevoNombre()" (ngModelChange)="nuevoNombre.set($event)" />
         @if (errorNuevo()) { <span class="campo__error">{{ errorNuevo() }}</span> }
       </div>
       <app-boton tipo="submit" variante="primario" [cargando]="agregando()">Agregar</app-boton>
       <app-boton variante="acento" (pulsado)="abrirImport()">Importar lista</app-boton>
     </form>
-
-    </details>
-    <details id="rangos-det" class="plegable" [open]="!movil">
-      <summary>Asignar categorías por rangos y renumerar</summary>
-    <!-- Asignación por rangos -->
-    <div class="tarjeta rangos">
-      <h2>Asignar por rangos</h2>
-      <p class="rangos__ayuda">Pega los números que van a una categoría: <code>1-20, 45, 47-50</code>. Aceptamos comas, espacios y punto y coma.</p>
-      <div class="rangos__fila">
-        <div class="campo rangos__campo">
-          <label for="r-texto">Números</label>
-          <input id="r-texto" type="text" placeholder="1-20, 45, 47-50" [class.invalido]="!!rangoError()" [ngModel]="rangoTexto()" (ngModelChange)="rangoTexto.set($event)" name="rtexto" (keydown.enter)="moverRango()" />
-        </div>
-        <div class="campo">
-          <label for="r-cat">Categoría destino</label>
-          <select id="r-cat" [ngModel]="rangoCategoria()" (ngModelChange)="rangoCategoria.set($event)" name="rcat">
-            @for (c of categorias.categorias(); track c.id) {
-              <option [value]="c.id">{{ c.nombre }}</option>
-            }
-          </select>
-        </div>
-        <app-boton variante="acento" [cargando]="moviendo()" (pulsado)="moverRango()">Revisar y mover</app-boton>
-      </div>
-      @if (rangoError()) { <p class="campo__error" role="alert">{{ rangoError() }}</p> }
-
-      <div class="rangos__renumerar">
-        <app-boton variante="secundario" [cargando]="renumerando()" [deshabilitado]="vigentes() > 0 || !contadores().numeros" (pulsado)="renumerar()">Renumerar 1…N</app-boton>
-        @if (vigentes() > 0) {
-          <small>Deshabilitado: el sorteo ya tiene {{ vigentes() }} resultados. Renumerar a mitad del evento haría mentir al historial (reinicia los resultados primero).</small>
-        } @else {
-          <small>Reasigna 1 a N en el orden categoría → participante → nombre.</small>
-        }
-      </div>
-    </div>
 
     </details>
   }
@@ -241,7 +193,26 @@
   </ng-container>
 </app-modal>
 
-<!-- Importar (pegar / archivo / foto → revisión con rango de números → confirmar) -->
+<!-- RE-02: mover la selección a otra categoría -->
+<app-modal [abierto]="moverAbierto()" titulo="Mover a categoría" (cerrar)="moverAbierto.set(false)">
+  <div class="form-col">
+    <div class="campo">
+      <label for="m-cat">Categoría de destino</label>
+      <select id="m-cat" name="mcat" [ngModel]="moverDestino()" (ngModelChange)="moverDestino.set($event)">
+        @for (c of categorias.categorias(); track c.id) {
+          <option [value]="c.id">{{ c.nombre }}</option>
+        }
+      </select>
+    </div>
+    <p class="mover__texto" role="status" aria-live="polite">{{ resumenMover().texto }}</p>
+  </div>
+  <ng-container modal-pie>
+    <app-boton variante="secundario" (pulsado)="moverAbierto.set(false)">Cancelar</app-boton>
+    <app-boton variante="acento" [cargando]="moviendo()" [deshabilitado]="!resumenMover().aMover" (pulsado)="confirmarMover()">Mover {{ resumenMover().aMover || '' }}</app-boton>
+  </ng-container>
+</app-modal>
+
+<!-- Importar (pegar / archivo / foto → revisión → confirmar) -->
 <app-importar-lista
   [abierto]="importAbierto()"
   [categoriaId]="nuevaCategoria()"

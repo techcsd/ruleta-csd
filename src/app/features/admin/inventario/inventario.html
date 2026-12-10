@@ -30,11 +30,11 @@
     }
     @if (sinPremios() > 0) {
       <p class="cobertura cobertura--aviso" role="status">
-        Hay {{ sinPremios() }} {{ sinPremios() === 1 ? 'número' : 'números' }} en categorías sin premios disponibles: no entrarán al sorteo.
-        <a routerLink="/admin/numeros" [queryParams]="{ estado: 'sin-premios' }">Verlos en Números</a>
+        Hay {{ sinPremios() }} {{ sinPremios() === 1 ? 'participante' : 'participantes' }} en categorías sin premios disponibles: no entrarán al sorteo.
+        <a routerLink="/admin/numeros" [queryParams]="{ estado: 'sin-premios' }">Verlos en Participantes</a>
       </p>
     }
-    <p class="subcifras">{{ r.numeros }} números · {{ r.presentes }} presentes · {{ r.en_juego }} en juego · {{ r.sin_premio }} presentes sin premio todavía</p>
+    <p class="subcifras">{{ r.numeros }} participantes · {{ r.presentes }} presentes · {{ r.en_juego }} en juego · {{ r.sin_premio }} presentes sin premio todavía</p>
 
     <!-- Tabla -->
     @if (!filas().length) {

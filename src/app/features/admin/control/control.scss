@@ -345,3 +345,104 @@
     text-align: center;
   }
 }
+
+// RE-06: premio actual (en la barra fija) y cola completa
+.control__ahora {
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--sp-3);
+  &-ico {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    color: var(--orange-300);
+  }
+  &-det {
+    font-size: 0.8125rem;
+    opacity: 0.9;
+    white-space: normal;
+  }
+}
+.control__ahora strong {
+  white-space: normal;
+}
+
+.cola {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  &__aviso {
+    margin: 0 0 var(--sp-2);
+    padding: var(--sp-2) var(--sp-3);
+    border-radius: var(--r-md);
+    border-left: 4px solid var(--warn);
+    background: var(--orange-100);
+    color: var(--grey-900);
+    font-size: 0.875rem;
+  }
+  &__fila {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: var(--sp-2) var(--sp-3);
+    border-bottom: 1px solid var(--border);
+    &--hecha {
+      opacity: 0.55;
+      .cola__txt strong {
+        text-decoration: line-through;
+      }
+    }
+    &--actual {
+      background: var(--orange-100);
+      border-left: 4px solid var(--orange-500);
+    }
+    &--salta {
+      background: var(--grey-50);
+    }
+  }
+  &__pos {
+    flex: none;
+    width: 1.8rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+  &__txt {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    strong {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    small {
+      color: var(--text-muted);
+    }
+  }
+  &__salta {
+    color: var(--warn);
+  }
+  &__ahora,
+  &__mas {
+    flex: none;
+    min-height: 44px;
+    padding: 0 var(--sp-3);
+    border-radius: var(--r-md);
+    border: 1px solid var(--orange-500);
+    background: var(--surface);
+    color: var(--orange-700);
+    font-weight: 700;
+    &:disabled {
+      opacity: 0.6;
+    }
+  }
+  &__mas {
+    align-self: center;
+    margin-top: var(--sp-2);
+  }
+}

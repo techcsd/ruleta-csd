@@ -24,8 +24,8 @@ const ANCHO_POR_DEFECTO = 900; // sin medidas (p. ej. antes del primer render)
 
 // Tira de números: sustituye a la rueda con el MISMO contrato (ver RuletaWheel).
 // Un carril horizontal de fichas se desliza de derecha a izquierda tras un marcador fijo central.
-// Solo transforms CSS (nada de layout). PRIVACIDAD: solo recibe números; el nombre del ganador
-// nunca entra en este componente.
+// Solo transforms CSS (nada de layout). PRIVACIDAD: recibe a los elegibles con su nombre (público a propósito),
+// pero el ganador llega solo como id: su nombre nunca entra en este componente.
 @Component({
   selector: 'app-tira-numeros',
   templateUrl: './tira-numeros.html',
@@ -55,7 +55,7 @@ export class TiraNumeros {
   protected readonly gap = computed(() => separacion(this.ancho()));
   protected readonly total = computed(() => this.lista().length);
   protected readonly etiqueta = computed(() =>
-    this.total() ? `Tira con ${this.total()} números en juego` : 'No quedan números en juego',
+    this.total() ? `Tira con ${this.total()} participantes en juego` : 'No queda nadie en juego',
   );
 
   // ficha que descansa bajo el marcador y medidas con las que se colocó (para recentrar al cambiar el tamaño)
@@ -148,7 +148,7 @@ export class TiraNumeros {
       const prefijo: SegmentoNumero[] = [];
       for (let i = -PREFIJO_MITAD; i <= PREFIJO_MITAD; i++) {
         const f = actual[c + i];
-        prefijo.push(f ? { id: f.id, numero: f.numero } : pozo[Math.floor(Math.random() * pozo.length)]);
+        prefijo.push(f ? { id: f.id, etiqueta: f.etiqueta } : pozo[Math.floor(Math.random() * pozo.length)]);
       }
       const cola = Math.max(COLA_MIN, Math.ceil(ventana / 2 / paso(ancho, gap)) + 2);
       const carrete = construirCarrete(pozo, participanteId, { prefijo, cola })!;

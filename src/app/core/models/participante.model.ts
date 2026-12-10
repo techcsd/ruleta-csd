@@ -20,10 +20,16 @@ export interface SegmentoRuleta {
   nombre: string;
 }
 
-// Lo que dibuja la tira de números (ronda 3): solo el número, nunca el nombre.
+// Lo que dibuja la tira (ronda 5: nombres, no números). El nombre del ELEGIBLE es público a propósito
+// (estado_publico v2 solo devuelve los del premio que se sortea ahora); el nombre del GANADOR sigue siendo secreto
+// hasta que termina la animación, porque la tira solo recibe su id.
+// `numero` quedó DEPRECADO (ronda 5): no se rellena ni se pinta; lo que se pinta es `etiqueta`. El nombre de la
+// interfaz y del componente (tira-numeros) NO se cambia a propósito (E15): renombrar archivos no aporta nada.
 export interface SegmentoNumero {
   id: string;
-  numero: number;
+  etiqueta: string;
+  /** @deprecated ronda 5: usar `etiqueta` */
+  numero?: number;
 }
 
 export interface ResultadoParseo {

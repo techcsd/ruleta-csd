@@ -27,7 +27,6 @@
       <table class="tabla">
         <thead>
           <tr>
-            <th>Nº</th>
             <th>Fecha</th>
             <th>Ganador</th>
             <th>Categoría</th>
@@ -40,7 +39,6 @@
         <tbody>
           @for (r of resultados(); track r.id) {
             <tr [class.fila-anulada]="r.anulado">
-              <td><strong>{{ r.numero_participante ?? '—' }}</strong></td>
               <td>{{ r.girado_en | date: 'd MMM, h:mm:ss a' }}</td>
               <td><strong>{{ r.nombre_participante }}</strong></td>
               <td>{{ r.categoria_nombre }}</td>

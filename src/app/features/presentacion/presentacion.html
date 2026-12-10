@@ -14,7 +14,7 @@
       <p>Activa un sorteo desde el panel de administración.</p>
     </div>
   } @else {
-    <!-- Encabezado: sorteo y contador (o rifa de respaldo) -->
+    <!-- Encabezado: sorteo + «Se sortea ahora» (RE-05) o rifa de respaldo. La categoría no aparece nunca (E20). -->
     <header class="pres__cab">
       <div class="pres__titulo">
         <span class="pres__sorteo">{{ s.sorteo()?.nombre }}</span>
@@ -28,10 +28,20 @@
               }
             </p>
           }
-        } @else if (s.enJuego() === 0 && s.ganadores().length) {
+        } @else if (s.premioActual(); as pa) {
+          <!-- RE-05: el premio que se sortea ahora, para que quien lo entrega lo tenga en la mano antes del giro -->
+          <span class="pres__ahora">Se sortea ahora</span>
+          <h1 class="pres__ahora-premio">
+            <app-icono-premio class="pres__ahora-ico" [clave]="pa.icono" [nombre]="pa.descripcion" />
+            <span class="pres__ahora-nombre">{{ pa.descripcion }}</span>
+          </h1>
+          @if (pa.valor !== null) {
+            <span class="pres__ahora-monto">RD$ {{ pa.valor | number: '1.2-2' }}</span>
+          }
+        } @else if (s.ganadores().length) {
           <h1>¡Sorteo completo!</h1>
         } @else {
-          <h1>¡Buena suerte!</h1>
+          <h1>No hay premios por sortear</h1>
         }
       </div>
     </header>
@@ -59,7 +69,7 @@
         <span class="pres__franja-etq">Ganadores</span>
         <ol>
           @for (g of ultimosGanadores(); track s.clave(g)) {
-            <li><app-icono-premio class="pres__ico" [clave]="g.icono" [nombre]="g.premio_descripcion" /><strong>#{{ g.numero_participante }} · {{ g.nombre_participante }}</strong> <span>{{ g.premio_descripcion }}</span>@if (g.es_respaldo) { <em class="pres__tag">Respaldo</em> }</li>
+            <li><app-icono-premio class="pres__ico" [clave]="g.icono" [nombre]="g.premio_descripcion" /><strong>{{ g.nombre_participante }}</strong> <span>{{ g.premio_descripcion }}</span>@if (g.es_respaldo) { <em class="pres__tag">Respaldo</em> }</li>
           }
         </ol>
       }

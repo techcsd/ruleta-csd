@@ -23,7 +23,8 @@ export interface ResultadoAdmin {
 // Lo que ve el público (ruleta.resultados_publicos).
 // Sin categoría (RC9): ninguna superficie pública la conoce.
 export interface ResultadoPublico {
-  numero_participante: number | null;
+  // ronda 5: la interfaz ya no lo usa; estado_publico v2 ya no lo envía
+  numero_participante?: number | null;
   nombre_participante: string;
   premio_descripcion: string;
   premio_valor: number | null;
@@ -39,7 +40,8 @@ export interface ResultadoPublico {
 // Respuesta de ruleta.girar_numero() / ruleta.rifa_respaldo().
 export interface GanadorGiro {
   participante_id: string;
-  numero: number;
+  /** @deprecated ronda 5: ya no se muestra (solo lo trae rifa_respaldo) */
+  numero?: number | null;
   nombre: string;
   premio_id: string;
   premio_descripcion: string;
@@ -47,10 +49,11 @@ export interface GanadorGiro {
   premio_cantidad_indice: number;
   premio_cantidad: number;
   restantes: number;
-  // cuántos números siguen en juego DESPUÉS de este giro
-  numeros_restantes: number;
   // viaja DENTRO de la respuesta del giro (nunca en una consulta aparte): ver E7
   icono: string | null;
+  // ronda 5: el premio que toca DESPUÉS de este giro (null si no queda ninguno o en la rifa de respaldo)
+  proximo_descripcion?: string | null;
+  proximo_icono?: string | null;
 }
 
 export interface Preseleccion {

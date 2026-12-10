@@ -1,3 +1,6 @@
+// DEPRECATED (ronda 5, RE-03): imprimir los números ya no tiene sentido (los números se repartían al azar en la puerta y
+// no coincidían con los del sistema). Sin ruta ni entrada de menú: el archivo se conserva, igual que RuletaWheel y
+// preseleccion. /admin/numeros/imprimir redirige a Participantes.
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ParticipantesService } from '../../../core/data/participantes.service';

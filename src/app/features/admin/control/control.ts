@@ -1,23 +1,28 @@
 import { Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { RealtimeChannel } from '@supabase/supabase-js';
+import { CategoriasService } from '../../../core/data/categorias.service';
+import { ColaService } from '../../../core/data/cola.service';
 import { NumerosService } from '../../../core/data/numeros.service';
 import { CanalOrdenes, RealtimeService } from '../../../core/data/realtime.service';
 import { ResultadosService } from '../../../core/data/resultados.service';
 import { SorteosService } from '../../../core/data/sorteos.service';
 import { ResultadoAdmin } from '../../../core/models/resultado.model';
 import { SupabaseService } from '../../../core/supabase/supabase.service';
+import { UnidadCola, conPrioridad, premiosEnOrden, seSaltara, unidadActual, unidadesPendientes, unidadesSaltadas } from '../../../shared/utils/cola';
 import { ConfirmService } from '../../../shared/ui/confirm-modal/confirm.service';
 import { IconoPremio } from '../../../shared/ui/icono-premio/icono-premio';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { AdminContexto } from '../admin-contexto';
 
-// Control en vivo (móvil primero): arma la ruleta, ve cuántos números quedan y deshace un giro
-// cuyo ganador no está en la sala ("No estaba presente"). Nada de esto se pinta en la pantalla proyectada.
+// Control en vivo (móvil primero): arma la ruleta, ve el premio que se sortea ahora y la cola (RE-06), puede elegir
+// qué premio se sortea en ese momento y deshace un giro cuyo ganador no está en la sala ("No estaba presente").
+// Aquí SÍ se ve la categoría (es la pantalla del admin, no la pública).
 @Component({
   selector: 'app-admin-control',
-  imports: [RouterLink, Skeleton, IconoPremio],
+  imports: [RouterLink, DecimalPipe, Skeleton, IconoPremio],
   templateUrl: './control.html',
   styleUrl: './control.scss',
 })
@@ -25,6 +30,8 @@ export class AdminControl implements OnInit {
   protected readonly ctx = inject(AdminContexto);
   protected readonly sorteos = inject(SorteosService);
   private readonly numerosSvc = inject(NumerosService);
+  private readonly colaSvc = inject(ColaService);
+  private readonly categoriasSvc = inject(CategoriasService);
   private readonly resSvc = inject(ResultadosService);
   private readonly realtime = inject(RealtimeService);
   private readonly sb = inject(SupabaseService).client;
@@ -33,7 +40,22 @@ export class AdminControl implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly ultimos = signal<ResultadoAdmin[]>([]);
+  // modo respaldo: presentes en la rifa. Modo normal: no se usa (manda la cola).
   protected readonly enJuego = signal<number | null>(null);
+  // la cola calculada por la base de datos: una fila por unidad de premio
+  protected readonly cola = signal<UnidadCola[]>([]);
+  protected readonly colaCargada = signal(false);
+  protected readonly verTodaLaCola = signal(false);
+  protected readonly fijando = signal<string | null>(null);
+  protected readonly actual = computed(() => unidadActual(this.cola()));
+  protected readonly pendientes = computed(() => unidadesPendientes(this.cola()));
+  protected readonly saltadas = computed(() => unidadesSaltadas(this.cola()));
+  protected readonly seSaltara = seSaltara;
+  protected readonly colaVisible = computed(() => (this.verTodaLaCola() ? this.cola() : this.cola().slice(0, 12)));
+  private readonly nombresCategoria = computed(() => new Map(this.categoriasSvc.categorias().map((c) => [c.id, c.nombre])));
+  protected categoriaDe(u: UnidadCola): string {
+    return this.nombresCategoria().get(u.categoria_id) ?? '';
+  }
   protected readonly cargando = signal(true);
   protected readonly sinConexion = signal(false);
   protected readonly cambiandoHabilitador = signal(false);
@@ -83,14 +105,18 @@ export class AdminControl implements OnInit {
       if (!s) {
         this.ultimos.set([]);
         this.enJuego.set(null);
+        this.cola.set([]);
       } else {
-        const [res, pozo] = await Promise.all([
+        const [res, pozo, cola] = await Promise.all([
           this.resSvc.listarAdmin(s.id),
-          s.respaldo_premio_id ? this.numerosSvc.respaldo(s.id) : this.numerosSvc.enJuego(s.id),
+          s.respaldo_premio_id ? this.numerosSvc.respaldo(s.id) : Promise.resolve(null),
+          this.colaSvc.cola(s.id),
         ]);
         this.asegurarCanal(s.id);
         this.ultimos.set(res.slice(0, 5));
-        this.enJuego.set(pozo.length);
+        this.enJuego.set(pozo ? pozo.length : null);
+        this.cola.set(cola);
+        this.colaCargada.set(true);
       }
       this.sinConexion.set(false);
     } catch {
@@ -104,7 +130,9 @@ export class AdminControl implements OnInit {
   private temporizadorPeticion?: ReturnType<typeof setTimeout>;
   private canalOrdenes?: CanalOrdenes;
   private canalSorteo: string | null = null;
-  protected readonly puedePedir = computed(() => !!this.activo() && !!this.activo()?.giro_habilitado && (this.enJuego() ?? 0) > 0 && !this.pidiendo());
+  // hay a quién sortear: en respaldo, presentes; en normal, un premio actual en la cola (con elegibles)
+  protected readonly hayQueSortear = computed(() => (this.modoRespaldo() ? (this.enJuego() ?? 0) > 0 : !!this.actual()));
+  protected readonly puedePedir = computed(() => !!this.activo() && !!this.activo()?.giro_habilitado && this.hayQueSortear() && !this.pidiendo());
 
   // Protección opcional contra toques accidentales (bolsillo, sala con ruido): mantener pulsado ~0,6 s. Se recuerda en el móvil.
   protected readonly protegido = signal(this.leerProteccion());
@@ -207,7 +235,7 @@ export class AdminControl implements OnInit {
   // RC16: el ganador no está en la sala. Se anula su resultado, queda fuera del bote y el premio vuelve al stock.
   protected async noEstabaPresente(r: ResultadoAdmin): Promise<void> {
     if (this.ausentando()) return;
-    const quien = `${r.nombre_participante}${r.numero_participante !== null ? ` (Nº ${r.numero_participante})` : ''}`;
+    const quien = r.nombre_participante;
     const ok = await this.confirm.confirmar({
       titulo: 'No estaba presente',
       mensaje: `¿Marcar a ${quien} como no presente? Se anula su resultado y el ${r.premio_descripcion} vuelve al stock.`,
@@ -218,7 +246,7 @@ export class AdminControl implements OnInit {
     this.ausentando.set(r.id);
     try {
       const f = await this.resSvc.marcarAusente(r.id);
-      this.toast.ok(`Premio devuelto al stock: ${f.premio_descripcion} · el número ${f.numero ?? '—'} queda fuera.`);
+      this.toast.ok(`Premio devuelto a la cabeza de la cola: ${f.premio_descripcion} · ${f.nombre ?? 'esa persona'} queda fuera.`);
       const s = this.activo();
       if (s) this.realtime.anunciarCambioNumeros(s.id);
       await this.sondear(true);
@@ -226,6 +254,25 @@ export class AdminControl implements OnInit {
       this.toast.error((e as Error).message);
     } finally {
       this.ausentando.set(null);
+    }
+  }
+
+  // «Sortear este ahora»: el premio elegido pasa a la cabeza de la cola (fijar_orden_cola) y la presentación lo anuncia.
+  // El orden de los demás se conserva. Solo un premio con elegibles puede ser el actual (si no, se saltaría solo).
+  protected async sortearAhora(u: UnidadCola): Promise<void> {
+    const s = this.activo();
+    if (!s || this.fijando() || u.entregado || this.seSaltara(u) || this.actual()?.premio_id === u.premio_id) return;
+    this.fijando.set(u.premio_id);
+    try {
+      const ids = conPrioridad(premiosEnOrden(this.cola()).map((p) => p.premio_id), u.premio_id);
+      await this.colaSvc.fijarOrden(ids);
+      this.realtime.anunciarCambioNumeros(s.id); // la presentación y la pública recargan el premio actual
+      this.toast.ok(`Ahora se sortea: ${u.descripcion}`);
+      await this.sondear(true);
+    } catch (e) {
+      this.toast.error((e as Error).message);
+    } finally {
+      this.fijando.set(null);
     }
   }
 }

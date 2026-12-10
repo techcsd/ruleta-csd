@@ -23,7 +23,7 @@ export class NumerosService {
   private readonly premiosSvc = inject(PremiosService);
 
   private aSegmentos(filas: FilaNumero[] | null): SegmentoNumero[] {
-    return (filas ?? []).map((f) => ({ id: f.participante_id, numero: f.numero }));
+    return (filas ?? []).map((f) => ({ id: f.participante_id, etiqueta: String(f.numero), numero: f.numero }));
   }
 
   // Pozo del sorteo normal.

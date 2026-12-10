@@ -75,8 +75,8 @@ export class ParticipantesService {
 
   // Borrado en bloque (RPC borrar_participantes): los que ya tienen un resultado vigente NO se borran (E10) y vuelven en
   // `omitidosNumeros` para que la pantalla diga cuáles y por qué. El resto del lote sí se borra.
-  async eliminarVarios(ids: string[]): Promise<{ borrados: number; omitidos: number; omitidosNumeros: number[] }> {
-    if (!ids.length) return { borrados: 0, omitidos: 0, omitidosNumeros: [] };
+  async eliminarVarios(ids: string[]): Promise<{ borrados: number; omitidos: number; omitidosNumeros: number[]; omitidosNombres: string[] }> {
+    if (!ids.length) return { borrados: 0, omitidos: 0, omitidosNumeros: [], omitidosNombres: [] };
     const filas = await this.sb.run<{ borrados: number; omitidos: number; omitidos_numeros: number[] | null }[]>(
       this.sb.client.rpc('borrar_participantes', { p_ids: ids }),
     );
@@ -84,7 +84,9 @@ export class ParticipantesService {
     // fuera de la lista local solo los que de verdad se borraron: los omitidos siguen en la hoja
     const omitidos = new Set(this._participantes().filter((p) => ids.includes(p.id) && p.numero !== null && (r.omitidos_numeros ?? []).includes(p.numero)).map((p) => p.id));
     if (r.borrados > 0) this._participantes.update((l) => l.filter((p) => !ids.includes(p.id) || omitidos.has(p.id)));
-    return { borrados: r.borrados, omitidos: r.omitidos, omitidosNumeros: r.omitidos_numeros ?? [] };
+    // ronda 5: la pantalla nombra a las personas, no a los números
+    const omitidosNombres = this._participantes().filter((p) => omitidos.has(p.id)).map((p) => p.nombre);
+    return { borrados: r.borrados, omitidos: r.omitidos, omitidosNumeros: r.omitidos_numeros ?? [], omitidosNombres };
   }
 
   // Marca / desmarca como "de prueba" (RPC marcar_prueba): fuera del sorteo, pero sigue en la hoja. No toca presente ni ya_gano.
@@ -135,6 +137,23 @@ export class ParticipantesService {
       await this.sb.run(this.sb.client.from('participantes').update({ activo }).in('id', ids));
     } catch (e) {
       this._participantes.set(previo);
+      throw e;
+    }
+  }
+
+  // RE-02: mueve a varios a otra categoría en UNA consulta (con rollback optimista, igual que alternarActivoVarios).
+  // La base fija sorteo_id con el trigger; si alguien ya tiene ese nombre en la categoría de destino, nada se mueve.
+  async moverACategoria(ids: string[], categoriaId: string): Promise<void> {
+    if (!ids.length) return;
+    const previo = this._participantes();
+    const set = new Set(ids);
+    this._participantes.update((l) => l.map((p) => (set.has(p.id) ? { ...p, categoria_id: categoriaId } : p)));
+    try {
+      await this.sb.run(this.sb.client.from('participantes').update({ categoria_id: categoriaId }).in('id', ids));
+    } catch (e) {
+      this._participantes.set(previo);
+      const m = String((e as Error).message ?? '');
+      if (/duplicate|unique|ux_participantes/i.test(m)) throw new Error('Alguien de los que mueves ya tiene su mismo nombre en la categoría de destino. No se movió a nadie.');
       throw e;
     }
   }
