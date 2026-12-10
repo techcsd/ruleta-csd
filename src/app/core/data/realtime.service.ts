@@ -23,6 +23,8 @@ export interface AvisosSorteo {
 // Canal que mantiene abierto el panel de admin para enviar órdenes sin esperar a abrir una conexión.
 export interface CanalOrdenes {
   enviarGiro(): Promise<void>;
+  // aviso de «cambió el premio actual / quién puede ganar» por el MISMO canal ya conectado (otro canal con el mismo tema choca con este)
+  enviarCambio(): Promise<void>;
   cerrar(): void;
 }
 
@@ -84,6 +86,11 @@ export class RealtimeService {
         for (let i = 0; i < 30 && !listo; i++) await new Promise((r) => setTimeout(r, 50));
         await canal.send({ type: 'broadcast', event: 'girar-ahora', payload: {} }).catch(() => undefined);
       },
+      enviarCambio: async () => {
+        if (!canal) return;
+        for (let i = 0; i < 30 && !listo; i++) await new Promise((r) => setTimeout(r, 50));
+        await canal.send({ type: 'broadcast', event: 'numeros-cambiaron', payload: {} }).catch(() => undefined);
+      },
       cerrar: () => {
         if (canal) void this.sb.removeChannel(canal);
       },
@@ -108,7 +115,9 @@ export class RealtimeService {
   }
 
   // No depende de que exista un sorteo activo: el canal se abre una vez al iniciar la pantalla.
-  suscribirCambios(alCambiar: () => void): SuscripcionCambios {
+  // `alCambiarPremios`: un admin editó premios (orden de la cola, activar, cantidad…). Un giro NUNCA toca `premios`, así que
+  // este aviso es seguro para recargar el premio actual sin adelantar nada de un giro en curso.
+  suscribirCambios(alCambiar: () => void, alCambiarPremios?: () => void): SuscripcionCambios {
     let canal: RealtimeChannel | undefined;
     try {
       canal = this.sb
@@ -116,7 +125,10 @@ export class RealtimeService {
         .on('postgres_changes', { event: 'INSERT', schema: 'ruleta', table: 'sorteos' }, () => alCambiar())
         .on('postgres_changes', { event: 'UPDATE', schema: 'ruleta', table: 'sorteos' }, () => alCambiar())
         .on('postgres_changes', { event: '*', schema: 'ruleta', table: 'categorias' }, () => alCambiar())
-        .on('postgres_changes', { event: '*', schema: 'ruleta', table: 'premios' }, () => alCambiar())
+        .on('postgres_changes', { event: '*', schema: 'ruleta', table: 'premios' }, () => {
+          alCambiar();
+          alCambiarPremios?.();
+        })
         .subscribe();
     } catch {
       canal = undefined;

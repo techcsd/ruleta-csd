@@ -248,7 +248,7 @@ export class AdminControl implements OnInit {
       const f = await this.resSvc.marcarAusente(r.id);
       this.toast.ok(`Premio devuelto a la cabeza de la cola: ${f.premio_descripcion} · ${f.nombre ?? 'esa persona'} queda fuera.`);
       const s = this.activo();
-      if (s) this.realtime.anunciarCambioNumeros(s.id);
+      if (s) void this.canalOrdenes?.enviarCambio();
       await this.sondear(true);
     } catch (e) {
       this.toast.error((e as Error).message);
@@ -266,7 +266,7 @@ export class AdminControl implements OnInit {
     try {
       const ids = conPrioridad(premiosEnOrden(this.cola()).map((p) => p.premio_id), u.premio_id);
       await this.colaSvc.fijarOrden(ids);
-      this.realtime.anunciarCambioNumeros(s.id); // la presentación y la pública recargan el premio actual
+      void this.canalOrdenes?.enviarCambio(); // la presentación y la pública recargan el premio actual (por el canal ya abierto)
       this.toast.ok(`Ahora se sortea: ${u.descripcion}`);
       await this.sondear(true);
     } catch (e) {

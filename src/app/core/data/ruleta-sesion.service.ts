@@ -118,6 +118,7 @@ export class RuletaSesion {
       this.suscripcionCambios?.cerrar();
       clearInterval(this.temporizador);
       clearTimeout(this.debounce);
+      clearTimeout(this.debouncePozo);
       clearTimeout(this.temporizadorReintento);
       document.removeEventListener('visibilitychange', this.alVolverVisible);
       window.removeEventListener('online', this.alVolverLaRed);
@@ -137,14 +138,26 @@ export class RuletaSesion {
     // Dos mecanismos independientes (si falla uno, el otro cubre):
     //  1) Realtime sobre sorteos / categorias / premios (los cambios de presentes/números llegan por Broadcast);
     //  2) sondeo cada 5 s que corre SIEMPRE, incluso sin sorteo activo, en pausa durante un giro o con la pestaña oculta.
-    this.suscripcionCambios = this.realtime.suscribirCambios(() => {
-      this.programarRefresco();
-      void this.revisarSolicitud();
-    });
+    this.suscripcionCambios = this.realtime.suscribirCambios(
+      () => {
+        this.programarRefresco();
+        void this.revisarSolicitud();
+      },
+      // un admin cambió premios (p. ej. «Sortear este ahora» o el orden de la cola): se recarga el premio actual.
+      // recargarNumeros ya calla durante un giro y con la tarjeta del ganador abierta.
+      () => this.programarRecargaPozo(),
+    );
     this.temporizador = setInterval(() => void this.cicloSondeo(), INTERVALO_SONDEO_MS);
     document.addEventListener('visibilitychange', this.alVolverVisible);
     window.addEventListener('online', this.alVolverLaRed);
     await this.cargarTodo(false);
+  }
+
+  private debouncePozo?: ReturnType<typeof setTimeout>;
+  // Guardar el orden de la cola actualiza muchas filas de `premios` seguidas: se agrupan en una sola recarga.
+  private programarRecargaPozo(): void {
+    clearTimeout(this.debouncePozo);
+    this.debouncePozo = setTimeout(() => void this.recargarNumeros(false), 600);
   }
 
   // Varios eventos de Realtime seguidos (p. ej. editar un premio) se agrupan en un único refresco.
