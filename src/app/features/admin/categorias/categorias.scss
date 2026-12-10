@@ -89,7 +89,8 @@
 }
 
 .ver-part {
-  margin-top: var(--sp-1);
+  display: block;
+  margin-top: var(--sp-2);
   padding: 2px 8px;
   border: 1px solid var(--border);
   border-radius: var(--r-md);
