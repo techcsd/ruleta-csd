@@ -138,3 +138,4 @@ Pasos manuales de Xaviel (SQL, commit, push y deploy ya hechos):
 - Día del evento: abrir /presentacion en UNA sola pantalla (varias compiten por cada giro y la perdedora no anima); refrescar presentación y admin; en el móvil pulsar "Actualizar" si sale "Hay una nueva versión".
 - Sin resolver: un 500 puntual en girar_remoto (15:26 UTC) que no se reprodujo en 4 pruebas. Si reaparece: la presentación debería leer el resultado tras el giro (resincronizar).
 - Recordatorio: push a GitHub NO despliega → `npx vercel@latest deploy --prod --yes`.
+- Importar lista desde Word: si el .docx tiene tablas se leen como una hoja (une todas, quita encabezados repetidos y el subtítulo Sí/No) y se elige la columna (preselecciona "Invitado"). Probado en prod con Checklist_Fiesta_Navidena_2026: 125 filas → 121 nombres tras colapsar 3 repetidos y marcar 1 sospechoso. Si el Word no tiene tablas, sigue leyendo líneas como antes.
