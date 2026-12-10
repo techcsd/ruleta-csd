@@ -191,3 +191,11 @@ categoría de ese premio**. En vivo solo giras. Los números ya no existen en la
 - **Si un premio se salta** (0 elegibles): el proyector simplemente anuncia el siguiente; en la cola sale en ámbar. Su unidad queda pendiente: úsala en la **rifa de respaldo** (*Respaldo*) o mueve gente a su categoría.
 - **«No estaba presente»**: anula el resultado y la unidad **vuelve a la cabeza** de la cola (la que ya tienes en la mano).
 - La sala ve, por fuerza, qué grupo puede ganar cada premio (la tira gira entre los nombres de esa categoría). Cuantas menos categorías, menos se nota.
+
+### Preferenciales y premios premium
+- **Participantes:** ★ junto a cada fila, o selecciona varios → «★ Marcar preferenciales» / «Quitar preferencia». También hay una ★ por persona dentro de *Categorías* (lista de participantes).
+- **Premios:** en el modal de un premio, interruptor **Premium**. Al sortear un premio premium, los preferenciales de su categoría tienen ~5 veces más probabilidad que el resto (el resto también puede ganar). Los demás premios no cambian.
+- La sala no ve nada de esto: la tira muestra a todos igual.
+
+### Presentación: nombres ocultos
+En `/presentacion` las fichas muestran «?» en reposo; los nombres aparecen cuando empieza el giro y el ganador se revela al terminar.

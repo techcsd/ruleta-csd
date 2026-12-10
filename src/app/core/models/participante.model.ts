@@ -12,6 +12,8 @@ export interface Participante {
   sorteo_id: string;
   // ronda 4: número de prueba (fuera del sorteo; sigue en la hoja)
   es_prueba: boolean;
+  // ronda 5b: preferencial = pesa más al sortear un premio premium (solo admin; nunca sale por una función pública)
+  preferencial: boolean;
 }
 
 // Lo mínimo que necesita la rueda para dibujar un segmento.

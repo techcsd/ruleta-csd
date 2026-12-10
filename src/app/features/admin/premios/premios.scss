@@ -242,3 +242,10 @@
     color: var(--warn);
   }
 }
+
+// ronda 5b: etiqueta de premio premium
+.badge--premium {
+  margin-left: var(--sp-2);
+  background: var(--orange-100);
+  color: var(--orange-700);
+}

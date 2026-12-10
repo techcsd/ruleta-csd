@@ -49,6 +49,7 @@
                 <ul class="lista-part">
                   @for (p of participantesPorCategoria().get(c.id) ?? []; track p.id) {
                     <li [class.lista-part--off]="!p.activo || p.es_prueba">
+                      <button type="button" class="pref" [class.pref--on]="p.preferencial" [attr.aria-pressed]="p.preferencial" [attr.aria-label]="(p.preferencial ? 'Quitar preferencia a ' : 'Marcar como preferencial a ') + p.nombre" (click)="alternarPreferencial(p)">{{ p.preferencial ? '★' : '☆' }}</button>
                       <span>{{ p.nombre }}</span>
                       @if (p.es_prueba) { <em>prueba</em> } @else if (!p.activo) { <em>no presente</em> } @else if (p.ya_gano) { <em>ya ganó</em> }
                     </li>

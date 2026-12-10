@@ -165,3 +165,7 @@ Pasos manuales de Xaviel (en este orden):
 4. Repartir los 121 por categoría (Participantes → Mover a categoría), fijar el orden de la cola (Premios → Orden del sorteo) y revisar la columna «Elegibles» (ningún `0`).
 5. Probar un sorteo completo proyectado y reiniciar resultados.
 Si algo sale mal: NO basta con redesplegar `53b9174`: `estado_publico` y `girar_remoto` cambiaron de forma. Re-ejecuta `20261210_19_estado_publico.sql` y el bloque `girar_remoto` de `20261210_17_iconos.sql`, y entonces despliega `53b9174` (el motor viejo sigue vivo).
+
+### Ronda 5b (2026-12-10, noche) — DESPLEGADA
+SQL `20261210_24_preferenciales.sql` aplicada a `csd-core`. Participantes preferenciales + premios premium (sorteo ponderado 5:1), presentación con nombres ocultos («?» hasta que empieza el giro), aviso de premios faltantes por categoría, participantes repartidos por «Grupo» del Word (A 33 · B 28 · C 11 · D 49) con el grupo guardado en `nota`. 180 unitarias + 33 SQL en verde.
+Pendiente de Xaviel: marcar los preferenciales y los premios premium; agregar premios a la categoría D (49 personas / 10 premios).

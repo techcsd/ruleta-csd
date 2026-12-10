@@ -49,7 +49,7 @@
     <!-- Tira de números + botón -->
     <main class="pres__centro">
       <div class="pres__tira">
-        <app-tira-numeros [numeros]="s.numeros()" [acento]="s.acento()" (segmentoCruzado)="sonido.tick()" />
+        <app-tira-numeros [numeros]="s.numeros()" [acento]="s.acento()" [ocultar]="true" (segmentoCruzado)="sonido.tick()" />
       </div>
       @if (s.errorGiro()) {
         <p class="pres__error" role="alert">{{ s.errorGiro() }}</p>

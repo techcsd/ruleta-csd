@@ -969,3 +969,34 @@ test('RE-16: anon sigue sin leer participantes ni la cola; los números siguen e
   for (const sig of ['ruleta.girar_numero(uuid)', 'ruleta.renumerar_sorteo(uuid, integer)', 'ruleta.mover_numeros(uuid, integer[], uuid)', 'ruleta.asignar_numero(uuid, integer)', 'ruleta.numeros_en_juego(uuid)'])
     assert.match((await q(db, `select obj_description('${sig}'::regprocedure, 'pg_proc') c`))[0].c, /DEPRECADO|DEPRECATED/);
 });
+
+test('RE-P: premio premium pondera a los preferenciales (5 a 1); el normal no; ningún flag sale por estado_publico', async () => {
+  const db = await fresh();
+  const { s, prem, part } = await montar(db);
+  // Plata: Beto, Carla, Dani. Beto preferencial; permitir_repetidos para poder repetir 120 giros
+  await db.exec(`update ruleta.sorteos set giro_habilitado = true, permitir_repetidos = true;
+                 update ruleta.premios set cantidad = 500 where id = '${prem.Plata}';
+                 update ruleta.participantes set preferencial = true where id = '${part.Beto}';
+                 update ruleta.premios set orden_cola = case when id = '${prem.Plata}' then 0 else 9 end`);
+  const veces = async (n) => {
+    let beto = 0;
+    for (let i = 0; i < n; i++) if ((await girarP(db, s))[0].nombre === 'Beto') beto++;
+    return beto;
+  };
+  // normal: ~1/3 (nunca cerca del 71 % del premium)
+  const normal = await veces(150);
+  assert.ok(normal < 85, `premio normal: Beto ${normal}/150 debería rondar 50`);
+  await db.exec(`update ruleta.resultados set anulado = true; update ruleta.premios set premium = true where id = '${prem.Plata}'`);
+  // premium: 5/(5+1+1) ≈ 71 %
+  const premium = await veces(150);
+  assert.ok(premium > 85, `premio premium: Beto ${premium}/150 debería rondar 107`);
+  // sin preferenciales el premium es igual de aleatorio y no falla
+  await db.exec(`update ruleta.participantes set preferencial = false`);
+  assert.ok((await girarP(db, s))[0].nombre);
+
+  // los flags nunca salen por la función pública
+  const e = (await como(db, 'anon', () => q(db, `select ruleta.estado_publico() e`)))[0].e;
+  const ks = claves(e);
+  for (const k of ['preferencial', 'premium']) assert.ok(!ks.has(k), `no debe salir ${k}`);
+  await como(db, 'anon', () => falla(q(db, `select preferencial from ruleta.participantes`), 'permission denied'));
+});

@@ -39,6 +39,7 @@ interface BorradorPremio {
   valor: string;
   cantidad: number;
   activo: boolean;
+  premium: boolean;
   icono: string | null;
   articuloId: string | null;
 }
@@ -271,7 +272,7 @@ export class AdminPremios {
   protected nuevo(): void {
     void this.articulosSvc.cargar().catch(() => undefined);
     const cat = this.filtroCategoria() || this.ctx.categoriaId() || this.categoriasSvc.categorias()[0]?.id || '';
-    this.borrador.set({ categoriaId: cat, descripcion: '', valor: '', cantidad: 1, activo: true, icono: null, articuloId: null });
+    this.borrador.set({ categoriaId: cat, descripcion: '', valor: '', cantidad: 1, activo: true, premium: false, icono: null, articuloId: null });
     this.tocado.set(false);
     this.modalPremio.set(true);
   }
@@ -285,6 +286,7 @@ export class AdminPremios {
       valor: p.valor?.toString() ?? '',
       cantidad: p.cantidad,
       activo: p.activo,
+      premium: p.premium ?? false,
       icono: p.icono ?? null,
       articuloId: p.articulo_id ?? null,
     });
@@ -338,6 +340,7 @@ export class AdminPremios {
         valor: b.valor.trim() === '' ? null : Number(b.valor),
         cantidad: b.cantidad,
         activo: b.activo,
+        premium: b.premium,
         icono: b.icono,
       };
       if (b.id) await this.premiosSvc.actualizar(b.id, cuerpo);

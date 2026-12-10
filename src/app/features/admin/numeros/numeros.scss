@@ -270,3 +270,10 @@
   margin: 0;
   color: var(--text-muted);
 }
+
+// ronda 5b: etiqueta de preferencial
+.badge--pref {
+  margin-left: var(--sp-2);
+  background: var(--orange-100);
+  color: var(--orange-700);
+}

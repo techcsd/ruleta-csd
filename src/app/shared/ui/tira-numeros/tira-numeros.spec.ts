@@ -119,6 +119,28 @@ describe('TiraNumeros: nombres', () => {
   });
 });
 
+describe('TiraNumeros: incógnita (presentación)', () => {
+  afterEach(() => TestBed.resetTestingModule());
+  it('con `ocultar` las fichas muestran «?» y no el nombre; al girar aparecen los nombres', async () => {
+    const fixture = TestBed.createComponent(TiraNumeros);
+    fixture.componentRef.setInput('numeros', [{ id: 'a', etiqueta: 'ANA PEREZ' }, { id: 'b', etiqueta: 'EL FLACO' }]);
+    fixture.componentRef.setInput('ocultar', true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const textos = () => Array.from(el.querySelectorAll('.tira__nombre')).map((e) => e.textContent?.trim());
+    expect(textos().every((t) => t === '?')).toBe(true);
+    expect(el.textContent).not.toContain('ANA PEREZ');
+    fixture.componentInstance.girando.set(true); // empieza el giro: los nombres se ven
+    fixture.detectChanges();
+    expect(textos().some((t) => t === 'ANA PEREZ' || t === 'EL FLACO')).toBe(true);
+    fixture.componentInstance.girando.set(false);
+    fixture.detectChanges();
+    expect(textos().every((t) => t === '?')).toBe(true);
+  });
+});
+
 describe('TiraNumeros', () => {
   afterEach(() => vi.unstubAllGlobals());
 

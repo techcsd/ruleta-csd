@@ -64,7 +64,7 @@ export class PremiosService {
     return data as T;
   }
 
-  async actualizar(id: string, cambios: Partial<Pick<Premio, 'descripcion' | 'valor' | 'cantidad' | 'orden' | 'activo' | 'articulo_id'>>): Promise<void> {
+  async actualizar(id: string, cambios: Partial<Pick<Premio, 'descripcion' | 'valor' | 'cantidad' | 'orden' | 'activo' | 'articulo_id' | 'icono' | 'premium'>>): Promise<void> {
     const fila = await this.sb.run<Premio>(this.sb.client.from('premios').update(cambios).eq('id', id).select().single());
     this._premios.update((l) => l.map((p) => (p.id === id ? fila : p)));
   }

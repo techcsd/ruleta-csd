@@ -221,3 +221,8 @@ necesita `estado_publico` v2 y `girar_premio_actual` (no hay camino de respaldo 
 
 **Pruebas.** `npm run test:sql` (32): cola por unidades, `elegibles` (prueba/ausente/ya ganó/`permitir_repetidos`), salto, `fijar_orden_cola`, el motor (cabeza de la cola, ganador siempre de su
 categoría ×20, sin repetir, sin prueba/ausente, bloqueada/respaldo/no activo, `proximo_*`), `marcar_ausente` → cabeza, `girar_remoto`, y **`estado_publico` como `anon` sin categorías, números, notas ni flags**.
+
+### 24 · Preferenciales y premios premium (`20261210_24_preferenciales.sql`)
+`participantes.preferencial` y `premios.premium` (booleanos, por defecto `false`). `girar_premio_actual` (mismo cuerpo que la 21) elige al ganador **ponderado** cuando el premio es premium: cada elegible recibe la clave `-ln(1-random())/peso`
+y gana la menor; peso **5** para un preferencial y **1** para el resto (≈ 71 % para un preferencial entre 3 elegibles con 1 preferencial). Un premio normal se sortea exactamente igual que antes. **No es exclusivo**: los demás siguen pudiendo ganar.
+Los flags no salen por `estado_publico` ni por ninguna función pública, y `anon` no lee `participantes`. Aviso: `premios.premium` sí es legible por `anon` vía REST directa (los premios son legibles); no revela a quién favorece. El peso 5 es una constante en la función (`c_peso_preferencial`).

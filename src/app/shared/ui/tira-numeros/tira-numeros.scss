@@ -71,6 +71,16 @@
     font-size: clamp(0.85rem, min(calc(var(--ficha-w) * 0.108), 3.2vh), 2.4rem); // una palabra de ~10 letras cabe entera en la ficha
   }
 
+  // incógnita: «?» grande en el color del sorteo; al girar los nombres aparecen
+  &__ficha--incognita &__nombre {
+    font-size: calc(var(--ficha-w) * 0.42);
+    font-weight: 800;
+    line-height: 1;
+    color: color-mix(in srgb, var(--acento, #f57c00) 75%, #fff);
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+
   &__vacia {
     margin: 0;
     height: 100%;

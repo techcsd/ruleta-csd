@@ -364,6 +364,31 @@ export class AdminNumeros {
     }
   }
 
+  // ---- preferenciales (premios premium) ---------------------------------------------------------
+
+  protected async marcarPreferencial(valor: boolean): Promise<void> {
+    const ids = [...this.seleccion()];
+    if (!ids.length || this.masivo()) return;
+    this.masivo.set(true);
+    try {
+      await this.svc.marcarPreferencial(ids, valor);
+      this.toast.ok(valor ? `${ids.length} ${ids.length === 1 ? 'participante marcado' : 'participantes marcados'} como preferencial.` : `Preferencia quitada a ${ids.length}.`);
+      this.limpiarSeleccion();
+    } catch (e) {
+      this.toast.error((e as Error).message);
+    } finally {
+      this.masivo.set(false);
+    }
+  }
+
+  protected async alternarPreferencial(p: Participante): Promise<void> {
+    try {
+      await this.svc.marcarPreferencial([p.id], !p.preferencial);
+    } catch (e) {
+      this.toast.error((e as Error).message);
+    }
+  }
+
   // ---- mover a otra categoría (RE-02) ---------------------------------------------------------
 
   protected abrirMover(): void {

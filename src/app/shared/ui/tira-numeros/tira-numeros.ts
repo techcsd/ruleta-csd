@@ -34,6 +34,9 @@ const ANCHO_POR_DEFECTO = 900; // sin medidas (p. ej. antes del primer render)
 export class TiraNumeros {
   readonly numeros = input.required<SegmentoNumero[]>();
   readonly acento = input('#F57C00');
+  // Incógnita: con `ocultar` las fichas muestran «?» en reposo y los nombres solo aparecen mientras la tira gira.
+  readonly ocultar = input(false);
+  protected readonly incognita = computed(() => this.ocultar() && !this.girando());
   // true mientras dura la animación (el padre lo usa para deshabilitar el botón)
   readonly girando = model(false);
   readonly giroTerminado = output<SegmentoNumero>();

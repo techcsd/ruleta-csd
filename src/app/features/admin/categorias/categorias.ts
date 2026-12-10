@@ -73,6 +73,17 @@ export class AdminCategorias {
     return mapa;
   });
 
+  // Marca / desmarca a un participante como preferencial (pesa más al sortear un premio premium).
+  protected async alternarPreferencial(p: Participante): Promise<void> {
+    const nuevo = !p.preferencial;
+    try {
+      await this.partSvc.marcarPreferencial([p.id], nuevo);
+      this.participantes.update((l) => l.map((x) => (x.id === p.id ? { ...x, preferencial: nuevo } : x)));
+    } catch (e) {
+      this.toast.error((e as Error).message);
+    }
+  }
+
   protected alternarParticipantes(id: string): void {
     const n = new Set(this.abiertas());
     if (!n.delete(id)) n.add(id);

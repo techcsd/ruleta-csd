@@ -137,3 +137,17 @@
     color: var(--text-muted);
   }
 }
+
+// ronda 5b: estrella de preferencial en la lista de participantes
+.pref {
+  min-width: 32px;
+  min-height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--grey-400);
+  font-size: 1.15rem;
+  cursor: pointer;
+  &--on {
+    color: var(--orange-500);
+  }
+}

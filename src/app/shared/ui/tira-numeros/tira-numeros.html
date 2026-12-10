@@ -6,8 +6,8 @@
         <!-- Carril de fichas: el nombre tal como está guardado (sin text-transform), dos líneas y recorte con … -->
         <div class="tira__carril" #carril [style.transform]="'translate3d(' + xReposo() + 'px, 0, 0)'">
           @for (f of carrete(); track f.clave) {
-            <div class="tira__ficha">
-              <span class="tira__nombre">{{ f.etiqueta }}</span>
+            <div class="tira__ficha" [class.tira__ficha--incognita]="incognita()">
+              <span class="tira__nombre">{{ incognita() ? '?' : f.etiqueta }}</span>
             </div>
           }
         </div>

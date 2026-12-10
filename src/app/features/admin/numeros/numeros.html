@@ -64,6 +64,8 @@
             </span>
             <div class="masiva__acciones">
               <app-boton tamano="sm" variante="acento" [deshabilitado]="masivo()" (pulsado)="abrirMover()">Mover a categoría</app-boton>
+              <app-boton tamano="sm" variante="secundario" [deshabilitado]="masivo()" (pulsado)="marcarPreferencial(true)">★ Marcar preferenciales</app-boton>
+              <app-boton tamano="sm" variante="fantasma" [deshabilitado]="masivo()" (pulsado)="marcarPreferencial(false)">Quitar preferencia</app-boton>
               <app-boton tamano="sm" variante="secundario" [deshabilitado]="masivo()" (pulsado)="cambiarSeleccionados(true)">Marcar presentes</app-boton>
               <app-boton tamano="sm" variante="secundario" [deshabilitado]="masivo()" (pulsado)="cambiarSeleccionados(false)">Marcar ausentes</app-boton>
               <app-boton tamano="sm" variante="secundario" [deshabilitado]="masivo()" (pulsado)="marcarPrueba(true)">Marcar como prueba</app-boton>
@@ -111,6 +113,7 @@
                   </td>
                   <td class="c-nom">
                     <strong>{{ f.p.nombre }}</strong>
+                    @if (f.p.preferencial) { <span class="badge badge--pref" title="Preferencial: pesa más al sortear un premio premium">★ Preferencial</span> }
                     @if (f.p.nota) { <small class="nota">{{ f.p.nota }}</small> }
                   </td>
                   <td class="c-cat">{{ nombreDeCategoria(f.p.categoria_id) }}</td>
@@ -123,6 +126,7 @@
                     </label>
                   </td>
                   <td class="col-acciones c-acc">
+                    <app-boton tamano="sm" variante="fantasma" [etiqueta]="f.p.preferencial ? 'Quitar preferencia' : 'Marcar como preferencial'" (pulsado)="alternarPreferencial(f.p)">{{ f.p.preferencial ? '★' : '☆' }}</app-boton>
                     @if (f.p.ya_gano) {
                       <app-boton tamano="sm" variante="fantasma" (pulsado)="reiniciarUno(f.p)">Reiniciar</app-boton>
                     }

@@ -141,6 +141,20 @@ export class ParticipantesService {
     }
   }
 
+  // Marca / desmarca como PREFERENCIAL (pesa más al sortear un premio premium). En una consulta, con rollback optimista.
+  async marcarPreferencial(ids: string[], preferencial: boolean): Promise<void> {
+    if (!ids.length) return;
+    const previo = this._participantes();
+    const set = new Set(ids);
+    this._participantes.update((l) => l.map((p) => (set.has(p.id) ? { ...p, preferencial } : p)));
+    try {
+      await this.sb.run(this.sb.client.from('participantes').update({ preferencial }).in('id', ids));
+    } catch (e) {
+      this._participantes.set(previo);
+      throw e;
+    }
+  }
+
   // RE-02: mueve a varios a otra categoría en UNA consulta (con rollback optimista, igual que alternarActivoVarios).
   // La base fija sorteo_id con el trigger; si alguien ya tiene ese nombre en la categoría de destino, nada se mueve.
   async moverACategoria(ids: string[], categoriaId: string): Promise<void> {

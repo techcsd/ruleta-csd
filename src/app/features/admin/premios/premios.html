@@ -125,6 +125,7 @@
                       <td>
                         <strong>{{ f.p.descripcion }}</strong>
                         @if (!f.p.activo) { <span class="badge">Desactivado</span> }
+                        @if (f.p.premium) { <span class="badge badge--premium" title="Premium: lo ganan con más probabilidad los participantes preferenciales de su categoría">★ Premium</span> }
                       </td>
                       <td>{{ g.categoria.nombre }}</td>
                       <td class="num">{{ dinero(f.p.valor) }}</td>
@@ -300,6 +301,10 @@
         <label class="switch">
           <input type="checkbox" name="activo" [checked]="b.activo" (change)="cambiarBorrador({ activo: $any($event.target).checked })" />
           <span class="switch__pista"></span> {{ b.activo ? 'Activo' : 'Desactivado' }}
+        </label>
+        <label class="switch">
+          <input type="checkbox" name="premium" [checked]="b.premium" (change)="cambiarBorrador({ premium: $any($event.target).checked })" />
+          <span class="switch__pista"></span> {{ b.premium ? 'Premium (lo ganan con más probabilidad los preferenciales de la categoría)' : 'Premio normal' }}
         </label>
       </div>
     </form>
