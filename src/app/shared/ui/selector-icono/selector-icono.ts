@@ -22,6 +22,23 @@ export class SelectorIcono {
   protected readonly lista = ICONOS_PREMIO_LISTA;
   protected readonly resuelto = (): string => resolverIcono(this.clave(), this.nombre());
 
+  // el panel es fixed (no absolute): dentro de un modal con overflow:auto se recortaba
+  protected readonly pos = signal({ top: 0, left: 0 });
+
+  protected alternar(ev: Event): void {
+    if (this.abierto()) {
+      this.abierto.set(false);
+      return;
+    }
+    const r = (ev.currentTarget as HTMLElement).getBoundingClientRect();
+    const ancho = 260;
+    const alto = 300;
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - ancho - 8));
+    const top = window.innerHeight - r.bottom >= alto + 8 ? r.bottom + 4 : Math.max(8, r.top - alto - 4);
+    this.pos.set({ top, left });
+    this.abierto.set(true);
+  }
+
   protected elegir(k: string | null): void {
     this.cambio.emit(k);
     this.abierto.set(false);

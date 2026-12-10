@@ -35,11 +35,12 @@
   }
 
   &__panel {
-    position: absolute;
+    position: fixed;
     z-index: 21;
-    top: calc(100% + 4px);
-    left: 0;
     width: 260px;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    overflow: auto;
     padding: var(--sp-3);
     background: var(--surface);
     border: 1px solid var(--border);

@@ -5,14 +5,14 @@
     [attr.aria-expanded]="abierto()"
     aria-haspopup="true"
     [attr.title]="clave() ? 'Ícono fijado: cambiar' : 'Ícono automático: cambiar'"
-    (click)="abierto.set(!abierto())"
+    (click)="alternar($event)"
   >
     <app-icono-premio [clave]="clave()" [nombre]="nombre()" />
     <span class="sel-ico__txt">{{ clave() ? 'Ícono' : 'Auto' }}</span>
   </button>
   @if (abierto()) {
     <div class="sel-ico__fondo" (click)="abierto.set(false)"></div>
-    <div class="sel-ico__panel" role="group" aria-label="Elegir ícono">
+    <div class="sel-ico__panel" role="group" aria-label="Elegir ícono" [style.top.px]="pos().top" [style.left.px]="pos().left">
       <button type="button" class="sel-ico__auto" [class.sel-ico__item--activo]="!clave()" (click)="elegir(null)">
         Automático <small>(según el nombre)</small>
       </button>
