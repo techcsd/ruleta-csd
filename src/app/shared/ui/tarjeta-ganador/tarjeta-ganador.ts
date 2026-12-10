@@ -1,7 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, afterNextRender, effect, input, output } from '@angular/core';
 import { GanadorGiro } from '../../../core/models/resultado.model';
-import { etiquetaUnidad } from '../../utils/premios';
 import { IconoPremio } from '../icono-premio/icono-premio';
 
 // Tarjeta de revelación: número, nombre y premio (nunca la categoría). Se cierra con clic/Esc o a los 12 s.
@@ -19,7 +18,6 @@ export class TarjetaGanador {
   readonly cerrar = output<void>();
   readonly entrada = output<void>();
 
-  protected readonly unidad = etiquetaUnidad;
 
   constructor() {
     afterNextRender(() => this.entrada.emit());

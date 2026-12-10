@@ -11,7 +11,6 @@ import { LoginModal } from '../../shared/ui/login-modal/login-modal';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 import { TarjetaGanador } from '../../shared/ui/tarjeta-ganador/tarjeta-ganador';
 import { TiraNumeros } from '../../shared/ui/tira-numeros/tira-numeros';
-import { etiquetaUnidad } from '../../shared/utils/premios';
 
 // Con 100 filas en un proyector no se lee: se muestran las últimas 12 con un "ver todos".
 const FILAS_VISIBLES = 12;
@@ -33,7 +32,6 @@ export class VistaPublica implements OnInit {
   protected readonly loginAbierto = signal(false);
   protected readonly verTodos = signal(false);
 
-  protected readonly unidad = etiquetaUnidad;
   protected readonly filas = computed(() => (this.verTodos() ? this.s.ganadores() : this.s.ganadores().slice(0, FILAS_VISIBLES)));
   protected readonly hayMas = computed(() => this.s.ganadores().length > FILAS_VISIBLES);
 

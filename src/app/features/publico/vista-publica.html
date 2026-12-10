@@ -95,7 +95,7 @@
               <li class="ganadores__item" [class.ganadores__item--reciente]="i < 3" [class.ganadores__item--nuevo]="s.esNuevo(g)">
                 <span class="ganadores__num">#{{ g.numero_participante }}</span>
                 <span class="ganadores__nombre">{{ g.nombre_participante }}</span>
-                <span class="ganadores__premio"><app-icono-premio class="ganadores__ico" [clave]="g.icono" [nombre]="g.premio_descripcion" />{{ g.premio_descripcion }} {{ unidad(g.premio_cantidad_indice, g.premio_cantidad) }}</span>
+                <span class="ganadores__premio"><app-icono-premio class="ganadores__ico" [clave]="g.icono" [nombre]="g.premio_descripcion" />{{ g.premio_descripcion }}</span>
                 @if (g.es_respaldo) { <span class="ganadores__chip">Respaldo</span> }
               </li>
             }

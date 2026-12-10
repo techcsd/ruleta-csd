@@ -12,7 +12,6 @@ import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 import { TarjetaGanador } from '../../shared/ui/tarjeta-ganador/tarjeta-ganador';
 import { TiraNumeros } from '../../shared/ui/tira-numeros/tira-numeros';
 import { ToastService } from '../../shared/ui/toast/toast.service';
-import { etiquetaUnidad } from '../../shared/utils/premios';
 
 // Modo presentación: pantalla completa oscura para proyector. Todo se maneja con teclado.
 // Desde la ronda 3 no hay categorías en pantalla (←/→ desaparecen) ni selector de próximo giro (R):
@@ -56,7 +55,6 @@ export class Presentacion implements OnInit {
 
   protected readonly ultimosGanadores = computed(() => this.s.ganadores().slice(0, 8));
   protected readonly entregados = computed(() => this.s.ganadores().length);
-  protected readonly unidad = etiquetaUnidad;
 
   // Evita que el portátil apague o atenúe la pantalla en pleno evento (se pide de nuevo al volver a la pestaña).
   private bloqueoPantalla: { release(): Promise<void> } | null = null;

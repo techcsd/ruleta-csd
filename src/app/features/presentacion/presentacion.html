@@ -26,9 +26,6 @@
               @if (pr.valor !== null) {
                 <span>· RD$ {{ pr.valor | number: '1.0-2' }}</span>
               }
-              @if (pr.cantidad > 1) {
-                <small>· quedan {{ pr.restantes }} de {{ pr.cantidad }}</small>
-              }
             </p>
           }
         } @else if (s.enJuego() === 0 && s.ganadores().length) {
@@ -63,7 +60,7 @@
         <span class="pres__franja-etq">{{ entregados() }} de {{ s.totalUnidades() }} entregados</span>
         <ol>
           @for (g of ultimosGanadores(); track s.clave(g)) {
-            <li><app-icono-premio class="pres__ico" [clave]="g.icono" [nombre]="g.premio_descripcion" /><strong>#{{ g.numero_participante }} · {{ g.nombre_participante }}</strong> <span>{{ g.premio_descripcion }} {{ unidad(g.premio_cantidad_indice, g.premio_cantidad) }}</span>@if (g.es_respaldo) { <em class="pres__tag">Respaldo</em> }</li>
+            <li><app-icono-premio class="pres__ico" [clave]="g.icono" [nombre]="g.premio_descripcion" /><strong>#{{ g.numero_participante }} · {{ g.nombre_participante }}</strong> <span>{{ g.premio_descripcion }}</span>@if (g.es_respaldo) { <em class="pres__tag">Respaldo</em> }</li>
           }
         </ol>
       }

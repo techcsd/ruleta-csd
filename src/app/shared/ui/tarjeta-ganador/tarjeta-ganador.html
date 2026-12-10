@@ -8,7 +8,7 @@
       <span class="tarjeta-g__ico"><app-icono-premio [clave]="ganador().icono" [nombre]="ganador().premio_descripcion" /></span>
       <div class="tarjeta-g__premio-txt">
         <span class="tarjeta-g__premio-etq">Premio</span>
-        <strong>{{ ganador().premio_descripcion }} {{ unidad(ganador().premio_cantidad_indice, ganador().premio_cantidad) }}</strong>
+        <strong>{{ ganador().premio_descripcion }}</strong>
         @if (ganador().premio_valor !== null) {
           <span class="tarjeta-g__monto">RD$ {{ ganador().premio_valor | number: '1.0-2' }}</span>
         }
