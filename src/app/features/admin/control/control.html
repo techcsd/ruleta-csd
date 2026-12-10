@@ -50,6 +50,7 @@
         <span class="girar-remoto__texto">
           @if (pidiendo()) { Girando en la presentación… }
           @else if (!(enJuego() ?? 0)) { No quedan números en juego }
+          @else if (!activo()?.giro_habilitado) { Ruleta bloqueada: habilítala arriba para girar }
           @else if (protegido()) { {{ modoRespaldo() ? 'Mantén pulsado: GIRAR (respaldo)' : 'Mantén pulsado para GIRAR' }} }
           @else { {{ modoRespaldo() ? 'GIRAR (rifa de respaldo)' : 'GIRAR' }} }
         </span>
@@ -59,7 +60,7 @@
         <input type="checkbox" [checked]="protegido()" (change)="alternarProteccion()" />
         <span class="switch__pista"></span> Proteger: mantener pulsado para girar
       </label>
-      <small class="girar-remoto__nota">También habilita la ruleta. Debe haber una presentación abierta en el portátil.</small>
+      <small class="girar-remoto__nota">Primero habilita la ruleta (interruptor de arriba). Debe haber una presentación abierta en el portátil.</small>
     </div>
 
     @if (modoRespaldo()) {

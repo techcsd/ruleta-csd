@@ -104,7 +104,7 @@ export class AdminControl implements OnInit {
   private temporizadorPeticion?: ReturnType<typeof setTimeout>;
   private canalOrdenes?: CanalOrdenes;
   private canalSorteo: string | null = null;
-  protected readonly puedePedir = computed(() => !!this.activo() && (this.enJuego() ?? 0) > 0 && !this.pidiendo());
+  protected readonly puedePedir = computed(() => !!this.activo() && !!this.activo()?.giro_habilitado && (this.enJuego() ?? 0) > 0 && !this.pidiendo());
 
   // Protección opcional contra toques accidentales (bolsillo, sala con ruido): mantener pulsado ~0,6 s. Se recuerda en el móvil.
   protected readonly protegido = signal(this.leerProteccion());

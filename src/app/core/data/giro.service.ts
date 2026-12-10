@@ -36,7 +36,7 @@ export function mapearErrorGiro(error: { message?: string; code?: string } | nul
   }
   if (error?.code === '42501') return MENSAJES_GIRO['NO_AUTORIZADO'];
   if (/Failed to fetch|NetworkError|network/i.test(msg)) return 'Sin conexión. No se pudo girar la ruleta.';
-  return 'No se pudo girar la ruleta. Intenta de nuevo.';
+  return 'No se pudo girar la ruleta (falló la conexión o el servidor). Pide el giro otra vez.';
 }
 
 export class GiroError extends Error {

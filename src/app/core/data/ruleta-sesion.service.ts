@@ -440,7 +440,7 @@ export class RuletaSesion {
       this.ganadorRevelado.set(ganador);
       this.suscripcionGiros?.notificar();
     } catch (e) {
-      this.errorGiro.set(e instanceof GiroError ? e.message : 'No se pudo girar la ruleta. Intenta de nuevo.');
+      this.errorGiro.set(e instanceof GiroError ? e.message : 'No se pudo girar la ruleta (falló la conexión o el servidor). Pide el giro otra vez.');
       if (e instanceof GiroError) setTimeout(() => void this.resincronizar(), 300); // p. ej. se bloqueó o se agotó
     } finally {
       this.ocupado.set(false);
