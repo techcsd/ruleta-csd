@@ -128,3 +128,5 @@ Pasos manuales de Xaviel (SQL, commit, push y deploy ya hechos):
 - Un `girar_remoto` devolvió 500 una sola vez (15:26 UTC); el giro sí se guardó, sin error en Postgres. No se reprodujo: probado de nuevo (solicitar_giro por SQL → girar_remoto 200 en ~0.1 s, resultado guardado). Si reaparece: recuperar en la presentación leyendo el resultado tras el giro.
 - Prueba desde el móvil real: NO hecha (falta pulsar GIRAR en /admin/control con la presentación abierta).
 - Sorteo de pruebas reiniciado: 0 resultados vigentes, ruleta bloqueada.
+- IMPORTANTE: el push a GitHub NO despliega. Tras cada cambio: `npx vercel@latest deploy --prod --yes`. (2026-12-10: se desplegó tarde y la pantalla seguía con la versión vieja: "quedan 5 de 5", "1 de 5".)
+- Admin: GIRAR deshabilitado con la ruleta bloqueada (hay que habilitarla primero). Categorías: lista de participantes por categoría. Panel de íconos ya no se recorta en el modal.
