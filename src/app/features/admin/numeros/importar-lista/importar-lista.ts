@@ -1,7 +1,9 @@
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LectorListadoService, MENSAJE_SIN_NOMBRES } from '../../../../core/data/lector-listado.service';
+import { AnalisisIaService } from '../../../../core/data/analisis-ia.service';
 import { ParticipantesService } from '../../../../core/data/participantes.service';
+import { HallazgoCalidad, PersonaCalidad, tokens } from '../../../../shared/utils/calidad';
 import { Boton } from '../../../../shared/ui/boton/boton';
 import { Modal } from '../../../../shared/ui/modal/modal';
 import { ToastService } from '../../../../shared/ui/toast/toast.service';
@@ -26,6 +28,8 @@ export class ImportarLista {
   readonly categoriaId = input<string | null>(null);
   readonly categoriaNombre = input('');
   readonly existentes = input<string[]>([]);
+  // todos los participantes del sorteo (con número y categoría): para que la IA compare lo nuevo con lo que ya hay
+  readonly personas = input<PersonaCalidad[]>([]);
   // siguiente número libre del sorteo: los nombres nuevos se numeran desde aquí
   readonly desdeNumero = input(1);
   readonly cerrar = output<void>();
@@ -33,6 +37,7 @@ export class ImportarLista {
 
   private readonly participantesSvc = inject(ParticipantesService);
   private readonly lector = inject(LectorListadoService);
+  private readonly ia = inject(AnalisisIaService);
   private readonly toast = inject(ToastService);
 
   protected readonly origen = signal<Origen>('texto');
@@ -61,6 +66,35 @@ export class ImportarLista {
 
   protected readonly nombreColumna = nombreColumna;
 
+  // revisión con IA (solo sugiere; se puede ignorar)
+  protected readonly revisandoIa = signal(false);
+  protected readonly resumenIa = signal('');
+  protected readonly hallazgosIa = signal<HallazgoCalidad[]>([]);
+
+  protected async revisarConIa(): Promise<void> {
+    const nuevos = nombresAImportar(this.filas());
+    if (!nuevos.length || this.revisandoIa()) return;
+    this.revisandoIa.set(true);
+    this.resumenIa.set('');
+    this.hallazgosIa.set([]);
+    try {
+      const r = await this.ia.revisarImportacion(nuevos, this.personas());
+      this.resumenIa.set(r.resumen || (r.hallazgos.length ? '' : 'No encontré problemas.'));
+      this.hallazgosIa.set(r.hallazgos);
+    } catch (e) {
+      this.toast.error((e as Error).message);
+    } finally {
+      this.revisandoIa.set(false);
+    }
+  }
+
+  // la fila nueva que corresponde a un nombre señalado por la IA (para ofrecer "quitarla")
+  protected filaDe(nombre: string | undefined): FilaRevision | undefined {
+    if (!nombre) return undefined;
+    const k = tokens(nombre).join(' ');
+    return this.filas().find((f) => (f.estado === 'ok' || f.estado === 'basura') && tokens(f.nombre).join(' ') === k);
+  }
+
   constructor() {
     // al abrir: todo limpio
     effect(() => {
@@ -80,6 +114,8 @@ export class ImportarLista {
     this.tabla.set([]);
     this.filas.set([]);
     this.colapsados.set(0);
+    this.resumenIa.set('');
+    this.hallazgosIa.set([]);
   }
 
   protected elegirOrigen(o: Origen): void {

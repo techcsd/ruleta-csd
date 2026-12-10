@@ -1,0 +1,110 @@
+<section class="pagina">
+  <header class="pagina__cab">
+    <div>
+      <h1>Revisión de datos</h1>
+      <p>
+        Busca personas repetidas con el nombre escrito distinto (tendrían dos números y dos oportunidades), errores de escritura, acompañantes y nombres incompletos.
+        La IA solo sugiere: <strong>nada se borra sin que lo confirmes</strong>.
+        @if (ctx.sorteo(); as s) { Sorteo: <strong>{{ s.nombre }}</strong> }
+      </p>
+    </div>
+    <div class="pagina__acciones">
+      <app-boton variante="acento" [cargando]="analizando()" [deshabilitado]="ocupado() || !personas().length" (pulsado)="analizar()">✨ Analizar con IA</app-boton>
+      <label class="rev__archivo" [class.rev__archivo--off]="ocupado() || !personas().length">
+        Verificar contra un documento
+        <input type="file" accept=".xlsx,.xls,.csv,.docx,.pdf" [disabled]="ocupado() || !personas().length" (change)="alElegirDocumento($event)" />
+      </label>
+    </div>
+  </header>
+
+  @if (!ctx.sorteoId()) {
+    <p class="vacio">Primero crea un sorteo en la sección “Sorteos”.</p>
+  } @else if (cargando() || !ctx.listo()) {
+    <div class="tarjeta"><app-skeleton forma="fila" [cantidad]="4" /></div>
+  } @else if (!personas().length) {
+    <p class="vacio">Este sorteo aún no tiene participantes. Impórtalos en “Participantes”.</p>
+  } @else {
+    <p class="rev__cuenta" aria-live="polite">
+      <strong>{{ personas().length }}</strong> participantes revisados ·
+      <strong>{{ principales().length }}</strong> {{ principales().length === 1 ? 'asunto para revisar' : 'asuntos para revisar' }} ·
+      <strong>{{ menores().length }}</strong> {{ menores().length === 1 ? 'aviso menor' : 'avisos menores' }}
+      @if (descartados().size) { · <button type="button" class="enlace" (click)="restaurar()">mostrar los descartados ({{ descartados().size }})</button> }
+    </p>
+
+    @if (verificando()) { <p class="aviso" role="status">{{ verificando() }}</p> }
+    @if (analizado()) {
+      <p class="aviso aviso--ia" role="status">✨ IA: {{ resumenIa() || 'Análisis terminado.' }}</p>
+    }
+
+    <!-- Verificación contra documento -->
+    @if (informeDoc(); as inf) {
+      <div class="tarjeta rev__doc">
+        <h2>Verificación contra “{{ inf.archivo }}”</h2>
+        <p>
+          El documento tiene <strong>{{ inf.total }}</strong> nombres; la plataforma tiene <strong>{{ personas().length }}</strong>.
+          @if (!inf.faltan.length && !inf.sobran.length) { <span class="ok">✔ Todos los nombres coinciden.</span> }
+        </p>
+        @if (inf.ia) { <p class="aviso aviso--ia">✨ IA: {{ inf.resumen || 'Comparación terminada.' }}</p> }
+        @if (inf.faltan.length) {
+          <h3>En el documento y NO en la plataforma ({{ inf.faltan.length }})</h3>
+          <ul class="rev__lista">@for (n of inf.faltan; track n) { <li>{{ n }}</li> }</ul>
+        }
+        @if (inf.sobran.length) {
+          <h3>En la plataforma y NO en el documento ({{ inf.sobran.length }})</h3>
+          <ul class="rev__lista">@for (p of inf.sobran; track p.id) { <li><b>Nº {{ p.numero }}</b> {{ p.nombre }}</li> }</ul>
+        }
+        @for (h of inf.hallazgos; track h.clave) {
+          <article class="hallazgo hallazgo--{{ h.severidad }}">
+            <header><span class="etq">{{ nombreTipo(h.tipo) }}</span> <span class="ia">✨ IA</span></header>
+            <p class="nombres">{{ h.nombres.join(' · ') }}</p>
+            <p>{{ h.motivo }}</p>
+            @if (h.sugerencia) { <p class="sug">{{ h.sugerencia }}</p> }
+          </article>
+        }
+      </div>
+    }
+
+    <!-- Hallazgos -->
+    @if (!visibles().length) {
+      <p class="vacio">✔ No se encontró nada que revisar{{ analizado() ? '' : ' en la revisión automática. Prueba también “Analizar con IA”.' }}</p>
+    }
+    @if (principales().length) {
+      <h2 class="rev__tit">Para revisar</h2>
+      @for (h of principales(); track h.clave) {
+        <ng-container *ngTemplateOutlet="tarjeta; context: { h: h }" />
+      }
+    }
+    @if (menores().length) {
+      <h2 class="rev__tit">Avisos menores</h2>
+      @for (h of menores(); track h.clave) {
+        <ng-container *ngTemplateOutlet="tarjeta; context: { h: h }" />
+      }
+    }
+  }
+</section>
+
+<ng-template #tarjeta let-h="h">
+  <article class="hallazgo hallazgo--{{ h.severidad }}">
+    <header>
+      <span class="etq">{{ nombreTipo(h.tipo) }}</span>
+      @if (h.origen === 'ia') { <span class="ia">✨ IA</span> }
+    </header>
+    <ul class="personas">
+      @for (n of h.numeros; track n) {
+        <li>
+          <b>Nº {{ n }}</b> {{ personaDeNumero(n)?.nombre }}
+          @if (personaDeNumero(n)?.categoria) { <small>· {{ personaDeNumero(n)?.categoria }}</small> }
+        </li>
+      }
+      @if (!h.numeros.length) { @for (nombre of h.nombres; track nombre) { <li>{{ nombre }}</li> } }
+    </ul>
+    <p>{{ h.motivo }}</p>
+    @if (h.sugerencia) { <p class="sug">{{ h.sugerencia }}</p> }
+    <footer>
+      @for (n of h.numeros; track n) {
+        <app-boton tamano="sm" variante="secundario" (pulsado)="borrar(n)">Borrar Nº {{ n }}</app-boton>
+      }
+      <app-boton tamano="sm" variante="fantasma" (pulsado)="descartar(h)">No es un problema</app-boton>
+    </footer>
+  </article>
+</ng-template>

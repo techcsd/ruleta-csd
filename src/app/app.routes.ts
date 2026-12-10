@@ -38,6 +38,7 @@ export const routes: Routes = [
       { path: 'numeros', loadComponent: () => import('./features/admin/numeros/numeros').then((m) => m.AdminNumeros) },
       // los marcadores de la ronda 2 siguen funcionando
       { path: 'participantes', pathMatch: 'full', redirectTo: 'numeros' },
+      { path: 'revision', loadComponent: () => import('./features/admin/revision/revision').then((m) => m.AdminRevision) },
       { path: 'inventario', loadComponent: () => import('./features/admin/inventario/inventario').then((m) => m.AdminInventario) },
       { path: 'respaldo', loadComponent: () => import('./features/admin/respaldo/respaldo').then((m) => m.AdminRespaldo) },
       // DEPRECATED (ronda 3): el amaño ahora es la asignación de números a categorías. La pantalla, el servicio y la

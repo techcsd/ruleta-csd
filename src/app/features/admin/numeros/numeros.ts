@@ -90,6 +90,11 @@ export class AdminNumeros {
   });
   protected readonly contadores = computed(() => contarNumeros(this.svc.participantes(), this.permitirRepetidos(), this.conPremios()));
   protected readonly sinPremios = computed(() => this.filas().filter((f) => f.estado === 'sin-premios').length);
+  // para la revisión con IA del importador: todos los del sorteo con número y categoría
+  protected readonly personasCalidad = computed(() => {
+    const cats = new Map(this.categorias.categorias().map((c) => [c.id, c.nombre]));
+    return this.svc.participantes().map((p) => ({ id: p.id, numero: p.numero, nombre: p.nombre, categoria: cats.get(p.categoria_id) }));
+  });
   protected readonly siguiente = computed(() => siguienteNumero(this.svc.participantes()));
   protected readonly nSeleccion = computed(() => this.seleccion().size);
   // seleccionados que el filtro actual oculta: borrar algo que no se ve es justo lo que no queremos (RD-12)

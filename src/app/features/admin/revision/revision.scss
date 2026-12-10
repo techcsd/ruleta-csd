@@ -1,0 +1,119 @@
+.rev__cuenta {
+  margin: 0 0 var(--sp-3);
+}
+.rev__tit {
+  margin: var(--sp-4) 0 var(--sp-2);
+  font-size: 1.0625rem;
+}
+.rev__archivo {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  input {
+    display: none;
+  }
+  &:hover {
+    border-color: var(--primary);
+  }
+  &--off {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}
+.aviso--ia {
+  border-left: 3px solid var(--accent);
+}
+.rev__doc {
+  margin-bottom: var(--sp-4);
+  padding: var(--sp-4);
+  h2 {
+    margin: 0 0 var(--sp-2);
+    font-size: 1.0625rem;
+  }
+  h3 {
+    margin: var(--sp-3) 0 var(--sp-1);
+    font-size: 0.9375rem;
+  }
+  .ok {
+    color: var(--c-ok, #14633a);
+    font-weight: 600;
+  }
+}
+.rev__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 2px var(--sp-3);
+  margin: 0;
+  padding-left: var(--sp-4);
+  font-size: 0.875rem;
+}
+
+.hallazgo {
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  &--alta {
+    border-left-color: #c62828;
+  }
+  &--media {
+    border-left-color: #f57c00;
+  }
+  &--baja {
+    border-left-color: var(--grey-300);
+  }
+  header {
+    display: flex;
+    gap: var(--sp-2);
+    align-items: center;
+    margin-bottom: var(--sp-2);
+  }
+  .etq {
+    font-weight: 700;
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .ia {
+    padding: 1px 8px;
+    border-radius: var(--r-pill);
+    background: rgba(245, 124, 0, 0.14);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .personas {
+    margin: 0 0 var(--sp-2);
+    padding: 0;
+    list-style: none;
+    font-size: 1rem;
+    small {
+      color: var(--text-muted);
+    }
+  }
+  .nombres {
+    margin: 0 0 var(--sp-1);
+    font-weight: 600;
+  }
+  p {
+    margin: 0 0 var(--sp-1);
+  }
+  .sug {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+  }
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    margin-top: var(--sp-2);
+  }
+}

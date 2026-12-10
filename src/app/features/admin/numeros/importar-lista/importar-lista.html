@@ -111,6 +111,18 @@
           <span class="switch__pista"></span> Marcar estos como de prueba
         </label>
         <small class="imp__prueba-ayuda">Quedan fuera del sorteo y se pueden borrar de un clic desde la hoja.</small>
+        <div class="imp__ia">
+          <app-boton tamano="sm" variante="secundario" [cargando]="revisandoIa()" [deshabilitado]="importando() || revisandoIa()" (pulsado)="revisarConIa()">✨ Revisar con IA</app-boton>
+          @if (resumenIa()) { <p class="imp__ia-resumen">✨ {{ resumenIa() }}</p> }
+          @for (h of hallazgosIa(); track $index) {
+            <div class="imp__ia-h imp__ia-h--{{ h.severidad }}">
+              <b>{{ h.nombres.join(' · ') }}</b>
+              <span>{{ h.motivo }}</span>
+              @if (h.sugerencia) { <em>{{ h.sugerencia }}</em> }
+              @if (filaDe(h.nombres[0]); as f) { <button type="button" class="enlace" (click)="quitar(f.id)">Quitar “{{ f.nombre }}” de la importación</button> }
+            </div>
+          }
+        </div>
       </div>
 
       <ul class="imp__lista">
