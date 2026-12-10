@@ -25,6 +25,13 @@ export class ParticipantesService {
     return data;
   }
 
+  // Todos los del sorteo sin tocar el signal compartido (vista de solo lectura en Categorías).
+  async listarSorteo(sorteoId: string): Promise<Participante[]> {
+    return this.sb.run<Participante[]>(
+      this.sb.client.from('participantes').select('*').eq('sorteo_id', sorteoId).order('numero', { nullsFirst: false }).order('nombre'),
+    );
+  }
+
   // Sin tocar el signal compartido.
   async listar(categoriaId: string): Promise<Participante[]> {
     return this.sb.run<Participante[]>(

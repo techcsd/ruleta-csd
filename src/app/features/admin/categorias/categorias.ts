@@ -3,6 +3,8 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CategoriasService } from '../../../core/data/categorias.service';
 import { ArticulosService } from '../../../core/data/articulos.service';
+import { ParticipantesService } from '../../../core/data/participantes.service';
+import { Participante } from '../../../core/models/participante.model';
 import { PremiosService } from '../../../core/data/premios.service';
 import { Categoria } from '../../../core/models/categoria.model';
 import { Premio } from '../../../core/models/premio.model';
@@ -41,6 +43,7 @@ export class AdminCategorias {
   protected readonly svc = inject(CategoriasService);
   protected readonly premiosSvc = inject(PremiosService);
   protected readonly articulosSvc = inject(ArticulosService);
+  private readonly partSvc = inject(ParticipantesService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
 
@@ -61,7 +64,36 @@ export class AdminCategorias {
     return mapa;
   });
 
+  // participantes del sorteo por categoría (solo lectura) y categorías con la lista desplegada
+  private readonly participantes = signal<Participante[]>([]);
+  protected readonly abiertas = signal<ReadonlySet<string>>(new Set());
+  protected readonly participantesPorCategoria = computed(() => {
+    const mapa = new Map<string, Participante[]>();
+    for (const p of this.participantes()) mapa.set(p.categoria_id, [...(mapa.get(p.categoria_id) ?? []), p]);
+    return mapa;
+  });
+
+  protected alternarParticipantes(id: string): void {
+    const n = new Set(this.abiertas());
+    if (!n.delete(id)) n.add(id);
+    this.abiertas.set(n);
+  }
+
+  private async cargarParticipantes(): Promise<void> {
+    const sorteoId = this.ctx.sorteoId();
+    if (!sorteoId) return;
+    try {
+      this.participantes.set(await this.partSvc.listarSorteo(sorteoId));
+    } catch (e) {
+      this.toast.error((e as Error).message);
+    }
+  }
+
   constructor() {
+    effect(() => {
+      this.svc.categorias(); // al cambiar las categorías o el sorteo se vuelve a pedir
+      void this.cargarParticipantes();
+    });
     // al cambiar las categorías (otro sorteo, alta, baja) se vuelven a pedir sus premios
     effect(() => {
       const ids = this.svc.categorias().map((c) => c.id);
