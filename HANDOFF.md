@@ -130,3 +130,11 @@ Pasos manuales de Xaviel (SQL, commit, push y deploy ya hechos):
 - Sorteo de pruebas reiniciado: 0 resultados vigentes, ruleta bloqueada.
 - IMPORTANTE: el push a GitHub NO despliega. Tras cada cambio: `npx vercel@latest deploy --prod --yes`. (2026-12-10: se desplegó tarde y la pantalla seguía con la versión vieja: "quedan 5 de 5", "1 de 5".)
 - Admin: GIRAR deshabilitado con la ruleta bloqueada (hay que habilitarla primero). Categorías: lista de participantes por categoría. Panel de íconos ya no se recorta en el modal.
+
+### Cierre 2026-12-10 (noche) — listo para el evento
+- Todo desplegado a mano en producción (último: filas móviles de Categorías/Sorteos). Commits: b62ebb9, 4210e43, 5423252, 1c8fc9c, 8fa2711 y siguientes.
+- Probado desde el móvil real (Samsung, adb): GIRAR deshabilitado con ruleta bloqueada; habilitar + GIRAR → girar_remoto 200, resultado guardado, ruleta se re-bloquea; páginas de admin cargan sin errores.
+- Sorteo "Fiesta de Test X" reiniciado: 0 resultados, nadie "ya ganó", ruleta bloqueada.
+- Día del evento: abrir /presentacion en UNA sola pantalla (varias compiten por cada giro y la perdedora no anima); refrescar presentación y admin; en el móvil pulsar "Actualizar" si sale "Hay una nueva versión".
+- Sin resolver: un 500 puntual en girar_remoto (15:26 UTC) que no se reprodujo en 4 pruebas. Si reaparece: la presentación debería leer el resultado tras el giro (resincronizar).
+- Recordatorio: push a GitHub NO despliega → `npx vercel@latest deploy --prod --yes`.
