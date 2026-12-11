@@ -165,7 +165,10 @@ export class RuletaSesion {
 
   private debouncePozo?: ReturnType<typeof setTimeout>;
   // Guardar el orden de la cola actualiza muchas filas de `premios` seguidas: se agrupan en una sola recarga.
+  // true desde que un admin cambia los premios hasta que el pozo se recarga (si llega un giro entre medias, se recarga antes)
+  private pozoSucio = false;
   private programarRecargaPozo(): void {
+    this.pozoSucio = true;
     clearTimeout(this.debouncePozo);
     this.debouncePozo = setTimeout(() => void this.recargarNumeros(false), 600);
   }
@@ -372,6 +375,7 @@ export class RuletaSesion {
       if (this.ocupado() || this.ganadorRevelado()) return; // empezó un giro mientras se consultaba
       if (sorteoCambio(this.sorteo(), fresco)) this.sorteo.set(fresco);
       await Promise.all([this.cargarPozo(fresco), conGanadores ? this.refrescarGanadores(fresco.id) : Promise.resolve()]);
+      this.pozoSucio = false;
     } catch {
       // el sondeo lo recupera
     }
@@ -418,8 +422,21 @@ export class RuletaSesion {
     if (remoto ? this.enJuego() <= 0 : !this.puedeGirar()) return;
     this.ocupado.set(true);
     this.errorGiro.set('');
+    const habiaTarjeta = !!this.ganadorRevelado();
     this.ganadorRevelado.set(null); // en remoto cierra al instante la tarjeta anterior
     try {
+      // El premio que se sortea lo decide el servidor al girar. Si un admin lo cambió («Sortear este ahora») mientras la tarjeta
+      // del ganador anterior seguía abierta (o hace un instante), esta pantalla no lo recargó (calla con la tarjeta abierta):
+      // la cabecera mostraría el premio viejo y la tira el pozo viejo. Se sincroniza ANTES de girar (después, el ganador ya
+      // no estaría en el pozo).
+      if (habiaTarjeta || this.pozoSucio) {
+        try {
+          await this.cargarPozo(s);
+          this.pozoSucio = false;
+        } catch {
+          // sin conexión: se gira igualmente con lo que hay
+        }
+      }
       const respaldoId = s.respaldo_premio_id;
       // variable local: no se expone aún
       const ganador = remoto
@@ -428,6 +445,17 @@ export class RuletaSesion {
           ? await this.giroSvc.rifaRespaldo(s.id, respaldoId)
           : await this.giroSvc.girarPremioActual(s.id);
       if (!ganador) return; // nadie lo pidió o ya lo atendió otra presentación
+      // red de seguridad: la cabecera siempre debe decir el premio que de verdad se está entregando
+      if (!this.sorteo()?.respaldo_premio_id &&this.premioActual()?.premio_id !== ganador.premio_id) {
+        this.premioActual.set({
+          premio_id: ganador.premio_id,
+          descripcion: ganador.premio_descripcion,
+          valor: ganador.premio_valor,
+          icono: ganador.icono ?? null,
+          unidad_indice: ganador.premio_cantidad_indice,
+          cantidad: ganador.premio_cantidad,
+        });
+      }
       const animado = await tira.girarHasta(ganador.participante_id);
       if (!animado) {
         // pozo de la tira desactualizado: sin animación no hay forma honesta de mostrarlo bajo el
