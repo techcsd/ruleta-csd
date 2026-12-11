@@ -114,7 +114,7 @@
                   <td class="c-nom">
                     <strong>{{ f.p.nombre }}</strong>
                     @if (f.p.preferencial) { <span class="badge badge--pref" title="Preferencial: pesa más al sortear un premio premium">★ Preferencial</span> }
-                    @if (f.p.nota) { <small class="nota">{{ f.p.nota }}</small> }
+                    @if (f.p.nota) { <small class="nota" title="Identificador: solo lo ves tú en admin">{{ f.p.nota }}</small> }
                   </td>
                   <td class="c-cat">{{ nombreDeCategoria(f.p.categoria_id) }}</td>
                   <td class="c-est"><span class="badge" [class]="'badge ' + claseEstado(f.estado)">{{ etiquetaEstado[f.estado] }}</span></td>
@@ -187,8 +187,9 @@
       @if (editNombre().trim().length < 2) { <span class="campo__error">Escribe un nombre (mínimo 2 caracteres).</span> }
     </div>
     <div class="campo">
-      <label for="e-nota">Nota (opcional)</label>
-      <input id="e-nota" name="nota" type="text" maxlength="160" [ngModel]="editNota()" (ngModelChange)="editNota.set($event)" />
+      <label for="e-nota">Identificador (opcional, solo lo ves tú)</label>
+      <input id="e-nota" name="nota" type="text" maxlength="160" placeholder="Ej.: esposa de Franklin · chofer de Eugenio" [ngModel]="editNota()" (ngModelChange)="editNota.set($event)" />
+      <small class="campo__ayuda">Ayuda a reconocer a la persona en el panel. Nunca sale en la presentación ni en la pantalla pública: allí solo se ve el nombre.</small>
     </div>
   </form>
   <ng-container modal-pie>

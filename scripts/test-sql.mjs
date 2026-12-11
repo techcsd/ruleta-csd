@@ -911,7 +911,7 @@ test('RE-09/RE-16: estado_publico v2 como anon: sin categorías, números, notas
                  select sorteo_id, categoria_id, id, numero, nombre, 'Bronce', 'Termo', '${prem.Bronce}', 1, now() - interval '20 seconds' from ruleta.participantes where id = '${part.Eli}'`);
 
   const e = await ep();
-  assert.deepEqual(Object.keys(e).sort(), ['elegibles', 'ganadores', 'premio_actual', 'premio_respaldo', 'servidor_en', 'sorteo']);
+  assert.deepEqual(Object.keys(e).sort(), ['elegibles', 'ganadores', 'premio_actual', 'premio_respaldo', 'relleno', 'servidor_en', 'sorteo']);
   assert.equal(e.sorteo.id, s);
   assert.deepEqual(e.premio_actual, { premio_id: prem.Plata, descripcion: 'Licuadora', valor: 3000, icono: 'olla', unidad_indice: 1, cantidad: 2 });
   assert.equal(e.ganadores.length, 1);
@@ -920,6 +920,9 @@ test('RE-09/RE-16: estado_publico v2 como anon: sin categorías, números, notas
   assert.deepEqual(e.elegibles.map((x) => x.participante_id).sort(), buenos.sort());
   assert.deepEqual(e.elegibles.map((x) => x.nombre).sort(), ['Beto', 'Carla']);
   for (const x of e.elegibles) assert.deepEqual(Object.keys(x).sort(), ['nombre', 'participante_id']);
+  // ronda 5d: el relleno son solo nombres de OTRAS categorías: nunca un elegible, nunca con categoría ni nota
+  for (const x of e.relleno) assert.deepEqual(Object.keys(x).sort(), ['nombre', 'participante_id']);
+  assert.ok(e.relleno.every((r) => !e.elegibles.some((g) => g.participante_id === r.participante_id)));
 
   const ks = claves(e);
   for (const prohibida of ['categoria_id', 'categoria_nombre', 'numero', 'numero_participante', 'nota', 'ya_gano', 'es_prueba', 'activo', 'conteos', 'numeros'])

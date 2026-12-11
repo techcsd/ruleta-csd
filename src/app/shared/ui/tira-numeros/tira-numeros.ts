@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, DestroyRef, ElementRef, afterNextRender, 
 import { SegmentoNumero } from '../../../core/models/participante.model';
 import { DURACION_REDUCIDA_MS, EASING_GIRO, cubicBezier, sortearParametros } from '../../utils/ruleta-math';
 import {
+  completarPozo,
   CONTRA_MS,
   CONTRA_PX,
   COLA_MIN,
@@ -36,6 +37,8 @@ export class TiraNumeros {
   readonly acento = input('#F57C00');
   // Incógnita: con `ocultar` las fichas muestran «?» en reposo y los nombres solo aparecen mientras la tira gira.
   readonly ocultar = input(false);
+  // Nombres de relleno: si quedan pocos elegibles (p. ej. 1) la tira se completa con ellos para que el público no vea una sola carta.
+  readonly relleno = input<SegmentoNumero[]>([]);
   protected readonly incognita = computed(() => this.ocultar() && !this.girando());
   // true mientras dura la animación (el padre lo usa para deshabilitar el botón)
   readonly girando = model(false);
@@ -58,7 +61,7 @@ export class TiraNumeros {
   protected readonly gap = computed(() => separacion(this.ancho()));
   protected readonly total = computed(() => this.lista().length);
   protected readonly etiqueta = computed(() =>
-    this.total() ? `Tira con ${this.total()} participantes en juego` : 'No queda nadie en juego',
+    this.numeros().length ? `Tira con ${this.numeros().length} participantes en juego` : 'No queda nadie en juego',
   );
 
   // ficha que descansa bajo el marcador y medidas con las que se colocó (para recentrar al cambiar el tamaño)
@@ -71,7 +74,7 @@ export class TiraNumeros {
 
   constructor() {
     effect(() => {
-      const nueva = this.numeros();
+      const nueva = completarPozo(this.numeros(), this.relleno());
       this.ancho(); // si cambia el tamaño de la ficha o de la ventana, se recoloca
       this.anchoVentana();
       // el padre cambia el pozo fuera del giro; durante la animación se ignora

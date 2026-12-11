@@ -11,6 +11,8 @@ export interface EstadoPublico {
   premioActual: PremioActual | null;
   // quién puede ganarlo: nombres barajados (etiqueta = nombre). En respaldo, todos los presentes.
   elegibles: SegmentoNumero[];
+  // nombres de relleno para que la tira no se vea con una sola carta (solo vienen cuando quedan pocos elegibles)
+  relleno: SegmentoNumero[];
   ganadores: ResultadoPublico[];
   premioRespaldo: PremioRespaldo | null;
 }
@@ -19,6 +21,7 @@ interface EstadoPublicoCrudo {
   sorteo: Sorteo | null;
   premio_actual?: PremioActual | null;
   elegibles?: { participante_id: string; nombre: string }[];
+  relleno?: { participante_id: string; nombre: string }[];
   ganadores?: ResultadoPublico[];
   premio_respaldo?: PremioRespaldo | null;
 }
@@ -40,6 +43,7 @@ export class EstadoPublicoService {
       sorteo: crudo.sorteo ?? null,
       premioActual: crudo.premio_actual ? { ...crudo.premio_actual, icono: crudo.premio_actual.icono ?? null } : null,
       elegibles: (crudo.elegibles ?? []).map((f) => ({ id: f.participante_id, etiqueta: f.nombre })),
+      relleno: (crudo.relleno ?? []).map((f) => ({ id: f.participante_id, etiqueta: f.nombre })),
       ganadores: crudo.ganadores ?? [],
       premioRespaldo: crudo.premio_respaldo ? { ...crudo.premio_respaldo, icono: crudo.premio_respaldo.icono ?? null } : null,
     };

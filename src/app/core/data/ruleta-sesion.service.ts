@@ -55,6 +55,8 @@ export class RuletaSesion {
   readonly sorteo = signal<Sorteo | null>(null);
   // lo que dibuja la tira: se actualiza explícitamente (nunca en mitad de un giro)
   readonly numeros = signal<SegmentoNumero[]>([]);
+  // relleno visual de la tira cuando quedan pocos elegibles (nombres de quien ya no puede ganar este premio)
+  readonly relleno = signal<SegmentoNumero[]>([]);
   // el premio que se sortea ahora (null: no queda ninguno / modo respaldo). Cambia al CERRAR la tarjeta del ganador,
   // nunca durante la revelación: si la cabecera cambiara antes, delataría que el giro terminó.
   readonly premioActual = signal<PremioActual | null>(null);
@@ -276,8 +278,11 @@ export class RuletaSesion {
   }
 
   // Premio actual + elegibles + premio de respaldo (todo sale de estado_publico v2). La tira solo se toca si la lista cambió.
-  private aplicarPozo(e: Pick<EstadoPublico, 'elegibles' | 'premioActual' | 'premioRespaldo'>): void {
-    if (!mismoPozo(e.elegibles, this.numeros())) this.numeros.set(e.elegibles);
+  private aplicarPozo(e: Pick<EstadoPublico, 'elegibles' | 'relleno' | 'premioActual' | 'premioRespaldo'>): void {
+    const cambio = !mismoPozo(e.elegibles, this.numeros());
+    if (cambio) this.numeros.set(e.elegibles);
+    // el relleno solo se renueva si cambió el pozo (o no había): un sondeo no debe rehacer la tira
+    if (cambio || !this.relleno().length) this.relleno.set(e.relleno);
     this.premioActual.set(e.premioActual);
     this.premioRespaldo.set(e.premioRespaldo);
     this.proximoPendiente = null;

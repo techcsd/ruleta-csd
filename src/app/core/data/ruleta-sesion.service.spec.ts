@@ -29,7 +29,7 @@ const NUMEROS = [
 ];
 const PREMIO1 = { premio_id: 'p1', descripcion: 'Airfryer', valor: 5000, icono: 'airfryer', unidad_indice: 1, cantidad: 2 };
 const PREMIO2 = { premio_id: 'p2', descripcion: 'Licuadora', valor: 3000, icono: null, unidad_indice: 1, cantidad: 1 };
-const ESTADO = { sorteo: SORTEO, premioActual: PREMIO1, elegibles: NUMEROS, ganadores: [], premioRespaldo: null };
+const ESTADO = { sorteo: SORTEO, premioActual: PREMIO1, elegibles: NUMEROS, relleno: [], ganadores: [], premioRespaldo: null };
 
 function montar(opciones: { estado?: () => Promise<unknown>; activo?: () => Promise<Sorteo | null>; giro?: () => Promise<unknown> } = {}) {
   const obtenerActivo = vi.fn(opciones.activo ?? (() => Promise.resolve(SORTEO)));

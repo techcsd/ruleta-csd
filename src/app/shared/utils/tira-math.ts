@@ -101,3 +101,22 @@ export const distanciaAlCentro = (x: number, indice: number, anchoVentana: numbe
 export const ANCHO_FICHA_MIN = 160;
 export const anchoFicha = (anchoVentana: number): number => Math.max(ANCHO_FICHA_MIN, Math.min(440, Math.round(anchoVentana / 7)));
 export const separacion = (ancho: number): number => Math.round(ancho * 0.1);
+
+// Fichas mínimas que debe tener la tira para que no parezca vacía ni «amañada» ante el público (una sola carta, dos...).
+export const FICHAS_MINIMAS = 8;
+
+// Si quedan pocos elegibles se completa la tira con nombres de relleno (gente que ya no puede ganar este premio).
+// Los de relleno nunca coinciden con un elegible ni se repiten; el ganador sigue saliendo SOLO del pozo real.
+export function completarPozo(real: SegmentoNumero[], relleno: SegmentoNumero[], minimo = FICHAS_MINIMAS): SegmentoNumero[] {
+  if (!real.length || real.length >= minimo || !relleno.length) return real;
+  const vistos = new Set(real.map((s) => s.id));
+  const extra: SegmentoNumero[] = [];
+  for (const r of relleno) {
+    if (real.length + extra.length >= minimo) break;
+    if (!vistos.has(r.id)) {
+      vistos.add(r.id);
+      extra.push(r);
+    }
+  }
+  return [...real, ...extra];
+}
