@@ -97,6 +97,18 @@
       @if (saltadas() > 0) {
         <p class="cola__aviso" role="status">{{ saltadas() }} {{ saltadas() === 1 ? 'unidad se saltará' : 'unidades se saltarán' }}: no queda nadie que pueda ganarlas. <a routerLink="/admin/premios">Ver Premios</a></p>
       }
+      <div class="cola__filtros">
+        <input type="search" class="cola__buscar" placeholder="Buscar premio, monto o categoría (ej. bono 3000)" [value]="busquedaCola()" (input)="busquedaCola.set($any($event.target).value)" aria-label="Buscar en la cola de premios" />
+        <div class="cola__chips" role="group" aria-label="Filtrar por categoría">
+          <button type="button" class="cola__chip" [class.cola__chip--on]="!categoriaCola()" (click)="categoriaCola.set('')">Todas</button>
+          @for (c of categoriasCola(); track c.id) {
+            <button type="button" class="cola__chip" [class.cola__chip--on]="categoriaCola() === c.id" (click)="categoriaCola.set(c.id)">{{ c.nombre }}</button>
+          }
+        </div>
+      </div>
+      @if (filtrandoCola() && !colaFiltrada().length) {
+        <p class="cola__aviso" role="status">Ningún premio coincide con ese filtro.</p>
+      }
       <ol class="cola">
         @for (u of colaVisible(); track u.posicion) {
           <li
@@ -108,7 +120,7 @@
             <span class="cola__pos">{{ u.posicion }}</span>
             <app-icono-premio class="ico-premio" [clave]="u.icono" [nombre]="u.descripcion" />
             <span class="cola__txt">
-              <strong>{{ u.descripcion }}</strong>
+              <strong>{{ u.descripcion }}@if (u.valor) { <span class="cola__monto">RD$ {{ u.valor | number: '1.0-0' }}</span> }</strong>
               <small>{{ u.unidad_indice }} de {{ u.cantidad }} · {{ categoriaDe(u) }}@if (seSaltara(u)) { · <b class="cola__salta">se saltará (0 elegibles)</b> }@else if (!u.entregado) { · {{ u.elegibles }} elegibles }</small>
             </span>
             @if (!u.entregado && !seSaltara(u) && actual()?.premio_id !== u.premio_id) {
@@ -119,7 +131,7 @@
           </li>
         }
       </ol>
-      @if (cola().length > 12) {
+      @if (cola().length > 12 && !filtrandoCola()) {
         <button type="button" class="cola__mas" (click)="verTodaLaCola.set(!verTodaLaCola())">
           {{ verTodaLaCola() ? 'Ver solo los primeros 12' : 'Ver todos (' + cola().length + ')' }}
         </button>

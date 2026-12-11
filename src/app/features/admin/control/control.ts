@@ -51,7 +51,27 @@ export class AdminControl implements OnInit {
   protected readonly pendientes = computed(() => unidadesPendientes(this.cola()));
   protected readonly saltadas = computed(() => unidadesSaltadas(this.cola()));
   protected readonly seSaltara = seSaltara;
-  protected readonly colaVisible = computed(() => (this.verTodaLaCola() ? this.cola() : this.cola().slice(0, 12)));
+  // filtros de la cola: texto (premio, monto, categoría) y categoría. Con filtro activo se muestran todas las coincidencias.
+  protected readonly busquedaCola = signal('');
+  protected readonly categoriaCola = signal('');
+  protected readonly categoriasCola = computed(() => {
+    const ids = new Set(this.cola().map((u) => u.categoria_id));
+    return this.categoriasSvc.categorias().filter((c) => ids.has(c.id));
+  });
+  protected readonly filtrandoCola = computed(() => !!this.busquedaCola().trim() || !!this.categoriaCola());
+  protected readonly colaFiltrada = computed(() => {
+    const q = this.busquedaCola().trim().toLowerCase();
+    const cat = this.categoriaCola();
+    return this.cola().filter((u) => {
+      if (cat && u.categoria_id !== cat) return false;
+      if (!q) return true;
+      const texto = `${u.descripcion} ${u.valor ?? ''} ${u.valor ?? ''} ${this.categoriaDe(u)} ${u.posicion}`.toLowerCase();
+      return q.split(/\s+/).every((w) => texto.includes(w.replace(/[,$]/g, '')));
+    });
+  });
+  protected readonly colaVisible = computed(() =>
+    this.filtrandoCola() || this.verTodaLaCola() ? this.colaFiltrada() : this.cola().slice(0, 12),
+  );
   private readonly nombresCategoria = computed(() => new Map(this.categoriasSvc.categorias().map((c) => [c.id, c.nombre])));
   protected categoriaDe(u: UnidadCola): string {
     return this.nombresCategoria().get(u.categoria_id) ?? '';
