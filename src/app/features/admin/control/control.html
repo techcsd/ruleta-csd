@@ -120,7 +120,8 @@
             <span class="cola__pos">{{ u.posicion }}</span>
             <app-icono-premio class="ico-premio" [clave]="u.icono" [nombre]="u.descripcion" />
             <span class="cola__txt">
-              <strong>{{ u.descripcion }}@if (u.valor) { <span class="cola__monto">RD$ {{ u.valor | number: '1.0-0' }}</span> }</strong>
+              <strong>{{ u.descripcion }}</strong>
+              @if (u.valor) { <span class="cola__monto">RD$ {{ u.valor | number: '1.0-0' }}</span> }
               <small>{{ u.unidad_indice }} de {{ u.cantidad }} · {{ categoriaDe(u) }}@if (seSaltara(u)) { · <b class="cola__salta">se saltará (0 elegibles)</b> }@else if (!u.entregado) { · {{ u.elegibles }} elegibles }</small>
             </span>
             @if (!u.entregado && !seSaltara(u) && actual()?.premio_id !== u.premio_id) {
