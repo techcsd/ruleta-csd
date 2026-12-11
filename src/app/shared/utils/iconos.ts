@@ -9,6 +9,7 @@ import { ICONOS_PREMIO, ICONO_GENERICO } from '../ui/icono-premio/iconos';
 const REGLAS: readonly (readonly [string, readonly string[]])[] = [
   ['airfryer', ['air fryer', 'airfryer', 'freidora']],
   ['microondas', ['micro ondas', 'microondas']],
+  ['tostadora', ['tostadora', 'tostador']],
   ['tv', ['smart tv', 'televisor', 'television', 'tv', 'pantalla']],
   ['reloj', ['smart watch', 'smartwatch', 'reloj']],
   ['abanico', ['abanico', 'ventilador']],

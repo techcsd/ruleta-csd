@@ -6,6 +6,8 @@ export const ICONOS_PREMIO: Readonly<Record<string, string>> = {
   airfryer: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><rect x="7" y="7" width="10" height="7" rx="1.5"/><circle cx="17.2" cy="17.5" r="1.4"/><path d="M7 17.5h6"/>',
   // Microondas
   microondas: '<rect x="2" y="5" width="20" height="14" rx="2"/><rect x="5" y="8" width="10" height="8" rx="1"/><path d="M18.5 8.5v0M18.5 12v0M18.5 15.5v0"/>',
+  // Tostadora
+  tostadora: '<rect x="3" y="9" width="18" height="10" rx="2.5"/><path d="M7 9V6.5M12 9V6.5M17 9V6.5" opacity="0"/><path d="M7 12.5h7M17.5 12.5h.01M6 19v1.5M18 19v1.5"/><path d="M6.5 9c0-1.5 1-2.5 2.5-2.5h0M12.5 9c0-1.5 1-2.5 2.5-2.5h0"/>',
   // Televisor
   tv: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
   // Abanico
@@ -48,6 +50,7 @@ export const ICONOS_PREMIO: Readonly<Record<string, string>> = {
 export const ICONOS_PREMIO_LISTA: readonly { clave: string; nombre: string }[] = [
   { clave: 'airfryer', nombre: 'Airfryer' },
   { clave: 'microondas', nombre: 'Microondas' },
+  { clave: 'tostadora', nombre: 'Tostadora' },
   { clave: 'tv', nombre: 'Televisor' },
   { clave: 'abanico', nombre: 'Abanico' },
   { clave: 'nevera', nombre: 'Nevera' },
