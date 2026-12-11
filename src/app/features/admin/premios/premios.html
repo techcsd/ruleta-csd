@@ -304,7 +304,7 @@
         </label>
         <label class="switch">
           <input type="checkbox" name="premium" [checked]="b.premium" (change)="cambiarBorrador({ premium: $any($event.target).checked })" />
-          <span class="switch__pista"></span> {{ b.premium ? 'Premium (lo ganan con más probabilidad los preferenciales de la categoría)' : 'Premio normal' }}
+          <span class="switch__pista"></span> Marcar como premium (los preferenciales de la categoría tienen más probabilidad){{ b.premium ? ': SÍ' : ': no, es normal' }}
         </label>
       </div>
     </form>
