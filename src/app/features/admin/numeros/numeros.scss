@@ -184,10 +184,10 @@
     }
     tr {
       display: grid;
-      grid-template-columns: auto 1fr auto;
+      grid-template-columns: auto minmax(0, 1fr) auto;
       grid-template-areas:
-        'sel nom num'
-        'cat est est'
+        'sel nom nom'
+        'cat cat est'
         'pre pre acc';
       align-items: center;
       gap: var(--sp-2) var(--sp-3);
@@ -203,9 +203,9 @@
       width: auto !important;
     }
     .c-sel { grid-area: sel; }
-    .c-nom { grid-area: nom; min-width: 0; overflow-wrap: anywhere; }
+    .c-nom { grid-area: nom; min-width: 0; overflow-wrap: anywhere; strong { overflow-wrap: anywhere; white-space: normal; } }
     .c-num { grid-area: num; }
-    .c-cat { grid-area: cat; color: var(--text-muted); font-size: 0.875rem; }
+    .c-cat { grid-area: cat; color: var(--text-muted); font-size: 0.875rem; .sel-cat { max-width: none; width: 100%; } }
     .c-est { grid-area: est; justify-self: end; }
     .c-pre { grid-area: pre; }
     .c-acc { grid-area: acc; text-align: right; }
