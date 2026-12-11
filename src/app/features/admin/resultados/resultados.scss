@@ -42,3 +42,55 @@
 .res-unidad {
   white-space: nowrap;
 }
+
+// Móvil: cada resultado es una tarjeta (ganador, premio con monto, categoría y hora) sin desplazarse de lado
+@media (max-width: 700px) {
+  .tabla-scroll {
+    overflow: visible;
+  }
+  .tabla,
+  .tabla tbody {
+    display: block;
+    width: 100%;
+  }
+  .tabla thead {
+    display: none;
+  }
+  .tabla tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px var(--sp-2);
+    padding: var(--sp-3) 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .tabla td {
+    display: block;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .c-g {
+    grid-column: 1 / -1;
+    font-size: 1.0625rem;
+    overflow-wrap: anywhere;
+  }
+  .c-p {
+    grid-column: 1 / -1;
+  }
+  .c-c {
+    grid-column: 1;
+    color: var(--text-muted, inherit);
+    font-size: 0.875rem;
+  }
+  .c-f {
+    grid-column: 2;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+  .c-e {
+    grid-column: 1;
+  }
+  .c-a {
+    grid-column: 1 / -1;
+  }
+}

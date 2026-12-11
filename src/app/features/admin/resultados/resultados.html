@@ -54,17 +54,17 @@
         <tbody>
           @for (r of visibles(); track r.id) {
             <tr [class.fila-anulada]="r.anulado">
-              <td><strong>{{ r.nombre_participante }}</strong></td>
-              <td>
+              <td class="c-g"><strong>{{ r.nombre_participante }}</strong></td>
+              <td class="c-p">
                 <app-icono-premio class="ico-premio" [nombre]="r.premio_descripcion" /><strong>{{ r.premio_descripcion }}</strong>
                 @if (r.premio_valor !== null) { <span class="res-monto">RD$ {{ r.premio_valor | number: '1.0-2' }}</span> }
                 <small class="res-unidad">{{ unidad(r.premio_cantidad_indice, r.premio_cantidad_indice ? maxCantidad(r) : null) }}</small>
                 @if (r.es_respaldo) { <span class="badge badge--info">Respaldo</span> }
               </td>
-              <td>{{ r.categoria_nombre }}</td>
-              <td>{{ r.girado_en | date: 'd MMM, h:mm:ss a' }}</td>
+              <td class="c-c">{{ r.categoria_nombre }}</td>
+              <td class="c-f">{{ r.girado_en | date: 'd MMM, h:mm:ss a' }}</td>
               @if (verAnulados()) {
-                <td>
+                <td class="c-e">
                   @if (r.anulado) {
                     <span class="badge badge--error" [title]="r.anulado_en ? (r.anulado_en | date: 'd MMM, h:mm a') : ''">
                       {{ r.anulado_motivo === 'ausente' ? 'Anulado (ausente)' : r.anulado_motivo === 'reinicio' ? 'Anulado (reinicio)' : 'Anulado' }}
@@ -74,7 +74,7 @@
                   }
                 </td>
               }
-              <td>
+              <td class="c-a">
                 @if (!r.anulado) {
                   <app-boton tamano="sm" variante="fantasma" [cargando]="ausentando() === r.id" [deshabilitado]="!!ausentando()" (pulsado)="noEstabaPresente(r)">No estaba presente</app-boton>
                 }
