@@ -277,3 +277,5 @@
   background: var(--orange-100);
   color: var(--orange-700);
 }
+
+.sel-cat { font: inherit; font-size: 0.875rem; padding: 0.25rem 0.4rem; border: 1px solid var(--border, #d0d5dd); border-radius: 8px; background: transparent; color: inherit; max-width: 100%; }

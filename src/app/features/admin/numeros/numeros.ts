@@ -431,6 +431,24 @@ export class AdminNumeros {
     }
   }
 
+  // Cambio rápido de categoría desde la propia fila (mismo RPC que «Mover»)
+  protected async cambiarCategoria(p: Participante, el: HTMLSelectElement): Promise<void> {
+    const destino = el.value;
+    if (!destino || destino === p.categoria_id || this.moviendo()) return;
+    this.moviendo.set(true);
+    try {
+      await this.svc.moverACategoria([p.id], destino);
+      this.toast.ok(`${p.nombre} pasó a ${this.nombreCategoria().get(destino) ?? 'la categoría'}.`);
+      await this.recargar();
+      this.anunciar();
+    } catch (e) {
+      el.value = p.categoria_id;
+      this.toast.error((e as Error).message);
+    } finally {
+      this.moviendo.set(false);
+    }
+  }
+
   protected abrirImport(): void {
     if (this.nuevaCategoria()) this.importAbierto.set(true);
   }

@@ -116,7 +116,13 @@
                     @if (f.p.preferencial) { <span class="badge badge--pref" title="Preferencial: pesa más al sortear un premio premium">★ Preferencial</span> }
                     @if (f.p.nota) { <small class="nota" title="Identificador: solo lo ves tú en admin">{{ f.p.nota }}</small> }
                   </td>
-                  <td class="c-cat">{{ nombreDeCategoria(f.p.categoria_id) }}</td>
+                  <td class="c-cat">
+                    <select class="sel-cat" [value]="f.p.categoria_id" [attr.aria-label]="'Categoría de ' + f.p.nombre" title="Cambiar de categoría" (change)="cambiarCategoria(f.p, $any($event.target))">
+                      @for (c of categorias.categorias(); track c.id) {
+                        <option [value]="c.id" [selected]="c.id === f.p.categoria_id">{{ c.nombre }}</option>
+                      }
+                    </select>
+                  </td>
                   <td class="c-est"><span class="badge" [class]="'badge ' + claseEstado(f.estado)">{{ etiquetaEstado[f.estado] }}</span></td>
                   <td class="c-pre">
                     <label class="switch switch--etiqueta" [class.switch--no]="!f.p.activo" title="Presente en la sala">
