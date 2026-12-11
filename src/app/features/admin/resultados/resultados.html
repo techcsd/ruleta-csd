@@ -23,30 +23,46 @@
   } @else if (!resultados().length) {
     <p class="vacio">Aún no se ha girado la ruleta en este sorteo.</p>
   } @else {
-    <div class="tarjeta tabla-scroll">
+    <div class="res-filtros">
+      <input type="search" class="res-filtros__buscar" placeholder="Buscar ganador por nombre" [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" aria-label="Buscar ganador por nombre" />
+      <select class="res-filtros__sel" [value]="filtroPremio()" (change)="filtroPremio.set($any($event.target).value)" aria-label="Filtrar por premio recibido">
+        <option value="">Todos los premios</option>
+        @for (o of opcionesPremio(); track o.clave) {
+          <option [value]="o.clave" [selected]="filtroPremio() === o.clave">{{ o.etiqueta }} ({{ o.n }})</option>
+        }
+      </select>
+      @if (filtrando()) {
+        <button type="button" class="res-filtros__limpiar" (click)="busqueda.set(''); filtroPremio.set('')">Quitar filtros</button>
+      }
+    </div>
+    <p class="res-resumen">{{ visibles().length }} {{ visibles().length === 1 ? 'resultado' : 'resultados' }} · RD$ {{ montoVisible() | number: '1.0-0' }}</p>
+    @if (!visibles().length) {
+      <p class="vacio">Ningún resultado coincide con la búsqueda.</p>
+    }
+    <div class="tarjeta tabla-scroll" [hidden]="!visibles().length">
       <table class="tabla">
         <thead>
           <tr>
-            <th>Fecha</th>
             <th>Ganador</th>
-            <th>Categoría</th>
             <th>Premio</th>
-            <th>Monto</th>
+            <th>Categoría</th>
+            <th>Fecha</th>
             @if (verAnulados()) { <th>Estado</th> }
             <th></th>
           </tr>
         </thead>
         <tbody>
-          @for (r of resultados(); track r.id) {
+          @for (r of visibles(); track r.id) {
             <tr [class.fila-anulada]="r.anulado">
-              <td>{{ r.girado_en | date: 'd MMM, h:mm:ss a' }}</td>
               <td><strong>{{ r.nombre_participante }}</strong></td>
-              <td>{{ r.categoria_nombre }}</td>
               <td>
-                <app-icono-premio class="ico-premio" [nombre]="r.premio_descripcion" />{{ r.premio_descripcion }} {{ unidad(r.premio_cantidad_indice, r.premio_cantidad_indice ? maxCantidad(r) : null) }}
+                <app-icono-premio class="ico-premio" [nombre]="r.premio_descripcion" /><strong>{{ r.premio_descripcion }}</strong>
+                @if (r.premio_valor !== null) { <span class="res-monto">RD$ {{ r.premio_valor | number: '1.0-2' }}</span> }
+                <small class="res-unidad">{{ unidad(r.premio_cantidad_indice, r.premio_cantidad_indice ? maxCantidad(r) : null) }}</small>
                 @if (r.es_respaldo) { <span class="badge badge--info">Respaldo</span> }
               </td>
-              <td>{{ r.premio_valor !== null ? 'RD$ ' + (r.premio_valor | number: '1.0-2') : '—' }}</td>
+              <td>{{ r.categoria_nombre }}</td>
+              <td>{{ r.girado_en | date: 'd MMM, h:mm:ss a' }}</td>
               @if (verAnulados()) {
                 <td>
                   @if (r.anulado) {

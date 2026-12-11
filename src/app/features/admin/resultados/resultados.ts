@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { CategoriasService } from '../../../core/data/categorias.service';
 import { PremiosService } from '../../../core/data/premios.service';
 import { RealtimeService } from '../../../core/data/realtime.service';
@@ -17,6 +17,7 @@ import { AdminContexto } from '../admin-contexto';
   selector: 'app-admin-resultados',
   imports: [DatePipe, DecimalPipe, Boton, Skeleton, IconoPremio],
   templateUrl: './resultados.html',
+  styleUrl: './resultados.scss',
 })
 export class AdminResultados {
   protected readonly ctx = inject(AdminContexto);
@@ -34,6 +35,35 @@ export class AdminResultados {
   // por defecto solo los vigentes; los anulados (reinicio de resultados) se pueden consultar
   protected readonly verAnulados = signal(false);
   protected readonly unidad = etiquetaUnidad;
+  // búsqueda por nombre y filtro por premio recibido (p. ej. «Bono RD$ 5,000»)
+  protected readonly busqueda = signal('');
+  protected readonly filtroPremio = signal('');
+  private static clavePremio(r: ResultadoAdmin): string {
+    return `${r.premio_descripcion}|${r.premio_valor ?? ''}`;
+  }
+  protected etiquetaPremio(r: ResultadoAdmin): string {
+    return r.premio_valor !== null ? `${r.premio_descripcion} RD$ ${Math.round(Number(r.premio_valor)).toLocaleString('en-US')}` : r.premio_descripcion;
+  }
+  protected readonly opcionesPremio = computed(() => {
+    const m = new Map<string, { clave: string; etiqueta: string; valor: number; n: number }>();
+    for (const r of this.resultados()) {
+      const c = AdminResultados.clavePremio(r);
+      const e = m.get(c) ?? { clave: c, etiqueta: this.etiquetaPremio(r), valor: Number(r.premio_valor ?? 0), n: 0 };
+      e.n++;
+      m.set(c, e);
+    }
+    return [...m.values()].sort((a, b) => a.etiqueta.split(' ')[0].localeCompare(b.etiqueta.split(' ')[0]) || b.valor - a.valor);
+  });
+  private static norm(t: string): string {
+    return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  }
+  protected readonly visibles = computed(() => {
+    const q = AdminResultados.norm(this.busqueda().trim());
+    const f = this.filtroPremio();
+    return this.resultados().filter((r) => (!f || AdminResultados.clavePremio(r) === f) && (!q || AdminResultados.norm(r.nombre_participante ?? '').includes(q)));
+  });
+  protected readonly filtrando = computed(() => !!this.busqueda().trim() || !!this.filtroPremio());
+  protected readonly montoVisible = computed(() => this.visibles().filter((r) => !r.anulado).reduce((a, r) => a + Number(r.premio_valor ?? 0), 0));
   // cantidad total de cada premio (para mostrar "2 de 2")
   private readonly cantidades = signal(new Map<string, number>());
 
