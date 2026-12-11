@@ -78,7 +78,7 @@
         }
 
         <div class="tira-caja">
-          <app-tira-numeros [numeros]="s.numeros()" [relleno]="s.relleno()" [acento]="s.acento()" (segmentoCruzado)="sonido.tick()" />
+          <app-tira-numeros [numeros]="s.numerosTira()" [relleno]="s.relleno()" [acento]="s.acento()" (segmentoCruzado)="sonido.tick()" />
         </div>
 
         @if (s.errorGiro()) {

@@ -84,6 +84,10 @@ export class RuletaSesion {
   readonly giroHabilitado = computed(() => !!this.sorteo()?.giro_habilitado);
   // Con la ruleta bloqueada NO se muestra el premio (ni el de respaldo): se revela al habilitar.
   readonly enPausa = computed(() => !!this.sorteo() && !this.giroHabilitado());
+  // Tira que se dibuja: en pausa el servidor no manda a nadie, así que se pintan fichas «?» de adorno (sin datos reales).
+  readonly numerosTira = computed<SegmentoNumero[]>(() =>
+    this.enPausa() ? Array.from({ length: 24 }, (_, i) => ({ id: `pausa-${i}`, etiqueta: '?' })) : this.numeros(),
+  );
   readonly premioVisible = computed(() => (this.giroHabilitado() ? this.premioActual() : null));
   readonly premioRespaldoVisible = computed(() => (this.giroHabilitado() ? this.premioRespaldo() : null));
   // hay que tener a quién sortear y algo que sortear: el premio actual (o el de respaldo con unidades)
