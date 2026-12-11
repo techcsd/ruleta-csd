@@ -82,6 +82,10 @@ export class RuletaSesion {
   readonly enJuego = computed(() => this.numeros().length);
   // Habilitador: lo arma un admin (Sorteos / Control en vivo). Sin cuenta, sin botón gris: o hay botón o no hay nada.
   readonly giroHabilitado = computed(() => !!this.sorteo()?.giro_habilitado);
+  // Con la ruleta bloqueada NO se muestra el premio (ni el de respaldo): se revela al habilitar.
+  readonly enPausa = computed(() => !!this.sorteo() && !this.giroHabilitado());
+  readonly premioVisible = computed(() => (this.giroHabilitado() ? this.premioActual() : null));
+  readonly premioRespaldoVisible = computed(() => (this.giroHabilitado() ? this.premioRespaldo() : null));
   // hay que tener a quién sortear y algo que sortear: el premio actual (o el de respaldo con unidades)
   readonly puedeGirar = computed(
     () =>
@@ -320,13 +324,16 @@ export class RuletaSesion {
   // Mismo sorteo: habilitador, modo respaldo y (si hubo un giro ajeno o un cambio de modo) ganadores + pozo.
   private async actualizarLigero(nuevo: Sorteo): Promise<void> {
     const modoAntes = this.sorteo()?.respaldo_premio_id ?? null;
+    const habilitadaAntes = !!this.sorteo()?.giro_habilitado;
     if (sorteoCambio(this.sorteo(), nuevo)) this.sorteo.set(nuevo);
     const modoCambio = (nuevo.respaldo_premio_id ?? null) !== modoAntes;
 
     const antes = firmaGanadores(this.ganadoresServidor());
     await this.refrescarGanadores(nuevo.id);
     // el listado público va 8 s por detrás: ya es seguro actualizar el pozo sin adelantar nada
-    if (modoCambio || firmaGanadores(this.ganadoresServidor()) !== antes) await this.cargarPozo(nuevo);
+    // al habilitar/bloquear el servidor muestra/oculta el premio: se recarga el pozo
+    const habilitacionCambio = !!nuevo.giro_habilitado !== habilitadaAntes;
+    if (modoCambio || habilitacionCambio || firmaGanadores(this.ganadoresServidor()) !== antes) await this.cargarPozo(nuevo);
   }
 
   private abrirCanalGiros(sorteoId: string): void {

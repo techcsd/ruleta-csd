@@ -18,9 +18,12 @@
     <header class="pres__cab">
       <div class="pres__titulo">
         <span class="pres__sorteo">{{ s.sorteo()?.nombre }}</span>
-        @if (s.modoRespaldo()) {
+        @if (s.enPausa()) {
+          <h1 class="pres__pausa">Ruleta en pausa</h1>
+          <p class="pres__premio">El premio se anunciará al habilitar el giro</p>
+        } @else if (s.modoRespaldo()) {
           <h1 class="pres__respaldo">Rifa de respaldo</h1>
-          @if (s.premioRespaldo(); as pr) {
+          @if (s.premioRespaldoVisible(); as pr) {
             <p class="pres__premio">
               Se sortea: {{ pr.descripcion }}
               @if (pr.valor !== null) {
@@ -28,7 +31,7 @@
               }
             </p>
           }
-        } @else if (s.premioActual(); as pa) {
+        } @else if (s.premioVisible(); as pa) {
           <!-- RE-05: el premio que se sortea ahora, para que quien lo entrega lo tenga en la mano antes del giro -->
           <span class="pres__ahora">Se sortea ahora</span>
           <h1 class="pres__ahora-premio">

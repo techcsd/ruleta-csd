@@ -53,16 +53,21 @@
     <main class="publico__cuerpo">
       <!-- Tira de nombres -->
       <section class="publico__principal" aria-label="Sorteo">
-        @if (s.modoRespaldo()) {
+        @if (s.enPausa()) {
+          <div class="franja">
+            <span class="franja__etq">Ruleta en pausa</span>
+            <strong class="franja__texto">el premio se anunciará al habilitar el giro</strong>
+          </div>
+        } @else if (s.modoRespaldo()) {
           <div class="franja franja--respaldo">
             <span class="franja__etq">Rifa de respaldo</span>
-            @if (s.premioRespaldo(); as pr) {
+            @if (s.premioRespaldoVisible(); as pr) {
               <strong class="franja__texto">se sortea: {{ pr.descripcion }}
                 @if (pr.valor !== null) { <span>· RD$ {{ pr.valor | number: '1.0-2' }}</span> }
               </strong>
             }
           </div>
-        } @else if (s.premioActual(); as pa) {
+        } @else if (s.premioVisible(); as pa) {
           <!-- ronda 5: el premio que se sortea ahora (sin categoría) -->
           <div class="franja">
             <span class="franja__etq">Se sortea ahora</span>

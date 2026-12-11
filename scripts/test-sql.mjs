@@ -911,10 +911,21 @@ test('RE-09/RE-16: estado_publico v2 como anon: sin categorías, números, notas
                  select sorteo_id, categoria_id, id, numero, nombre, 'Bronce', 'Termo', '${prem.Bronce}', 1, now() - interval '20 seconds' from ruleta.participantes where id = '${part.Eli}'`);
 
   const e = await ep();
-  assert.deepEqual(Object.keys(e).sort(), ['elegibles', 'ganadores', 'premio_actual', 'premio_respaldo', 'relleno', 'servidor_en', 'sorteo']);
+  assert.deepEqual(Object.keys(e).sort(), ['elegibles', 'ganadores', 'premio_actual', 'premio_oculto', 'premio_respaldo', 'relleno', 'servidor_en', 'sorteo']);
   assert.equal(e.sorteo.id, s);
   assert.deepEqual(e.premio_actual, { premio_id: prem.Plata, descripcion: 'Licuadora', valor: 3000, icono: 'olla', unidad_indice: 1, cantidad: 2 });
   assert.equal(e.ganadores.length, 1);
+  // ronda 5e: ruleta BLOQUEADA => no se revela el premio, ni los elegibles, ni el relleno
+  assert.equal(e.premio_oculto, false);
+  const habil = (await q(db, `select giro_habilitado from ruleta.sorteos where id = '${s}'`))[0].giro_habilitado;
+  await db.exec(`update ruleta.sorteos set giro_habilitado = false where id = '${s}'`);
+  const bloq = await ep();
+  assert.equal(bloq.premio_oculto, true);
+  assert.equal(bloq.premio_actual, null);
+  assert.equal(bloq.premio_respaldo, null);
+  assert.deepEqual(bloq.elegibles, []);
+  assert.deepEqual(bloq.relleno, []);
+  await db.exec(`update ruleta.sorteos set giro_habilitado = ${habil} where id = '${s}'`);
 
   const buenos = (await q(db, `select id from ruleta.participantes where categoria_id = '${cat.Plata}' and activo and not es_prueba and not ya_gano`)).map((r) => r.id);
   assert.deepEqual(e.elegibles.map((x) => x.participante_id).sort(), buenos.sort());
