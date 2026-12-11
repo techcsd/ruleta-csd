@@ -218,6 +218,32 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
+  &__filtros {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+  &__sel,
+  &__buscar {
+    width: 100%;
+    min-height: 56px;
+    padding: 0 var(--sp-4);
+    border: 2px solid var(--grey-700);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--grey-900);
+    &:focus {
+      border-color: var(--accent);
+      @include m.focus-ring;
+    }
+  }
+  &__lista {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
   &__fila {
     display: flex;
     flex-wrap: wrap;
@@ -355,32 +381,6 @@
     background: var(--orange-100);
     color: var(--grey-900);
     font-size: 0.875rem;
-  }
-  &__filtros {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-2);
-  }
-  &__sel,
-  &__buscar {
-    width: 100%;
-    min-height: 56px;
-    padding: 0 var(--sp-4);
-    border: 2px solid var(--grey-700);
-    border-radius: var(--r-md);
-    background: var(--surface);
-    font-size: 1.0625rem;
-    font-weight: 600;
-    color: var(--grey-900);
-    &:focus {
-      border-color: var(--accent);
-      @include m.focus-ring;
-    }
-  }
-  &__lista {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-2);
   }
   &__filtros {
     display: flex;
