@@ -1,6 +1,6 @@
 # HANDOFF — Ruleta CSD
 
-**Estado (2026-12-10, noche): RONDA 5 IMPLEMENTADA EN EL ÁRBOL, SIN COMMIT NI DEPLOY NI SQL APLICADO (ver «Ronda 5»). Hasta que Xaviel aplique `20261210_20`–`_23` y despliegue, producción sigue en la ronda 4. Ronda 4 DESPLEGADA en producción (commit `65e62c6`; SQL 16–19 aplicadas a `csd-core`; deploy Vercel hecho; ver sección "Ronda 4"). Ronda 3 DESPLEGADA en producción** (commit `3d3b208`; SQL 08–13 aplicadas a `csd-core`; último deploy Vercel en `ruleta-csd.vercel.app`). https://ruleta.constructorasd.com — nadie la usa aún: sigue en desarrollo, se puede probar y reiniciar sin riesgo.
+**Estado (2026-12-11, día del evento): TODO DESPLEGADO en producción (rondas 3–5d; último commit en `main`). Lista REAL de 84 invitados cargada (categorías A–F). Faltan premios para E y F y el rebalanceo; ver «Ronda 5c–5d» al final.** (El texto de abajo es histórico de rondas anteriores.)
 Producción se despliega a mano (`npx vercel@latest deploy --prod --yes`); el push a GitHub NO dispara deploy (`vercel git connect` lo activaría).
 
 ## Pendiente de Xaviel
