@@ -128,6 +128,9 @@
               <button type="button" class="cola__ahora" [disabled]="!!fijando()" (click)="sortearAhora(u)">
                 {{ fijando() === u.premio_id ? 'Moviendo…' : 'Sortear este ahora' }}
               </button>
+            } @else if (!u.entregado && actual()?.premio_id === u.premio_id) {
+              <!-- las unidades del premio que ya se sortea comparten su fila de premio: no hay nada que elegir -->
+              <span class="cola__ya">{{ actual()?.posicion === u.posicion ? 'Se sortea ahora' : 'Ya elegido' }}</span>
             }
           </li>
         }
